@@ -1,0 +1,30 @@
+== the volume group cinder-volumes on a loop device 22:01:32
+  VG             #PV #LV #SN Attr   VSize  VFree 
+  cinder-volumes   1   0   0 wz--n- <4.00g <4.00g
+== the host's own iscsid off: Kolla runs it in a container 22:01:33
+== Kolla variables 22:01:34
+---
+# Cinder with LVM over iSCSI for sandbox volumes (scripts/vm/cinder-lvm-setup.sh, docs/volumes.md)
+enable_cinder: "yes"
+enable_cinder_backend_lvm: "yes"
+cinder_volume_group: "cinder-volumes"
+enable_cinder_backup: "no"
+== Kolla: iscsi and cinder 22:01:34
+PLAY RECAP *********************************************************************
+localhost                  : ok=34   changed=24   unreachable=0    failed=0    skipped=12   rescued=0    ignored=0   
+
+iscsid Up About a minute
+tgtd Up About a minute
+cinder_api Up 7 seconds (starting)
+cinder_scheduler Up 5 seconds (starting)
+cinder_volume Up 1 second (starting)
+== sandredu again: its [cinder] section and the volume slots 22:02:57
+2026-11-12T22:02:57Z start sd-role
+2026-11-12T22:02:58Z done sd-role
+2026-11-12T22:02:58Z start sd-deploy
+2026-11-12T22:04:04Z done sd-deploy
+[cinder]
+auth_url = http://192.168.122.211:5000
+username = sandredu
+volume_slots = 2
+== done 22:04:04

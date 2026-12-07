@@ -1,0 +1,1675 @@
+openapi: 3.1.0
+info:
+  title: sandredu API
+  version: "1.0"
+  summary: Sandboxes for AI agents as an OpenStack service (Keystone service type "sandbox").
+  description: |
+    Machine-readable description of the REST API v1. The prose reference, with every rule, limit and error and
+    how each was checked, is docs/reference/api.md; where they differ, the code and api.md win.
+    tests/unit/test_openapi.py checks that every route of sandredu/api/app.py is here and that the sandbox,
+    template and exec result fields match what the API returns.
+
+    Authentication: a project-scoped Keystone token in X-Auth-Token. The endpoint comes from the Keystone
+    catalog (service type "sandbox"). Timestamps are UTC without a zone, as Python's str(datetime) writes them.
+  license:
+    name: Apache-2.0
+servers:
+  - url: "{endpoint}"
+    variables:
+      endpoint:
+        default: https://sandbox.example:9070
+        description: the public endpoint of service type "sandbox" in the Keystone catalog
+security:
+  - keystone: []
+tags:
+  - name: versions
+  - name: sandboxes
+  - name: files
+  - name: terminals
+  - name: volumes
+  - name: events
+  - name: snapshots
+    description: user snapshots and what is made from them (decision D14)
+  - name: usage
+    description: what sandboxes used since their claim, for billing by busy time (decision D14)
+  - name: templates
+  - name: hosts
+    description: admin only
+paths:
+  /:
+    get:
+      tags: [versions]
+      summary: Version discovery
+      operationId: listVersions
+      security: []
+      responses:
+        "200":
+          description: the API versions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  versions:
+                    type: array
+                    items: {$ref: "#/components/schemas/Version"}
+  /v1:
+    get:
+      tags: [versions]
+      summary: Version v1
+      operationId: showVersion
+      security: []
+      responses:
+        "200":
+          description: version v1
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version: {$ref: "#/components/schemas/Version"}
+  /v1/sandboxes:
+    post:
+      tags: [sandboxes]
+      summary: Create a sandbox; answers when it runs
+      operationId: createSandbox
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/SandboxCreate"}
+      responses:
+        "201":
+          description: the running sandbox, with timings
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sandbox: {$ref: "#/components/schemas/Sandbox"}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "413": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+        "504": {$ref: "#/components/responses/Error"}
+    get:
+      tags: [sandboxes]
+      summary: List sandboxes
+      operationId: listSandboxes
+      parameters:
+        - name: all_projects
+          in: query
+          description: 1, true or True for every project (admin)
+          schema: {type: string}
+        - name: status
+          in: query
+          description: only sandboxes in these statuses (repeat, or separate with commas)
+          schema: {type: array, items: {type: string}}
+          explode: true
+        - name: name
+          in: query
+          schema: {type: string}
+        - name: template
+          in: query
+          description: template name or id
+          schema: {type: string}
+        - name: metadata
+          in: query
+          description: KEY=VALUE or KEY; repeat, all must hold
+          schema: {type: array, items: {type: string}}
+          explode: true
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 1000}
+        - name: marker
+          in: query
+          description: the last id of the previous page
+          schema: {type: string}
+      responses:
+        "200":
+          description: sandboxes in every status but warm and deleted, oldest first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sandboxes:
+                    type: array
+                    items: {$ref: "#/components/schemas/Sandbox"}
+                  sandboxes_links:
+                    type: array
+                    description: present when `limit` cut the list; `next` is the following page
+                    items:
+                      type: object
+                      properties:
+                        rel: {type: string, enum: [next]}
+                        href: {type: string}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /v1/sandboxes/{sid}:
+    parameters:
+      - {$ref: "#/components/parameters/SandboxId"}
+    get:
+      tags: [sandboxes]
+      summary: Show a sandbox
+      operationId: showSandbox
+      responses:
+        "200":
+          description: the sandbox
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sandbox: {$ref: "#/components/schemas/Sandbox"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+    delete:
+      tags: [sandboxes]
+      summary: Delete a sandbox; answers when it is gone
+      operationId: deleteSandbox
+      responses:
+        "204": {description: deleted}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "504": {$ref: "#/components/responses/Error"}
+  /v1/sandboxes/{sid}/exec:
+    parameters:
+      - {$ref: "#/components/parameters/SandboxId"}
+    post:
+      tags: [sandboxes]
+      summary: Run one command and wait for it to end
+      operationId: execInSandbox
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ExecRequest"}
+      responses:
+        "200":
+          description: the command's result (a program that cannot start answers 200 with exit_code 127)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ExecResult"}
+        "202":
+          description: "wait false: the background command, started"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  exec: {$ref: "#/components/schemas/Exec"}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "429": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+        "504": {$ref: "#/components/responses/Error"}
+  /v1/sandboxes/{sid}/execs:
+    parameters:
+      - {$ref: "#/components/parameters/SandboxId"}
+    get:
+      tags: [sandboxes]
+      summary: List background commands
+      operationId: listExecs
+      responses:
+        "200":
+          description: the running background commands and the last 32 that ended, oldest first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  execs:
+                    type: array
+                    items: {$ref: "#/components/schemas/Exec"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /v1/sandboxes/{sid}/execs/{xid}:
+    parameters:
+      - {$ref: "#/components/parameters/SandboxId"}
+      - name: xid
+        in: path
+        required: true
+        description: the background command's id
+        schema: {type: string}
+    get:
+      tags: [sandboxes]
+      summary: Show a background command and its output from the given offsets
+      operationId: showExec
+      parameters:
+        - {name: stdout_offset, in: query, schema: {type: integer, minimum: 0}}
+        - {name: stderr_offset, in: query, schema: {type: integer, minimum: 0}}
+        - name: wait_ms
+          in: query
+          description: wait up to this long for output past the offsets or the end (a long poll)
+          schema: {type: integer, minimum: 0, maximum: 20000}
+      responses:
+        "200":
+          description: the command, with output
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  exec: {$ref: "#/components/schemas/Exec"}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "429": {$ref: "#/components/responses/Error"}
+    delete:
+      tags: [sandboxes]
+      summary: Send a signal to a background command's process group
+      operationId: killExec
+      parameters:
+        - name: signal
+          in: query
+          schema: {type: string, enum: [KILL, TERM, INT, HUP, QUIT, USR1, USR2], default: KILL}
+      responses:
+        "202":
+          description: the signal was sent (or the command had already ended)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  exec: {$ref: "#/components/schemas/Exec"}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v1/sandboxes/{sid}/files:
+    parameters:
+      - {$ref: "#/components/parameters/SandboxId"}
+      - name: path
+        in: query
+        required: true
+        description: path in the guest
+        schema: {type: string}
+    get:
+      tags: [files]
+      summary: Read a file, or a part of it with Range
+      operationId: readFile
+      parameters:
+        - name: Range
+          in: header
+          description: "bytes=start-end or bytes=start- (one range); at most 8 MiB per answer"
+          schema: {type: string, pattern: "^bytes=[0-9]+-[0-9]*$"}
+      responses:
+        "200":
+          description: the whole file (it fits in one answer)
+          headers:
+            Accept-Ranges: {schema: {type: string, const: bytes}}
+          content:
+            application/octet-stream:
+              schema: {type: string, format: binary}
+        "206":
+          description: the part asked for, at most 8 MiB
+          headers:
+            Content-Range:
+              description: "bytes first-last/size, size * when unknown"
+              schema: {type: string}
+            Accept-Ranges: {schema: {type: string, const: bytes}}
+          content:
+            application/octet-stream:
+              schema: {type: string, format: binary}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "413":
+          description: no Range and the file is longer than one answer; read it in parts
+        "416":
+          description: the range starts at or after the end of the file (Content-Range bytes */size)
+        "501": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+        "504": {$ref: "#/components/responses/Error"}
+    put:
+      tags: [files]
+      summary: Write a file (replaces it; creates missing parent directories)
+      operationId: writeFile
+      parameters:
+        - name: mode
+          in: query
+          description: permission bits in octal, for example 0644
+          schema: {type: string, pattern: "^[0-7]{1,4}$"}
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: {type: string, format: binary, maxLength: 12517376}
+      responses:
+        "200":
+          description: written
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  path: {type: string}
+                  bytes: {type: integer}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "413": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+        "504": {$ref: "#/components/responses/Error"}
+  /v1/sandboxes/{sid}/terminal:
+    parameters:
+      - {$ref: "#/components/parameters/SandboxId"}
+    post:
+      tags: [terminals]
+      summary: A terminal (a PTY session) in the sandbox, as a one-time token for sandredu-wsproxy
+      description: >-
+        Answers the websocket URL and a token that opens one session within [wsproxy] token_ttl_s (60 s). Open it with
+        GET and Upgrade websocket, the token as `Authorization: Bearer <token>` or as the subprotocol
+        `sandredu.token.<token>` next to `sandredu.terminal.v1`. Binary messages carry the terminal's input and
+        output, text messages JSON control (resize from the client; ready and exit from the proxy). Close codes:
+        1000 the command ended, 1008 token refused after the upgrade, 1011 internal, 4403 a rule denied it, 4404 the
+        sandbox is gone, 4408 idle timeout, 4409 the sandbox cannot take a terminal now (paused by its owner,
+        suspended), 4410 ended by its host (a delete), 4429 too many terminals, 4501 the template's guest agent has no
+        terminals (docs/terminal.md). A suspended sandbox wakes first, as for a command.
+      operationId: openTerminal
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                command:
+                  description: what to run on the PTY (a string is split as a shell would); default root's login shell
+                  oneOf:
+                    - {type: string}
+                    - {type: array, items: {type: string}, maxItems: 256}
+                cols: {type: integer, minimum: 1, maximum: 1000, default: 80}
+                rows: {type: integer, minimum: 1, maximum: 1000, default: 24}
+                env: {type: object, additionalProperties: {type: string}}
+                cwd: {type: string, maxLength: 4096}
+                term: {type: string, pattern: "^[A-Za-z0-9._+-]{1,64}$", default: xterm-256color}
+                idle_timeout_s:
+                  type: integer
+                  minimum: 60
+                  description: closes after this long without a byte either way; default [terminal] idle_timeout_s
+      responses:
+        "201":
+          description: the session's token and where to open it
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  terminal:
+                    type: object
+                    properties:
+                      id: {type: string, description: the session id, as the event log's terminal.open names it}
+                      url: {type: string, description: "the websocket URL, [wsproxy] base_url plus the path"}
+                      token: {type: string, description: opens one session; never in a URL}
+                      protocol: {type: string, const: sandredu.terminal.v1}
+                      expires_at: {type: string, format: date-time}
+                      idle_timeout_s: {type: integer}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "501": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v1/sandboxes/{sid}/ssh:
+    parameters:
+      - {$ref: "#/components/parameters/SandboxId"}
+    post:
+      tags: [terminals]
+      summary: SSH to the sandbox through the engine, as a one-time token for sandredu-wsproxy (docs/ssh.md)
+      description: >-
+        As a terminal's token, kind ssh: the websocket (subprotocol sandredu.ssh.v1) carries the TCP bytes of a
+        connection to the sandbox's own sshd on 127.0.0.1:22; binary messages both ways, a close 1000 when either end
+        closes. The client is `ssh -a -x -o ProxyCommand='openstack sandbox ssh proxy %h' root@<id>`.
+      operationId: openSsh
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                idle_timeout_s: {type: integer, minimum: 60}
+      responses:
+        "201":
+          description: the session's token and where to open it
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ssh:
+                    type: object
+                    properties:
+                      id: {type: string}
+                      url: {type: string}
+                      token: {type: string}
+                      protocol: {type: string, const: sandredu.ssh.v1}
+                      expires_at: {type: string, format: date-time}
+                      idle_timeout_s: {type: integer}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "501": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v1/sandboxes/{sid}/ssh_keys:
+    parameters:
+      - {$ref: "#/components/parameters/SandboxId"}
+    get:
+      tags: [terminals]
+      summary: The sandbox's SSH keys, its SSH server's host keys and known_hosts lines
+      operationId: showSshKeys
+      responses:
+        "200":
+          description: its SSH
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ssh: {$ref: "#/components/schemas/SandboxSsh"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+    put:
+      tags: [terminals]
+      summary: Replace the sandbox's authorized SSH keys (a removed key's sessions end); its SSH server starts
+      description: >-
+        1 to 32 plain public keys (DELETE revokes them all). The sandbox's rules are asked about ssh.open, and when no
+        rule decides that, about the exec.request of root's login shell: a deny is 403 and nothing is written. 409
+        unsupported when the template has no sshd (nothing changes in the guest). A suspended sandbox wakes for it.
+      operationId: setSshKeys
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [keys]
+              properties:
+                keys:
+                  type: array
+                  minItems: 1
+                  maxItems: 32
+                  items: {type: string, description: "a plain public key line: <type> <base64> [comment], no options"}
+      responses:
+        "200":
+          description: its SSH now
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ssh: {$ref: "#/components/schemas/SandboxSsh"}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+    delete:
+      tags: [terminals]
+      summary: Revoke every SSH key of the sandbox; its SSH sessions end and its SSH server stops
+      operationId: deleteSshKeys
+      responses:
+        "204": {description: revoked}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v1/sandboxes/{sid}/action:
+    parameters:
+      - {$ref: "#/components/parameters/SandboxId"}
+    post:
+      tags: [sandboxes]
+      summary: Pause, resume, suspend (to disk), resize, extend or fork a sandbox, or replace its egress rules, secrets or idle pause
+      operationId: sandboxAction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action: {type: string, enum: [pause, resume, suspend, resize, extend, fork, egress_rules, secrets, idle_pause, direct_revoke, direct_gap_close]}
+                reason: {type: string, description: "direct_revoke (at most 64 characters), direct_gap_close (at most 500): why. Both are the front service's (policies sandredu:sandbox:direct_revoke and sandredu:sandbox:direct_gap_close; docs/direct-pause-resume.md, 7.6 and section 9)"}
+                from_n: {type: integer, minimum: 1, description: "direct_gap_close: the first direct call number whose records no read can find"}
+                to_n: {type: integer, minimum: 1, description: "direct_gap_close: the last one (numbers already taken only)"}
+                idle_pause_s: {type: integer, minimum: 0, maximum: 86400, description: "idle_pause: seconds without activity before it pauses (0 = never), from now on"}
+                secrets:
+                  type: array
+                  description: "secrets: the list that replaces the sandbox's secrets ([] removes them); policy sandredu:sandbox:secrets"
+                  items: {$ref: "#/components/schemas/SecretIn"}
+                rules:
+                  type: array
+                  description: "egress_rules: the list that replaces the sandbox's egress rules; each with source net and kind egress.connect ([] removes them)"
+                  items: {type: object}
+                name: {type: string, description: "fork: the new sandbox's name"}
+                net_rate_mbit: {type: [integer, "null"], minimum: 1, maximum: 10000, description: "fork: the new sandbox's bandwidth cap (docs/net-rate.md); absent: its parent's, null: none"}
+                vcpus: {type: integer, minimum: 1, maximum: 64, description: "resize: the vCPUs it should have"}
+                memory_mb: {type: integer, minimum: 128, maximum: 262144, description: "resize: the memory it should have"}
+                timeout_s: {type: integer, minimum: 0, maximum: 2147483647, description: "extend: seconds from now it should live; never shortens it, at most [api] max_lifetime_days (365 by default) after it began. With that option 0 (no cap, decision D20): 0 takes its end away; a sandbox with no end keeps it"}
+      responses:
+        "200":
+          description: the owner process's answer
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  action: {type: string}
+                  result:
+                    type: object
+                    properties:
+                      state: {type: string}
+                      from: {type: string, description: "resume of a suspended sandbox: disk"}
+                      already: {type: boolean, description: "suspend of a suspended sandbox: it is answered as it is"}
+                      settled: {type: boolean, description: "suspend or wake whose answer never came: what the owner process said the sandbox is now"}
+                      took_ms: {type: number, description: "suspend, and the wake of a suspended sandbox"}
+                      bytes: {type: integer, description: "suspend: what its memory and disk files take on its host's disk"}
+                      memory_mb: {type: integer, description: "suspend: the memory it no longer holds"}
+                      egress_rules: {type: array, items: {type: string}, description: "egress_rules: the new egress rules' ids"}
+                      count: {type: integer, description: "egress_rules: how many"}
+                      sha256: {type: string, description: "egress_rules: of their canonical JSON (sorted keys, no spaces)"}
+                      seq: {type: integer, description: "egress_rules: its egress.rules record in the event log"}
+                      connections:
+                        type: object
+                        description: "egress_rules: the open connections decided again"
+                        properties:
+                          open: {type: integer}
+                          closed: {type: integer}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "413": {$ref: "#/components/responses/Error"}
+        "501": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+        "504": {$ref: "#/components/responses/Error"}
+  /v1/sandboxes/{sid}/volumes:
+    parameters:
+      - {$ref: "#/components/parameters/SandboxId"}
+    get:
+      tags: [volumes]
+      summary: List the sandbox's Cinder volumes
+      operationId: listSandboxVolumes
+      responses:
+        "200":
+          description: its volumes, as in the sandbox's `volumes`
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  volumes:
+                    type: array
+                    items: {$ref: "#/components/schemas/SandboxVolume"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+    post:
+      tags: [volumes]
+      summary: Attach a Cinder volume to a running sandbox and mount it; answers when it is mounted
+      operationId: attachSandboxVolume
+      description: >-
+        Checked as at create (the caller's, available, not encrypted, not multiattach), then the first free volume
+        slot of the sandbox's VM. A sandbox paused by its owner answers 409 (resume it first); one paused for
+        idleness is woken. docs/volumes.md
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id]
+              properties:
+                id: {type: string, description: the Cinder volume's id}
+                mount_path: {type: string, description: "absolute, outside the system's directories, no control characters or backslashes; default /mnt/volumes/<id>"}
+                format: {type: boolean, default: true, description: "format a blank volume as ext4; false: a blank volume fails the attach"}
+      responses:
+        "200":
+          description: attached and mounted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  volume: {$ref: "#/components/schemas/SandboxVolume"}
+                  timings:
+                    type: object
+                    properties:
+                      api_total_ms: {type: number}
+                      owner_process_ms: {type: [number, "null"], description: "the slot and the guest's mount (and format)"}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "500": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+        "504": {$ref: "#/components/responses/Error"}
+  /v1/sandboxes/{sid}/volumes/{vid}:
+    parameters:
+      - {$ref: "#/components/parameters/SandboxId"}
+      - name: vid
+        in: path
+        required: true
+        description: the Cinder volume's id
+        schema: {type: string}
+    delete:
+      tags: [volumes]
+      summary: Detach a volume from a running sandbox; the guest unmounts it first
+      operationId: detachSandboxVolume
+      description: >-
+        In use in the guest (a process has a file, its working directory or its program there): 409 naming the
+        processes, and the volume stays mounted and attached. With force=true those processes are killed first.
+        Also lets go of a volume in status error. docs/volumes.md
+      parameters:
+        - name: force
+          in: query
+          description: kill the sandbox's processes that use the volume, then detach it
+          schema: {type: boolean, default: false}
+      responses:
+        "204": {description: detached; the volume is available in Cinder again}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "500": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+        "504": {$ref: "#/components/responses/Error"}
+  /v1/sandboxes/{sid}/events:
+    parameters:
+      - {$ref: "#/components/parameters/SandboxId"}
+    get:
+      tags: [events]
+      summary: Read the sandbox's hash-chained event log
+      operationId: listEvents
+      parameters:
+        - name: since
+          in: query
+          description: records with seq greater than this
+          schema: {type: integer, minimum: 0, default: 0}
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 10000, default: 1000}
+        - name: kinds
+          in: query
+          description: >-
+            only records of these kinds, comma separated: names, or prefixes ending in .* (at most 20); the answer
+            then says where the read stopped looking (scanned_to)
+          schema: {type: string}
+      responses:
+        "200":
+          description: records in seq order
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  events:
+                    type: array
+                    items: {$ref: "#/components/schemas/Event"}
+                  direct:
+                    type: object
+                    description: >-
+                      the direct calls' counters and facts (docs/direct-pause-resume.md, section 9), read before the
+                      records: direct_n_taken, direct_n_written, direct_in_flight, direct_seq, epoch, state, paused_via,
+                      endpoint, revoked. Absent when the sandbox's host runs an agent from before them
+                  scanned_to: {type: integer, description: "with kinds: the seq of the last record looked at; read on from it"}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+        "504": {$ref: "#/components/responses/Error"}
+  /v1/sandboxes/{sid}/snapshots:
+    parameters:
+      - {$ref: "#/components/parameters/SandboxId"}
+    post:
+      tags: [snapshots]
+      summary: Take a snapshot of a running or paused sandbox (its memory and disks, kept on its host; decision D14)
+      operationId: createSnapshot
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: {type: string, minLength: 1, maxLength: 255}
+      responses:
+        "201":
+          description: the snapshot, available
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  snapshot: {$ref: "#/components/schemas/Snapshot"}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "413": {$ref: "#/components/responses/Error"}
+        "500": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v1/sandboxes/{sid}/floating_ip:
+    parameters:
+      - {$ref: "#/components/parameters/SandboxId"}
+    post:
+      tags: [sandboxes]
+      summary: A floating IP on the port of a sandbox on a network of yours (made with your token, in your project; decision D14)
+      operationId: createFloatingIp
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                floating_network_id: {type: string, format: uuid, description: "the external network; default [neutron] floating_network_id"}
+                keep_on_delete: {type: boolean, default: false, description: "the sandbox's delete detaches it and leaves it in your project, instead of deleting it"}
+      responses:
+        "200": {description: "the one it already has", content: {application/json: {schema: {type: object, properties: {floating_ip: {$ref: "#/components/schemas/FloatingIp"}}}}}}
+        "201": {description: made, content: {application/json: {schema: {type: object, properties: {floating_ip: {$ref: "#/components/schemas/FloatingIp"}}}}}}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "413": {$ref: "#/components/responses/Error"}
+        "500": {$ref: "#/components/responses/Error"}
+    delete:
+      tags: [sandboxes]
+      summary: Delete the sandbox's floating IP
+      operationId: deleteFloatingIp
+      responses:
+        "204": {description: deleted}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "500": {$ref: "#/components/responses/Error"}
+  /v1/sandboxes/{sid}/usage:
+    parameters:
+      - {$ref: "#/components/parameters/SandboxId"}
+    get:
+      tags: [usage]
+      summary: What the sandbox used since its claim (deleted sandboxes too)
+      operationId: showUsage
+      responses:
+        "200":
+          description: its totals as the database last got them from its host
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  usage: {$ref: "#/components/schemas/Usage"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /v1/usage:
+    get:
+      tags: [usage]
+      summary: What the project's sandboxes used since their claims
+      operationId: listUsage
+      parameters:
+        - name: since
+          in: query
+          description: >-
+            ISO 8601 (UTC when it names no offset). Without it, only sandboxes whose totals are not final; with it,
+            also those whose totals were read (at) or written at or after it
+          schema: {type: string, format: date-time}
+        - name: project_id
+          in: query
+          description: admins only (sandredu:usage:list:project_id), another project's
+          schema: {type: string}
+      responses:
+        "200":
+          description: one entry per sandbox, sorted by sandbox_id
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  usage:
+                    type: array
+                    items: {$ref: "#/components/schemas/Usage"}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+  /v1/snapshots:
+    get:
+      tags: [snapshots]
+      summary: List the project's snapshots
+      operationId: listSnapshots
+      parameters:
+        - name: all_projects
+          in: query
+          description: admins only, every project's
+          schema: {type: string, enum: ["1", "true"]}
+      responses:
+        "200":
+          description: snapshots, oldest first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  snapshots:
+                    type: array
+                    items: {$ref: "#/components/schemas/Snapshot"}
+        "403": {$ref: "#/components/responses/Error"}
+  /v1/snapshots/{snap_id}:
+    parameters:
+      - name: snap_id
+        in: path
+        required: true
+        description: snapshot id (UUID)
+        schema: {type: string, format: uuid}
+    get:
+      tags: [snapshots]
+      summary: Show a snapshot
+      operationId: showSnapshot
+      responses:
+        "200":
+          description: the snapshot
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  snapshot: {$ref: "#/components/schemas/Snapshot"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+    delete:
+      tags: [snapshots]
+      summary: Delete a snapshot (sandboxes made from it go on)
+      operationId: deleteSnapshot
+      responses:
+        "204": {description: deleted, its files removed from its host}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+  /v1/templates:
+    post:
+      tags: [templates]
+      summary: Register a template
+      operationId: createTemplate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/TemplateCreate"}
+      responses:
+        "201":
+          description: the template, active at once
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  template: {$ref: "#/components/schemas/Template"}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+    get:
+      tags: [templates]
+      summary: List your project's templates and the public ones
+      operationId: listTemplates
+      parameters:
+        - name: all_projects
+          in: query
+          description: every project's templates (admin)
+          schema: {type: string}
+      responses:
+        "200":
+          description: templates, oldest first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  templates:
+                    type: array
+                    items: {$ref: "#/components/schemas/Template"}
+  /v1/templates/builds:
+    post:
+      tags: [templates]
+      summary: Build a private template of the project from a container image (docs/oci-templates.md)
+      description: >-
+        Recorded and run by a conductor; answered 202 at once. Nothing from the image runs. One build per project at a
+        time (409). The cloud must offer builds ([template_builds] enabled, else 501).
+      operationId: buildTemplate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, image]
+              properties:
+                name: {type: string, maxLength: 200, description: the template's name (free in the project)}
+                image: {type: string, description: "an image reference, [registry/]repository[:tag][@sha256:digest]"}
+                vcpus: {type: integer, minimum: 1, maximum: 64}
+                memory_mb: {type: integer, minimum: 128, maximum: 262144}
+                disk_gb: {type: integer, minimum: 1, maximum: 2048}
+                registry_auth:
+                  type: object
+                  description: credentials for a private image; used for this build only, never stored
+                  properties:
+                    username: {type: string}
+                    password: {type: string}
+      responses:
+        "202":
+          description: the build, queued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  build: {$ref: "#/components/schemas/TemplateBuild"}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "501": {$ref: "#/components/responses/Error"}
+    get:
+      tags: [templates]
+      summary: The project's template builds (without their logs)
+      operationId: listTemplateBuilds
+      responses:
+        "200":
+          description: builds
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  builds: {type: array, items: {$ref: "#/components/schemas/TemplateBuild"}}
+        "403": {$ref: "#/components/responses/Error"}
+  /v1/templates/builds/{bid}:
+    parameters:
+      - name: bid
+        in: path
+        required: true
+        schema: {type: string}
+    get:
+      tags: [templates]
+      summary: A template build, with its log
+      operationId: showTemplateBuild
+      responses:
+        "200":
+          description: the build
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  build: {$ref: "#/components/schemas/TemplateBuild"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+    delete:
+      tags: [templates]
+      summary: Cancel a queued or running build (202), or forget a finished one (204; its template stays)
+      operationId: deleteTemplateBuild
+      responses:
+        "202":
+          description: cancel asked; the build stops at its next step and cleans up
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  build: {$ref: "#/components/schemas/TemplateBuild"}
+        "204": {description: forgotten}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /v1/templates/{tid}:
+    parameters:
+      - name: tid
+        in: path
+        required: true
+        description: template id or name
+        schema: {type: string}
+    get:
+      tags: [templates]
+      summary: Show a template
+      operationId: showTemplate
+      responses:
+        "200":
+          description: the template
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  template: {$ref: "#/components/schemas/Template"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+    delete:
+      tags: [templates]
+      summary: Delete a template (sandboxes made from it keep running)
+      operationId: deleteTemplate
+      responses:
+        "204": {description: deleted}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /v1/hosts:
+    get:
+      tags: [hosts]
+      summary: List sandbox hosts with their warm sets (admin)
+      operationId: listHosts
+      responses:
+        "200":
+          description: hosts by name
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  hosts:
+                    type: array
+                    items: {$ref: "#/components/schemas/Host"}
+        "403": {$ref: "#/components/responses/Error"}
+  /v1/hosts/{name}:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        schema: {type: string}
+    patch:
+      tags: [hosts]
+      summary: Disable (drain) or enable a host (admin)
+      operationId: updateHost
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [disabled]
+              properties:
+                disabled: {type: boolean}
+      responses:
+        "200":
+          description: the host as stored
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  host: {$ref: "#/components/schemas/Host"}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+  /v1/hosts/{name}/action:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        schema: {type: string}
+    post:
+      tags: [hosts]
+      summary: Save a host's sandboxes before its maintenance, or restore them after (admin, decision D20)
+      description: >-
+        save: every claimed sandbox on the (disabled) host written to its disk by its owner process, and no new one
+        started there until the restore. restore: the saved sandboxes taken over by new owner processes, with the same
+        id, port, address, secrets and event log (the agent also does it at its start once the host's vmm changed).
+      operationId: hostAction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  additionalProperties: false
+                  required: [action]
+                  properties:
+                    action: {const: save}
+                    wait_s: {type: integer, minimum: 0, maximum: 600, description: "how long running calls may take to end (30)"}
+                - type: object
+                  additionalProperties: false
+                  required: [action]
+                  properties:
+                    action: {const: restore}
+                    force: {type: boolean, description: "restore under the same vmm too"}
+      responses:
+        "200":
+          description: what each sandbox came to
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  action: {type: string}
+                  result: {type: object}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+  /v1/direct/leases:
+    post:
+      tags: [sandboxes]
+      summary: The front service's leases of direct pause and resume, sent on to the sandboxes' owner processes
+      description: >-
+        docs/direct-pause-resume.md, section 7. Policy sandredu:direct:lease (role sandredu_direct: the front service's
+        own user). Refused (403, code direct_state_off) while [api] direct_state_ops is off. A message sent more than
+        1 s ahead of or 3 s behind this API's clock answers every item stale and is sent on to nobody. Keeps nothing.
+      operationId: directLeases
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [epoch, sent_at_ms, items]
+              properties:
+                epoch: {type: integer, minimum: 1, description: "the sender's term; a larger one replaces every lease of a smaller one"}
+                sent_at_ms: {type: integer, minimum: 1, description: "the sender's wall clock when it sent the message, Unix ms"}
+                items:
+                  type: array
+                  maxItems: 2000
+                  items:
+                    oneOf:
+                      - type: object
+                        additionalProperties: false
+                        required: [sandbox_id, seq, kind, ops, valid_ms, calls_from_n, calls]
+                        properties:
+                          sandbox_id: {type: string}
+                          seq: {type: integer, minimum: 0, description: "per epoch and sandbox, strictly increasing"}
+                          kind: {const: lease}
+                          ops: {type: array, items: {type: string, enum: [pause, resume]}, minItems: 1, uniqueItems: true}
+                          valid_ms: {type: integer, minimum: 1, description: "at most 6000 counts"}
+                          calls_from_n: {type: integer, minimum: 0}
+                          calls: {type: integer, minimum: 0, description: "at most 10 count"}
+                      - type: object
+                        additionalProperties: false
+                        required: [sandbox_id, seq, kind, reason]
+                        properties:
+                          sandbox_id: {type: string}
+                          seq: {type: integer, minimum: 0}
+                          kind: {const: withdraw}
+                          reason: {type: string, enum: [account, feed, key, deleting, ended, rate, inactive, leader]}
+                          retry_after_ms: {type: integer, minimum: 0, maximum: 3600000, description: "only for the reason rate"}
+      responses:
+        "200":
+          description: each item's result in the order sent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  epoch: {type: integer}
+                  stale: {type: boolean, description: "the whole message was out of this API's clock window"}
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        sandbox_id: {type: string}
+                        seq: {type: integer}
+                        result: {type: string, enum: [applied, stale, gone, unreachable, unsupported, invalid]}
+                        epoch: {type: integer, description: "the owner process's current epoch"}
+                        state: {type: string}
+                        paused_via: {type: [string, "null"], enum: [direct, idle, hard, null]}
+                        direct_n_taken: {type: integer}
+                        direct_n_written: {type: integer}
+                        direct_in_flight: {type: boolean}
+                        direct_seq: {type: integer}
+                        endpoint: {type: boolean}
+                        revoked: {type: boolean}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "413": {$ref: "#/components/responses/Error"}
+  /v1/metrics:
+    get:
+      tags: [hosts]
+      summary: Prometheus metrics, counted from the database (admin)
+      operationId: metrics
+      responses:
+        "200":
+          description: Prometheus text format
+          content:
+            text/plain:
+              schema: {type: string}
+        "403": {$ref: "#/components/responses/Error"}
+components:
+  securitySchemes:
+    keystone:
+      type: apiKey
+      in: header
+      name: X-Auth-Token
+      description: a project-scoped Keystone token
+  parameters:
+    SandboxId:
+      name: sid
+      in: path
+      required: true
+      description: sandbox id (UUID)
+      schema: {type: string, format: uuid}
+  responses:
+    Error:
+      description: an error, in sandredu's one error body
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+  schemas:
+    SandboxVolume:
+      type: object
+      properties:
+        volume_id: {type: string}
+        mount_path: {type: string}
+        guest_device: {type: [string, "null"], description: "the guest's device, vdc for the first slot"}
+        formatted: {type: [boolean, "null"], description: true when it was blank and was formatted when attached}
+        status: {type: string, enum: [attaching, attached, detaching, error]}
+        fault: {type: string, description: "status error only: what failed; a detach lets go of what is left"}
+    Version:
+      type: object
+      properties:
+        id: {type: string, const: v1}
+        status: {type: string}
+        min_version: {type: string}
+        max_version: {type: string}
+        links:
+          type: array
+          items:
+            type: object
+            properties:
+              rel: {type: string}
+              href: {type: string}
+    Error:
+      type: object
+      properties:
+        errors:
+          type: array
+          maxItems: 1
+          items:
+            type: object
+            required: [status, title, detail]
+            properties:
+              status: {type: integer}
+              title: {type: string, description: "the error class, for example SandboxNotFound; Sandbox error for the owner process's"}
+              detail: {type: string}
+              code:
+                type: string
+                description: owner-process errors only
+                enum: [denied, invalid_state, suspended, gone, guest, internal, start_failed]
+    SandboxCreate:
+      type: object
+      description: "template, or snapshot (decision D14): a sandbox made from a snapshot has its template, engine and size, and starts on its host from its memory and disks"
+      properties:
+        template: {type: string, description: template name or id}
+        snapshot: {type: string, format: uuid, description: "a snapshot of the project's to start from, instead of template"}
+        name: {type: string}
+        vcpus: {type: integer, minimum: 1}
+        memory_mb: {type: integer, minimum: 128}
+        disk_gb: {type: integer, minimum: 1, description: "more than the template's grows the scratch disk at the claim"}
+        network_id: {type: string, description: "a Neutron network of yours or a shared one (cold path)"}
+        security_groups:
+          type: array
+          items: {type: string}
+          description: "security groups of yours, names or ids, for a sandbox on a network of yours (needs network_id; default: the project's default group)"
+        port_id: {type: string, description: "a port of yours, not in use, with an IPv4 address: the sandbox uses it with its fixed IP and groups, and releases it (unbound, not deleted) when it goes"}
+        volumes:
+          type: array
+          description: "Cinder volumes of yours, available, not encrypted and not multiattach, each once, attached and mounted at create (cold path; docs/volumes.md)"
+          items:
+            type: object
+            required: [id]
+            properties:
+              id: {type: string, description: the Cinder volume's id}
+              mount_path: {type: string, description: "absolute, outside the system's directories, no control characters or backslashes; default /mnt/volumes/<id>"}
+              format: {type: boolean, default: true, description: "format a volume that holds nothing at all as ext4"}
+        timeout_s: {type: integer, minimum: 0, maximum: 2147483647, description: "lifetime in seconds; the sandbox is deleted after it. At most [api] max_lifetime_days (365 days by default); default [conductor] default_timeout_s, cut to that. With that option 0 (no cap, decision D20): up to 2147483647, or 0 for no end (expires_at null); with a cap, 0 answers 400"}
+        net_rate_mbit:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 10000
+          description: "bandwidth cap (docs/net-rate.md): whole Mbit/s (10^6 bits), the same each way on the sandbox's
+            NIC, set before its VM runs on every path it starts by; null or absent: none. Engines that cannot cap
+            (all but firecracker) refuse it (400). A sandbox made from a snapshot has only the cap it names"
+        env:
+          type: object
+          additionalProperties: {type: string}
+          description: environment of every command in the sandbox, at most 64 KiB in all
+        secrets:
+          type: array
+          maxItems: 16
+          description: "secrets bound to hosts (docs/secrets.md): the guest gets a placeholder in the env variable
+            `name`, and the egress proxy puts the value into request headers to the bound hosts only; never stored"
+          items: {$ref: "#/components/schemas/SecretIn"}
+        metadata:
+          type: object
+          description: stored as given; rules and idle_pause_s mean something
+          properties:
+            rules:
+              type: array
+              items: {$ref: "#/components/schemas/Rule"}
+            idle_pause_s: {type: integer, minimum: 0, maximum: 86400}
+        signals: {type: object, description: hints for the decision seam, not stored}
+    Rule:
+      type: object
+      required: [id, action]
+      additionalProperties: false
+      properties:
+        id: {type: string}
+        action: {type: string, enum: [allow, deny, log, pause, kill]}
+        source: {type: string, default: "*", description: glob on the record's source}
+        kind: {type: string, default: "*", description: glob on the record's kind}
+        match:
+          type: object
+          additionalProperties: {type: string}
+          description: field of the record's data to a regular expression (re.search, not anchored)
+        message: {type: string}
+    FloatingIp:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        address: {type: string}
+        port_id: {type: string}
+        keep_on_delete: {type: boolean}
+        floating_network_id: {type: string}
+    Snapshot:
+      type: object
+      description: "a user snapshot (decision D14); host and fault_details for admins only"
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: [string, "null"]}
+        status: {type: string, enum: [creating, available, deleting, error]}
+        project_id: {type: string}
+        user_id: {type: [string, "null"]}
+        sandbox_id: {type: string, format: uuid, description: the sandbox it was taken of}
+        template_id: {type: string}
+        engine: {type: string}
+        host: {type: string, description: admins only}
+        vcpus: {type: integer}
+        memory_mb: {type: integer}
+        disk_gb: {type: integer}
+        size_bytes: {type: [integer, "null"], description: "what it takes on its host's disk"}
+        created_at: {type: string}
+        fault: {type: [string, "null"]}
+        fault_details: {type: string, description: admins only}
+    Usage:
+      type: object
+      description: >-
+        Totals since the sandbox's claim, cumulative (they never go down), as its owner process counted them and the
+        conductor last wrote them to the database (decision D14, item 3)
+      properties:
+        sandbox_id: {type: string, format: uuid}
+        project_id: {type: string}
+        user_id: {type: [string, "null"]}
+        since: {type: [string, "null"], format: date-time, description: "the claim, UTC"}
+        at: {type: [string, "null"], format: date-time, description: "when these totals were read, UTC"}
+        final: {type: boolean, description: "true once the sandbox is destroyed and its totals frozen"}
+        vcpus:
+          type: [integer, "null"]
+          description: "its size now (a resize changes it); after its row's purge, at its last reading"
+        memory_mb: {type: [integer, "null"]}
+        cpu_seconds: {type: number, description: "its VM's CPU time (busy time), over every VM process it had"}
+        paused_seconds: {type: number, description: "paused or suspended (its vCPUs stopped)"}
+        suspended_seconds: {type: number, description: "the part of paused_seconds it was suspended to disk"}
+        wall_seconds: {type: number, description: "since the claim"}
+    Sandbox:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: [string, "null"]}
+        status: {type: string, enum: [building, claiming, running, paused, suspended, deleting, error]}
+        project_id: {type: string}
+        user_id: {type: [string, "null"]}
+        template_id: {type: string}
+        engine: {type: string}
+        host:
+          type: [string, "null"]
+          description: "admins only (the context_is_admin rule; absent otherwise): the internal name of the sandredu host it runs on"
+        vcpus: {type: integer}
+        memory_mb: {type: integer}
+        disk_gb: {type: integer}
+        network_id: {type: [string, "null"]}
+        port_id: {type: [string, "null"]}
+        ip_address: {type: [string, "null"]}
+        floating_ip_id: {type: [string, "null"], description: "a floating IP sandredu made for it (decision D14)"}
+        floating_ip_address: {type: [string, "null"]}
+        floating_ip_keep: {type: boolean, description: "asked with keep_on_delete: detached, not deleted, when the sandbox goes"}
+        volumes:
+          type: array
+          description: the Cinder volumes attached, at create and since
+          items: {$ref: "#/components/schemas/SandboxVolume"}
+        ssh:
+          type: object
+          description: "its SSH (docs/ssh.md): the server's state, key and host key fingerprints"
+          properties:
+            server: {type: string, enum: [running, stopped]}
+            keys: {type: array, items: {type: string}}
+            host_keys: {type: array, items: {type: string}}
+        secrets:
+          type: array
+          description: "its secrets bound to hosts (docs/secrets.md): names and hosts, never a value"
+          items:
+            type: object
+            properties:
+              name: {type: string}
+              hosts: {type: array, items: {type: string}}
+        net_rate_mbit:
+          type: [integer, "null"]
+          description: "its bandwidth cap (docs/net-rate.md), Mbit/s each way on its NIC, as its owner process set it;
+            null: none"
+        traffic:
+          type: [object, "null"]
+          description: "GET /v1/sandboxes/{id} only: the bytes through its NIC from the guest's side, read live from its
+            tap0's counters (docs/net-rate.md, \"A live byte count\"), counted since its start (a warm VM: its claim),
+            only ever growing. Null in lists and other answers, for a sandbox not running, paused or suspended, and when
+            its host does not answer"
+          properties:
+            sent_bytes: {type: integer, description: "frames the guest sent, Ethernet headers included"}
+            received_bytes: {type: integer, description: "frames the guest was given, Ethernet headers included"}
+        resize:
+          type: [object, "null"]
+          description: "the sizes a resize may ask (docs/elastic.md): the range its VM was built with, from the size it
+            was created at (a fork's: its parent's); null when it cannot be resized"
+          properties:
+            min_vcpus: {type: integer}
+            max_vcpus: {type: integer}
+            min_memory_mb: {type: integer}
+            max_memory_mb: {type: integer}
+            memory_step_mb: {type: integer, description: "memory goes in steps of this many MiB above min_memory_mb"}
+        timeout_s: {type: [integer, "null"]}
+        expires_at: {type: [string, "null"]}
+        created_at: {type: [string, "null"]}
+        claimed_at: {type: [string, "null"]}
+        metadata: {type: [object, "null"]}
+        fault:
+          type: [string, "null"]
+          description: "why the sandbox is in error: one line, at most 255 characters, never a traceback"
+        fault_details:
+          type: string
+          description: "admins only (the context_is_admin rule), and only when the error says more than fault (absent otherwise): its whole text, with the remote traceback"
+        timings: {type: object, description: create response only; see api.md section 4}
+    ExecRequest:
+      type: object
+      properties:
+        argv:
+          type: array
+          minItems: 1
+          items: {type: string}
+          description: program and arguments, no shell; wins over command
+        command: {type: string, description: run as /bin/sh -c command}
+        env:
+          type: object
+          additionalProperties: {type: string}
+        cwd: {type: string}
+        stdin: {type: string}
+        timeout_ms: {type: integer, minimum: 1, maximum: 3600000, default: 60000}
+        wait: {type: boolean, default: true, description: "false: start a background command and answer 202 at once"}
+    Exec:
+      type: object
+      properties:
+        id: {type: string}
+        status: {type: string, enum: [running, exited, lost]}
+        cmdline: {type: string}
+        pid: {type: [integer, "null"]}
+        exit_code: {type: [integer, "null"]}
+        signal: {type: [integer, "null"]}
+        error: {type: [string, "null"]}
+        started_at: {type: string}
+        ended_at: {type: [string, "null"]}
+        duration_ms: {type: [number, "null"]}
+        kill_sent: {type: [string, "null"]}
+        stdout_bytes: {type: integer}
+        stderr_bytes: {type: integer}
+        stdout: {type: string, description: "GET of one command: text from stdout_offset"}
+        stdout_offset: {type: integer}
+        stdout_next: {type: integer, description: the offset to ask from next}
+        stdout_lost: {type: integer, description: bytes dropped before the offset asked for}
+        stdout_more: {type: boolean}
+        stderr: {type: string}
+        stderr_offset: {type: integer}
+        stderr_next: {type: integer}
+        stderr_lost: {type: integer}
+        stderr_more: {type: boolean}
+    ExecResult:
+      type: object
+      properties:
+        exit_code: {type: [integer, "null"]}
+        signal: {type: [integer, "null"]}
+        stdout: {type: string}
+        stderr: {type: string}
+        stdout_truncated: {type: boolean}
+        stderr_truncated: {type: boolean}
+        duration_ms: {type: number}
+        timings: {type: object}
+    Event:
+      type: object
+      properties:
+        seq: {type: integer}
+        t_ns: {type: integer}
+        mono_ns: {type: integer}
+        sandbox_id: {type: string}
+        source: {type: string, enum: [engine, api, net, rule, guest]}
+        kind: {type: string}
+        trust: {type: string, enum: [host, guest]}
+        data: {type: object}
+        prev: {type: string, description: h of the previous record}
+        h: {type: string, description: sha256 of this record without h}
+    TemplateCreate:
+      type: object
+      required: [name]
+      properties:
+        name: {type: string}
+        rootfs_image_id: {type: string, description: Glance image of the root filesystem}
+        kernel_image_id: {type: string, description: Glance image of the guest kernel}
+        local_path: {type: string, description: admin only}
+        visibility: {type: string, enum: [private, public], default: private}
+        engine: {type: string, default: firecracker}
+        boot_args: {type: string}
+        warmup:
+          oneOf:
+            - {type: string}
+            - type: array
+              items:
+                type: array
+                items: {type: string}
+        vcpus: {type: integer}
+        memory_mb: {type: integer}
+        disk_gb: {type: integer}
+        extra: {type: object, description: "extra.warm: warm VMs per host for this template"}
+    SandboxSsh:
+      type: object
+      properties:
+        server: {type: string, enum: [running, stopped]}
+        keys:
+          type: array
+          items:
+            type: object
+            properties: {type: {type: string}, fingerprint: {type: string}, comment: {type: string}, key: {type: string}}
+        host_keys:
+          type: array
+          items:
+            type: object
+            properties: {type: {type: string}, fingerprint: {type: string}, key: {type: string}}
+        known_hosts: {type: array, items: {type: string}, description: "lines that pin the host keys under the sandbox's id (and its public address when it has one)"}
+        address: {type: [string, "null"], description: its floating IP, when it has one (SSH there needs port 22 open in its groups)}
+        port: {type: integer, const: 22}
+    SecretIn:
+      type: object
+      required: [name, value, hosts]
+      properties:
+        name: {type: string, pattern: "^[A-Z_][A-Z0-9_]{0,63}$", description: the env variable the guest's placeholder is in}
+        value: {type: string, maxLength: 8192, description: "printable ASCII; never stored, logged or given to the guest"}
+        hosts: {type: array, minItems: 1, maxItems: 16, items: {type: string}, description: exact host names (no wildcards, no addresses)}
+    TemplateBuild:
+      type: object
+      properties:
+        id: {type: string}
+        project_id: {type: string}
+        user_id: {type: [string, "null"]}
+        name: {type: string, description: the template it makes}
+        image: {type: string}
+        status: {type: string, enum: [queued, pulling, unpacking, building, uploading, registering, done, failed]}
+        digest: {type: [string, "null"], description: the manifest digest the image resolved to}
+        template_id: {type: [string, "null"]}
+        rootfs_image_id: {type: [string, "null"], description: the project's private Glance image}
+        error: {type: [string, "null"], description: why it failed, in one line}
+        sizes: {type: [object, "null"], description: "download_bytes, unpacked_bytes, rootfs_bytes, files, skipped"}
+        params: {type: [object, "null"]}
+        cancel_requested: {type: boolean}
+        created_at: {type: [string, "null"], format: date-time}
+        started_at: {type: [string, "null"], format: date-time}
+        finished_at: {type: [string, "null"], format: date-time}
+        log: {type: string, description: "the build's log, its last 64 KiB (not in lists)"}
+        conductor: {type: [string, "null"], description: admins only}
+    Template:
+      type: object
+      properties:
+        id: {type: string}
+        name: {type: string}
+        project_id: {type: string}
+        visibility: {type: string, enum: [private, public]}
+        engine: {type: string}
+        rootfs_image_id: {type: [string, "null"]}
+        kernel_image_id: {type: [string, "null"]}
+        boot_args: {type: string}
+        warmup: {type: [array, "null"]}
+        vcpus: {type: integer}
+        memory_mb: {type: integer}
+        disk_gb: {type: integer}
+        status: {type: string}
+        created_at: {type: [string, "null"]}
+        elastic:
+          type: [object, "null"]
+          description: "its elastic limits (docs/elastic.md): a create may ask any size inside them, and each sandbox
+            gets its own range inside them from the size it is created at (the sandbox's resize); null when it has none"
+          properties:
+            max_vcpus: {type: integer}
+            min_memory_mb: {type: integer}
+            max_memory_mb: {type: integer}
+    Host:
+      type: object
+      properties:
+        name: {type: string}
+        engines: {type: array, items: {type: string}}
+        fingerprints: {type: object}
+        disabled: {type: boolean}
+        last_seen: {type: [string, "null"]}
+        capacity: {type: [object, "null"]}
+        warm: {type: object, description: "ready warm VMs by template:shape (GET /v1/hosts only)"}
+        warm_building: {type: object}
+        warm_backoff: {type: [object, "null"]}
+        sandboxes: {type: integer}
+        saved_sandboxes: {type: [integer, "null"], description: "saved for the host's maintenance, not restored yet (decision D20); GET /v1/hosts only"}
+        maintenance: {type: [boolean, "null"], description: "its agent refuses new sandboxes while a save runs or saved ones wait (decision D20); GET /v1/hosts only"}
+        state_disk:
+          type: [object, "null"]
+          description: "the host's state filesystem from its agent's last report (statvfs, as df counts it); GET /v1/hosts only"
+          properties:
+            total_bytes: {type: integer}
+            used_bytes: {type: integer}
+            free_bytes: {type: integer}

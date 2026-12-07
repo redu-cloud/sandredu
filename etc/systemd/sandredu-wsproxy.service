@@ -1,0 +1,13 @@
+[Unit]
+Description=sandredu websocket proxy (terminals, docs/terminal.md)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=sandredu
+Group=sandredu
+ExecStart=/opt/sandredu/bin/sandredu-wsproxy --config-file /etc/sandredu/sandredu.conf
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

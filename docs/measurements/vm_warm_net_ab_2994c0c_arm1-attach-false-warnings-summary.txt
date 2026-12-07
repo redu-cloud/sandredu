@@ -1,0 +1,4 @@
+log records (first lines) by service, level and message; times, request ids and UUIDs removed:
+     20 conductor: ERROR sandredu.conductor.manager [None req-X <id> <id> - - default default] recording the final usage of <uuid> failed; the agent's cast or the reconcile
+     20 conductor: ERROR sandredu.conductor.manager [None req-X - - - - - -] recording the usage of <uuid> from sandredu-aio failed: sqlalchemy.exc.ProgrammingError: (pymysql.err.ProgrammingError) (1146, "Table 'sandredu.sandbox
+      1 conductor: ERROR sandredu.conductor.manager [None req-X - - - - - -] freezing the usage of deleted sandboxes failed; the next reconcile retries: sqlalchemy.exc.ProgrammingError: (pymysql.err.ProgrammingError) (1146, "Table 'sandredu.sandbox_usage' do

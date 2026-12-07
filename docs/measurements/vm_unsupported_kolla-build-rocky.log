@@ -1,0 +1,3 @@
+INFO:kolla.common.utils:Using engine: podman
+INFO:kolla.common.utils:Found the container image folder at /opt/kolla-build-venv/lib/python3.12/site-packages/kolla/docker
+INFO:kolla.common.utils:Dockerfiles are generated in /var/tmp/kb-guard-rocky/docker

@@ -1,0 +1,196 @@
+diff --git a/placement/handlers/allocation.py b/placement/handlers/allocation.py
+index 10171e0..161d221 100644
+--- a/placement/handlers/allocation.py
++++ b/placement/handlers/allocation.py
+@@ -116,7 +116,7 @@ def _serialize_allocations_for_consumer(context, allocations, want_version):
+     return result
+ 
+ 
+-def _serialize_allocations_for_resource_provider(allocations,
++def _serialize_allocations_for_resource_provider(context, allocations,
+                                                  resource_provider,
+                                                  want_version):
+     """Turn a list of allocations into a dict by consumer id.
+@@ -137,11 +137,14 @@ def _serialize_allocations_for_resource_provider(allocations,
+               'VCPU': 3
+            },
+            # Generation for consumer >= 1.28
+-           'consumer_generation': 0
++           'consumer_generation': 0,
++           # Consumer type >= 1.40
++           'consumer_type': 'INSTANCE'
+        }
+     }
+     """
+     show_consumer_gen = want_version.matches((1, 28))
++    show_consumer_type = want_version.matches((1, 40))
+     allocation_data = collections.defaultdict(dict)
+     for allocation in allocations:
+         key = allocation.consumer.uuid
+@@ -157,6 +160,16 @@ def _serialize_allocations_for_resource_provider(allocations,
+                 consumer_gen = allocation.consumer.generation
+             allocation_data[key]['consumer_generation'] = consumer_gen
+ 
++        if show_consumer_type:
++            # Lets a service that shares a provider (nova on a compute node)
++            # tell its own consumers from other services' without one
++            # GET /allocations/{consumer} per consumer.
++            con_type = None
++            if allocation.consumer is not None:
++                con_type = context.ct_cache.string_from_id(
++                    allocation.consumer.consumer_type_id)
++            allocation_data[key]['consumer_type'] = con_type
++
+     result = {'allocations': allocation_data}
+     result['resource_provider_generation'] = resource_provider.generation
+     return result
+@@ -311,7 +324,7 @@ def list_for_resource_provider(req):
+     allocs = alloc_obj.get_all_by_resource_provider(context, rp)
+ 
+     output = _serialize_allocations_for_resource_provider(
+-        allocs, rp, want_version)
++        context, allocs, rp, want_version)
+     last_modified = _last_modified_from_allocations(allocs, want_version)
+     allocations_json = jsonutils.dumps(output)
+ 
+diff --git a/placement/microversion.py b/placement/microversion.py
+index 97f6683..e84f2b3 100644
+--- a/placement/microversion.py
++++ b/placement/microversion.py
+@@ -103,6 +103,8 @@ VERSIONS = [
+              # parameter in the ``GET /resource_providers`` API as well as to
+              # the ``required`` and ``requiredN`` query params of the
+              # ``GET /allocation_candidates`` API.
++    '1.40',  # Adds ``consumer_type`` to each consumer in the response of
++             # ``GET /resource_providers/{uuid}/allocations``.
+ ]
+ 
+ 
+diff --git a/placement/objects/allocation.py b/placement/objects/allocation.py
+index 8a777e2..2969e6e 100644
+--- a/placement/objects/allocation.py
++++ b/placement/objects/allocation.py
+@@ -318,6 +318,7 @@ def _get_allocations_by_provider_id(ctx, rp_id):
+         consumers.c.id.label("consumer_id"),
+         consumers.c.generation.label("consumer_generation"),
+         consumers.c.uuid.label("consumer_uuid"),
++        consumers.c.consumer_type_id,
+         projects.c.id.label("project_id"),
+         projects.c.external_id.label("project_external_id"),
+         users.c.id.label("user_id"),
+@@ -474,6 +475,7 @@ def get_all_by_resource_provider(context, rp):
+             context, id=rec['consumer_id'],
+             uuid=rec['consumer_uuid'],
+             generation=rec['consumer_generation'],
++            consumer_type_id=rec['consumer_type_id'],
+             project=project_obj.Project(
+                 context, id=rec['project_id'],
+                 external_id=rec['project_external_id']),
+diff --git a/placement/rest_api_version_history.rst b/placement/rest_api_version_history.rst
+index 813ffa6..9d1b1b3 100644
+--- a/placement/rest_api_version_history.rst
++++ b/placement/rest_api_version_history.rst
+@@ -713,3 +713,14 @@ respective APIs. So::
+       required=in:T3,T4&required=T1,!T2
+ 
+ is supported and it means T1 and not T2 and (T3 or T4).
++
++1.40 - Consumer type in resource provider allocations
++~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
++
++.. versionadded:: 2027.1
++
++The response of ``GET /resource_providers/{uuid}/allocations`` gains a
++``consumer_type`` key for each consumer. Services that share a resource
++provider, such as nova and a sandbox service allocating against the same
++compute node, can tell their own consumers from the others' in one call.
++Allocations written before microversion 1.38 report ``unknown``.
+diff --git a/placement/tests/functional/gabbits/consumer-types-1.40.yaml b/placement/tests/functional/gabbits/consumer-types-1.40.yaml
+new file mode 100644
+index 0000000..f6a7ee0
+--- /dev/null
++++ b/placement/tests/functional/gabbits/consumer-types-1.40.yaml
+@@ -0,0 +1,39 @@
++# consumer_type in GET /resource_providers/{uuid}/allocations (microversion 1.40)
++fixtures:
++    - AllocationFixture
++
++defaults:
++    request_headers:
++        x-auth-token: admin
++        accept: application/json
++        content-type: application/json
++        openstack-api-version: placement 1.40
++
++tests:
++
++- name: allocate as a sandbox consumer
++  PUT: /allocations/0ae2ba1a-3a5d-4b3f-9b43-3b9a7f1c0e01
++  data:
++      consumer_type: SANDBOX
++      consumer_generation: null
++      project_id: $ENVIRON['PROJECT_ID']
++      user_id: $ENVIRON['USER_ID']
++      allocations:
++          $ENVIRON['RP_UUID']:
++              resources:
++                  DISK_GB: 10
++  status: 204
++
++- name: provider allocations show consumer types
++  GET: /resource_providers/$ENVIRON['RP_UUID']/allocations
++  status: 200
++  response_json_paths:
++      $.allocations['0ae2ba1a-3a5d-4b3f-9b43-3b9a7f1c0e01'].consumer_type: SANDBOX
++
++- name: no consumer type before 1.40
++  GET: /resource_providers/$ENVIRON['RP_UUID']/allocations
++  request_headers:
++      openstack-api-version: placement 1.39
++  status: 200
++  response_json_paths:
++      $.allocations['0ae2ba1a-3a5d-4b3f-9b43-3b9a7f1c0e01'].consumer_generation: 1
+diff --git a/placement/tests/functional/gabbits/microversion.yaml b/placement/tests/functional/gabbits/microversion.yaml
+index de1fe51..1122467 100644
+--- a/placement/tests/functional/gabbits/microversion.yaml
++++ b/placement/tests/functional/gabbits/microversion.yaml
+@@ -37,13 +37,13 @@ tests:
+   response_json_paths:
+       $.errors[0].title: Not Acceptable
+ 
+-- name: latest microversion is 1.39
++- name: latest microversion is 1.40
+   GET: /
+   request_headers:
+       openstack-api-version: placement latest
+   response_headers:
+       vary: /openstack-api-version/
+-      openstack-api-version: placement 1.39
++      openstack-api-version: placement 1.40
+ 
+ - name: other accept header bad version
+   GET: /
+diff --git a/placement/tests/unit/objects/test_allocation.py b/placement/tests/unit/objects/test_allocation.py
+index 0f7cba6..284b4a8 100644
+--- a/placement/tests/unit/objects/test_allocation.py
++++ b/placement/tests/unit/objects/test_allocation.py
+@@ -33,6 +33,7 @@ _ALLOCATION_DB = {
+     'consumer_uuid': uuids.fake_instance,
+     'consumer_id': 1,
+     'consumer_generation': 0,
++    'consumer_type_id': None,
+     'used': 8,
+     'user_id': 1,
+     'user_external_id': uuids.user_id,
+diff --git a/releasenotes/notes/rp-allocations-consumer-type-5f2b8c1d9e7a4b36.yaml b/releasenotes/notes/rp-allocations-consumer-type-5f2b8c1d9e7a4b36.yaml
+new file mode 100644
+index 0000000..9fe32c5
+--- /dev/null
++++ b/releasenotes/notes/rp-allocations-consumer-type-5f2b8c1d9e7a4b36.yaml
+@@ -0,0 +1,6 @@
++---
++features:
++  - |
++    Microversion 1.40 adds ``consumer_type`` to each consumer in the response
++    of ``GET /resource_providers/{uuid}/allocations``, so services sharing a
++    provider can tell their consumers apart in one call.

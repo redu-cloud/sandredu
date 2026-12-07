@@ -1,0 +1,51 @@
+{"started_utc": "2026-11-08T10:09:45Z", "finished_utc": "2026-11-08T14:09:46Z", "template": "ubuntu-node-v2", "concurrency": 2}
+{"cycles": 42211, "ok": 42211, "failed": 0, "paths": {"warm": 21592, "cold": 20619}, "errors": {}}
+windows (one per --report-every cycles): t_s, cycles, failed in window, create / exec / files / delete median (p95) ms
+       167 s    500   0  create_ms 120.1 (713.1), exec_ms 105.3 (291.6), files_ms 51.2 (106.9), delete_ms 183.3 (285.3), cold 243/500, warm create / exec 36.8 / 36.5, cold 537.5 / 193.7
+      1009 s   3000   0  create_ms 139.8 (703.0), exec_ms 121.4 (314.4), files_ms 50.5 (105.1), delete_ms 180.3 (269.2), cold 247/500, warm create / exec 36.8 / 33.3, cold 558.1 / 205.1
+      1844 s   5500   0  create_ms 342.9 (691.2), exec_ms 131.3 (295.0), files_ms 48.8 (92.1), delete_ms 179.2 (260.0), cold 256/500, warm create / exec 36.5 / 32.4, cold 551.4 / 197.8
+      2688 s   8000   0  create_ms 120.8 (696.7), exec_ms 95.2 (300.4), files_ms 49.6 (101.8), delete_ms 194.7 (280.7), cold 243/500, warm create / exec 38.4 / 34.4, cold 548.2 / 192.5
+      3531 s  10500   0  create_ms 115.3 (708.3), exec_ms 93.6 (290.9), files_ms 50.2 (102.8), delete_ms 188.7 (275.7), cold 244/500, warm create / exec 36.8 / 33.1, cold 554.1 / 201.4
+      4380 s  13000   0  create_ms 260.5 (704.6), exec_ms 115.5 (309.9), files_ms 50.2 (100.4), delete_ms 191.5 (295.5), cold 250/500, warm create / exec 37.6 / 34.9, cold 550.9 / 200.0
+      5222 s  15500   0  create_ms 116.7 (734.5), exec_ms 95.5 (298.2), files_ms 49.5 (107.4), delete_ms 194.2 (279.3), cold 243/500, warm create / exec 36.1 / 33.4, cold 559.2 / 200.9
+      6078 s  18000   0  create_ms 103.3 (698.1), exec_ms 83.0 (298.9), files_ms 49.1 (99.4), delete_ms 191.9 (288.9), cold 243/500, warm create / exec 36.5 / 33.9, cold 559.5 / 193.5
+      6916 s  20500   0  create_ms 89.1 (697.2), exec_ms 74.8 (286.6), files_ms 51.1 (107.3), delete_ms 195.3 (280.1), cold 231/500, warm create / exec 40.3 / 36.4, cold 545.2 / 187.0
+      7767 s  23000   0  create_ms 252.5 (738.3), exec_ms 113.3 (278.5), files_ms 49.2 (101.4), delete_ms 192.3 (281.5), cold 250/500, warm create / exec 35.7 / 32.2, cold 567.1 / 190.9
+      8613 s  25500   0  create_ms 102.1 (703.3), exec_ms 86.8 (287.6), files_ms 50.4 (108.1), delete_ms 192.7 (275.0), cold 242/500, warm create / exec 36.4 / 35.5, cold 549.1 / 193.9
+      9462 s  28000   0  create_ms 109.2 (701.2), exec_ms 88.6 (303.7), files_ms 49.0 (102.9), delete_ms 194.0 (276.9), cold 242/500, warm create / exec 35.2 / 32.4, cold 545.9 / 197.4
+     10309 s  30500   0  create_ms 101.5 (721.7), exec_ms 88.2 (296.9), files_ms 51.1 (106.8), delete_ms 196.8 (286.6), cold 241/500, warm create / exec 35.8 / 34.3, cold 554.4 / 201.1
+     11148 s  33000   0  create_ms 104.0 (745.1), exec_ms 96.2 (283.0), files_ms 48.9 (101.2), delete_ms 189.5 (286.5), cold 243/500, warm create / exec 35.6 / 32.8, cold 550.5 / 188.8
+     11996 s  35500   0  create_ms 106.2 (713.2), exec_ms 101.3 (310.2), files_ms 49.0 (103.8), delete_ms 195.5 (287.7), cold 246/500, warm create / exec 36.0 / 34.2, cold 550.3 / 207.4
+     12843 s  38000   0  create_ms 101.5 (695.2), exec_ms 104.1 (291.8), files_ms 52.2 (105.8), delete_ms 193.6 (296.9), cold 239/500, warm create / exec 37.1 / 34.2, cold 541.1 / 200.9
+     13758 s  40500   0  create_ms 111.5 (828.9), exec_ms 108.4 (336.0), files_ms 54.6 (125.9), delete_ms 212.7 (330.0), cold 243/500, warm create / exec 40.7 / 35.4, cold 619.5 / 209.7
+     14320 s  42000   0  create_ms 108.9 (793.8), exec_ms 90.7 (324.2), files_ms 54.5 (113.8), delete_ms 217.6 (339.6), cold 235/500, warm create / exec 43.5 / 37.3, cold 634.5 / 216.1
+samples: 50 from 2026-11-08T10:09:44Z to 2026-11-08T14:11:16Z (4.03 h)
+  api: rss_mb 517.1 -> 549.7 (+8.1/h), threads 55 -> 55 (+0.0/h), fds 170 -> 172 (+0.5/h), procs 7 -> 7 (+0.0/h)
+  conductor: rss_mb 129.3 -> 158.7 (+7.3/h), threads 73 -> 74 (+0.2/h), fds 12 -> 13 (+0.2/h), procs 2 -> 2 (+0.0/h)
+  agent: rss_mb 89.5 -> 125.2 (+8.9/h), threads 20 -> 105 (+21.1/h), fds 20 -> 48 (+7.0/h), procs 2 -> 2 (+0.0/h)
+  vmm: rss_mb 8.5 -> 7.8 (-0.2/h), threads 1 -> 1 (+0.0/h), fds 6 -> 6 (+0.0/h), procs 1 -> 1 (+0.0/h)
+  vmm_children: rss_mb 261.2 -> 262.3 (+0.3/h), threads 51 -> 50 (-0.2/h), fds 502 -> 502 (+0.0/h), procs 9 -> 8 (-0.2/h)
+  vmm_standby: rss_mb 39.8 -> 40.1 (+0.1/h), threads 2 -> 2 (+0.0/h), fds 6 -> 6 (+0.0/h), procs 2 -> 2 (+0.0/h)
+  cpu busy since the previous sample: median 93.3 %, max 93.9 %; 1-minute load: median 10.72, max 12.41
+  netns: 6 -> 6 (+0.0/h)
+  br_int_ports: 11 -> 14 (+0.7/h)
+  state_mb: 5247 -> 4616 (-156.7/h)
+  mem_available_mb: 4142 -> 3851 (-72.3/h)
+after the first 15 minutes (2026-11-08T10:24:46Z to 2026-11-08T14:11:16Z, 3.77 h):
+  api: rss_mb 524.2 -> 549.7 (+6.8/h), threads 55 -> 55, fds 179 -> 172
+  conductor: rss_mb 148.6 -> 158.7 (+2.7/h), threads 74 -> 74, fds 14 -> 13
+  agent: rss_mb 105.6 -> 125.2 (+5.2/h), threads 106 -> 105, fds 53 -> 48
+  vmm: rss_mb 8.5 -> 7.8 (-0.2/h), threads 1 -> 1, fds 6 -> 6
+  vmm_children: rss_mb 176.6 -> 262.3 (+22.7/h), threads 65 -> 50, fds 384 -> 502
+  vmm_standby: rss_mb 40.0 -> 40.1 (+0.0/h), threads 2 -> 2, fds 6 -> 6
+  mem_available_mb: 4049 -> 3851
+consistency:
+sandredu_sandboxes{status="warm",engine="cloud-hypervisor"} 2
+sandredu_sandboxes{status="warm",engine="firecracker"} 2
+sandredu_warm_vms{host="sandredu-aio",template="f317de25-42d3-4c08-8bf0-b4d5a4ce8c78",vcpus="1",memory_mb="512"} 2
+sandredu_warm_vms{host="sandredu-aio",template="f6e28ac4-0f04-4df9-801e-d4ea9e9051e7",vcpus="1",memory_mb="512"} 2
+sandboxes listed: 0 set()
+host sandredu-aio warm 4 allocations on sandredu's provider: 4
+neutron ports sandredu:sandbox 2
+neutron ports sandredu:pool 10
+sandbox directories on the host: 4 with an owner process answering: 4

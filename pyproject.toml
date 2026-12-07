@@ -1,0 +1,10 @@
+[build-system]
+requires = ["pbr>=6.1.0", "setuptools>=64.0.0"]
+build-backend = "pbr.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "kvm: needs /dev/kvm, the Firecracker binary and a built template (tools/fc_host_bench.py builds one)",
+    "qemu: needs qemu-system-x86_64, /dev/vhost-vsock and a built template; runs under TCG, no KVM",
+]

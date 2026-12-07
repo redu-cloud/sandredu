@@ -1,0 +1,1 @@
+{"error": "APIError: POST /v1/sandboxes: HTTP 503: HostMisconfigured: The sandbox host is not set up for sandredu: network 5c0cb549-f510-4c34-8cc2-d56d5bf93319 has no IPv4 subnet: a sandbox's traffic leaves through its port's IPv4 address, so the sandbox network needs one (docs/network.md)"}

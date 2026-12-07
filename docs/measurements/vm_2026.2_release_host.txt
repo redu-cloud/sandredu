@@ -1,0 +1,19 @@
+libvirtd threads 20
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+1645092 sandredu  20   0   13808   6340   4120 R  18.2   0.1   0:00.02 top
+      1 root      20   0   25148  15536   9620 S   0.0   0.2  13:29.70 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:01.45 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      7 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+1434512 42435     20   0 1029568 227236  16584 S  66.7   2.8  38:53.37 uwsgi
+1405833 42434     20   0 8194.5g 340608 119956 S  16.7   4.2   8:26.71 mariadbd
+1418600 root      20   0  165736  10492   6448 S   8.3   0.1   0:27.71 ovn-nor+
+1642641 root      20   0 3033944  98940  20508 S   8.3   1.2   0:17.08 sandred+
+      1 root      20   0   25148  15536   9620 S   0.0   0.2  13:36.85 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:01.46 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+

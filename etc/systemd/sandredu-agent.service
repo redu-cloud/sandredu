@@ -1,0 +1,15 @@
+[Unit]
+Description=sandredu agent (per sandbox host: Placement, Neutron ports, namespaces, owner processes)
+After=network-online.target openvswitch-switch.service sandredu-vmm.service
+Wants=network-online.target sandredu-vmm.service
+
+[Service]
+# root: network namespaces, TAP devices, OVS ports and nftables in the sandbox namespaces
+User=root
+ExecStart=/opt/sandredu/bin/sandredu-agent --config-file /etc/sandredu/sandredu.conf
+Restart=on-failure
+# owner processes belong to sandredu-vmm, so restarting the agent leaves running sandboxes alone
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target

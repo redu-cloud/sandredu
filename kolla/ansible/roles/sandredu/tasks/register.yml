@@ -1,0 +1,8 @@
+---
+- name: Register sandredu service, endpoints, and users in Keystone
+  ansible.builtin.import_role:
+    name: service-ks-register
+  vars:
+    service_ks_register_auth: "{{ openstack_sandredu_auth }}"
+    service_ks_register_services: "{{ sandredu_ks_services }}"
+    service_ks_register_users: "{{ sandredu_ks_users }}"

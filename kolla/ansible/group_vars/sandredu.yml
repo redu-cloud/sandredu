@@ -1,0 +1,14 @@
+---
+# Kolla-Ansible 2026.1+ layout: ansible/group_vars/all/sandredu.yml (2025.1 has one group_vars/all.yml file;
+# there the role defaults and the playbook's default(false) cover these values).
+enable_sandredu: false
+
+sandredu_internal_fqdn: "{{ kolla_internal_fqdn }}"
+sandredu_external_fqdn: "{{ kolla_external_fqdn }}"
+sandredu_api_port: "9070"
+sandredu_api_public_port: "{{ haproxy_single_external_frontend_public_port if haproxy_single_external_frontend | bool else sandredu_api_port }}"
+sandredu_api_listen_port: "{{ sandredu_api_port }}"
+# agent data path listener (P14), on api_interface_address of every sandredu-agent host; 9071 is free in Kolla
+sandredu_agent_data_path_port: "9071"
+# TLS on the data path with Kolla's backend certificates (service-cert-copy copies sandredu-cert.pem/-key.pem)
+sandredu_enable_tls_backend: "{{ kolla_enable_tls_backend }}"

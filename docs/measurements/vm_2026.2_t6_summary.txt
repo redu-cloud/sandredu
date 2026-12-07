@@ -1,0 +1,3 @@
+firecracker-create-timings.json: cold 20, shim start 163.8, restore 31.1, guest connect 50.5, mtu 11.0, own start 101.2, own start left over 7.9, plug 49.0 (medians, ms)
+cloud-hypervisor-create-timings.json: cold 20, shim start 179.4, restore 38.7, guest connect 65.2, mtu 7.6, own start 125.8, own start left over 6.3, plug 44.1 (medians, ms)
+churn: cycles 804, failed 0, paths {'warm': 408, 'cold': 396}; neutron-server CPU 222.1 s, 0.276 s per cycle; log lines in the window 3372: 'OVN reports status down' 369, 'OVN reports status up' 770, 'host information not updated' 484, 'No more DHCP agents' 3, PUT ports 0, POST ports 0, DELETE ports 0

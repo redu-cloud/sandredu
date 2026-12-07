@@ -1,0 +1,29 @@
+Measured 2026-11-13T14:02:07Z, after the checks (one warm VM per host, one Nova VM stopped on 3n-2):
+host MemAvailable:    5472028 kB
+3n-1: used 2607 MiB, available 3317 MiB, swap used 1222 MiB, 33 containers
+  sandredu_vmm 281.3MB / 6.213GB
+  neutron_server 177.2MB / 6.213GB
+  neutron_ovn_metadata_agent 168.4MB / 6.213GB
+  nova_api 135MB / 6.213GB
+  nova_compute 130.5MB / 6.213GB
+  nova_conductor 119.9MB / 6.213GB
+  keystone 111.7MB / 6.213GB
+  glance_api 110.6MB / 6.213GB
+3n-2: used 998 MiB, available 968 MiB, swap used 721 MiB, 12 containers
+  nova_compute 162.7MB / 2.063GB
+  sandredu_vmm 143.5MB / 2.063GB
+  neutron_ovn_metadata_agent 118.6MB / 2.063GB
+  sandredu_conductor 51.13MB / 2.063GB
+  sandredu_agent 27.75MB / 2.063GB
+  nova_libvirt 5.337MB / 2.063GB
+  openvswitch_vswitchd 4.723MB / 2.063GB
+  ovn_controller 4.436MB / 2.063GB
+3n-3: used 1212 MiB, available 755 MiB, swap used 420 MiB, 12 containers
+  sandredu_vmm 286.6MB / 2.063GB
+  neutron_ovn_metadata_agent 183.2MB / 2.063GB
+  nova_compute 129.8MB / 2.063GB
+  sandredu_conductor 71.14MB / 2.063GB
+  sandredu_agent 68.09MB / 2.063GB
+  openvswitch_vswitchd 4.547MB / 2.063GB
+  ovn_controller 4.157MB / 2.063GB
+  nova_libvirt 3.682MB / 2.063GB

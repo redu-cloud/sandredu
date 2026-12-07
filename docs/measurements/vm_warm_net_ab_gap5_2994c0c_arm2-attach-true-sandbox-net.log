@@ -1,0 +1,48 @@
+{"i": 0, "ok": true, "path": "warm", "create_ms": 73.27, "first_cmd_ms": 21.06, "total_ms": 94.33}
+{"i": 1, "ok": true, "path": "warm", "create_ms": 18.07, "first_cmd_ms": 15.39, "total_ms": 33.46}
+{"i": 2, "ok": true, "path": "warm", "create_ms": 23.68, "first_cmd_ms": 19.57, "total_ms": 43.25}
+{"i": 3, "ok": true, "path": "warm", "create_ms": 63.54, "first_cmd_ms": 67.47, "total_ms": 131.01}
+{"i": 4, "ok": true, "path": "warm", "create_ms": 26.67, "first_cmd_ms": 16.43, "total_ms": 43.1}
+{"i": 5, "ok": true, "path": "warm", "create_ms": 22.77, "first_cmd_ms": 19.88, "total_ms": 42.65}
+{"i": 6, "ok": true, "path": "warm", "create_ms": 64.6, "first_cmd_ms": 70.76, "total_ms": 135.36}
+{"i": 7, "ok": true, "path": "warm", "create_ms": 19.79, "first_cmd_ms": 18.49, "total_ms": 38.28}
+{"i": 8, "ok": true, "path": "warm", "create_ms": 17.72, "first_cmd_ms": 17.49, "total_ms": 35.22}
+{"i": 9, "ok": true, "path": "warm", "create_ms": 65.7, "first_cmd_ms": 14.4, "total_ms": 80.1}
+{"i": 10, "ok": true, "path": "warm", "create_ms": 22.49, "first_cmd_ms": 24.01, "total_ms": 46.5}
+{"i": 11, "ok": true, "path": "warm", "create_ms": 78.93, "first_cmd_ms": 22.59, "total_ms": 101.53}
+{"i": 12, "ok": true, "path": "warm", "create_ms": 18.89, "first_cmd_ms": 18.64, "total_ms": 37.53}
+{"i": 13, "ok": true, "path": "warm", "create_ms": 21.81, "first_cmd_ms": 19.82, "total_ms": 41.63}
+{"i": 14, "ok": true, "path": "warm", "create_ms": 60.4, "first_cmd_ms": 27.09, "total_ms": 87.49}
+[
+  {
+    "name": "all",
+    "n": 15,
+    "ok": 15,
+    "failed": 0,
+    "median_ms": 43.2,
+    "p95_ms": 132.3,
+    "min_ms": 33.5,
+    "max_ms": 135.4,
+    "median_create_ms": 23.7,
+    "median_first_cmd_ms": 19.8
+  },
+  {
+    "name": "warm",
+    "n": 15,
+    "ok": 15,
+    "failed": 0,
+    "median_ms": 43.2,
+    "p95_ms": 132.3,
+    "min_ms": 33.5,
+    "max_ms": 135.4,
+    "median_create_ms": 23.7,
+    "median_first_cmd_ms": 19.8
+  },
+  {
+    "name": "cold",
+    "n": 0,
+    "ok": 0,
+    "failed": 0
+  }
+]
+exit 0

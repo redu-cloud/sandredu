@@ -1,0 +1,1361 @@
+{
+  "started_utc": "2026-11-07T01:23:46Z",
+  "endpoint": "http://192.168.122.211:9070",
+  "template": "ubuntu-node-burst",
+  "command": "node -v",
+  "wait_warm": false,
+  "burst": 10,
+  "summary": [
+    {
+      "name": "all",
+      "n": 41,
+      "ok": 41,
+      "median_ms": 355.9,
+      "p95_ms": 1853.0,
+      "min_ms": 270.0,
+      "max_ms": 2291.4,
+      "median_create_ms": 280.2,
+      "median_first_cmd_ms": 67.4
+    },
+    {
+      "name": "warm",
+      "n": 31,
+      "ok": 31,
+      "median_ms": 341.5,
+      "p95_ms": 416.8,
+      "min_ms": 270.0,
+      "max_ms": 438.0,
+      "median_create_ms": 246.0,
+      "median_first_cmd_ms": 76.5
+    },
+    {
+      "name": "cold",
+      "n": 10,
+      "ok": 10,
+      "median_ms": 1638.9,
+      "p95_ms": 2256.0,
+      "min_ms": 1566.0,
+      "max_ms": 2291.4,
+      "median_create_ms": 1617.2,
+      "median_first_cmd_ms": 22.7
+    }
+  ],
+  "records": [
+    {
+      "i": 0,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 1640.52,
+      "first_cmd_ms": 20.36,
+      "total_ms": 1660.88,
+      "id": "edd490f0-7625-49d3-a654-eab1f25a3e4e",
+      "server_create": {
+        "checks_ms": 118.89,
+        "warm_db_claim_ms": 19.28,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 1467.7,
+          "agent": {
+            "snapshot_ready_ms": 0.4,
+            "shim_start_ms": 1191.9,
+            "network": {
+              "port_create_ms": 665.0,
+              "plug_ms": 157.2,
+              "ovn_installed_ms": 4.1,
+              "ovn_installed": true
+            },
+            "shim": {
+              "restore_ms": 27.999,
+              "guest_connect_ms": 81.919,
+              "prefault_ms": 121.901,
+              "start_total_ms": 231.935
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.047,
+              "claim_total_ms": 1.783
+            }
+          }
+        },
+        "api_total_ms": 1624.9
+      },
+      "server_exec": {
+        "api_total_ms": 16.93,
+        "shim_round_trip_ms": 6.874
+      },
+      "guest_cmd_ms": 6.47
+    },
+    {
+      "i": 1,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: sandredu-aio: allocate dc3701f9-51b7-4d5d-9d20-ff046ac9995c: 409 {\\\"errors\\\": [{\\\"status\\\": 409, \\\"title\\\": \\\"Conflict\\\", \\\"detail\\\": \\\"There was a conflict when trying to comp",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 2,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 218.2,
+      "first_cmd_ms": 78.05,
+      "total_ms": 296.26,
+      "id": "371db169-abbb-4818-9893-4185389c3095",
+      "server_create": {
+        "checks_ms": 17.12,
+        "warm_db_claim_ms": 10.43,
+        "agent_claim_ms": 46.86,
+        "shim": {
+          "resume_ms": 2.418,
+          "claim_total_ms": 19.459
+        },
+        "path": "warm",
+        "api_total_ms": 210.97
+      },
+      "server_exec": {
+        "api_total_ms": 60.81,
+        "shim_round_trip_ms": 25.132
+      },
+      "guest_cmd_ms": 20.95
+    },
+    {
+      "i": 3,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 326.81,
+      "first_cmd_ms": 29.06,
+      "total_ms": 355.86,
+      "id": "71050529-862a-4c59-92fe-c8b3420b92ec",
+      "server_create": {
+        "checks_ms": 47.96,
+        "warm_db_claim_ms": 8.97,
+        "agent_claim_ms": 41.96,
+        "shim": {
+          "resume_ms": 1.492,
+          "claim_total_ms": 17.316
+        },
+        "path": "warm",
+        "api_total_ms": 108.56
+      },
+      "server_exec": {
+        "api_total_ms": 24.91,
+        "shim_round_trip_ms": 10.873
+      },
+      "guest_cmd_ms": 10.364
+    },
+    {
+      "i": 4,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 227.49,
+      "first_cmd_ms": 102.5,
+      "total_ms": 329.99,
+      "id": "3ec0b693-7f17-4846-9662-8ed65c314cee",
+      "server_create": {
+        "checks_ms": 59.65,
+        "warm_db_claim_ms": 16.18,
+        "agent_claim_ms": 27.72,
+        "shim": {
+          "resume_ms": 1.499,
+          "claim_total_ms": 12.583
+        },
+        "path": "warm",
+        "api_total_ms": 215.54
+      },
+      "server_exec": {
+        "api_total_ms": 46.36,
+        "shim_round_trip_ms": 28.895
+      },
+      "guest_cmd_ms": 27.279
+    },
+    {
+      "i": 5,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 1538.42,
+      "first_cmd_ms": 27.63,
+      "total_ms": 1566.05,
+      "id": "c35c0c50-05a3-43ed-83cc-bead96b709e8",
+      "server_create": {
+        "checks_ms": 122.1,
+        "warm_db_claim_ms": 8.45,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 1375.1,
+          "agent": {
+            "snapshot_ready_ms": 0.3,
+            "shim_start_ms": 1132.8,
+            "network": {
+              "port_create_ms": 368.8,
+              "plug_ms": 455.5,
+              "ovn_installed_ms": 8.7,
+              "ovn_installed": true
+            },
+            "shim": {
+              "restore_ms": 11.892,
+              "guest_connect_ms": 43.407,
+              "prefault_ms": 123.449,
+              "start_total_ms": 178.927
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.048,
+              "claim_total_ms": 2.654
+            }
+          }
+        },
+        "api_total_ms": 1525.1
+      },
+      "server_exec": {
+        "api_total_ms": 20.34,
+        "shim_round_trip_ms": 9.005
+      },
+      "guest_cmd_ms": 7.598
+    },
+    {
+      "i": 6,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 308.06,
+      "first_cmd_ms": 52.31,
+      "total_ms": 360.37,
+      "id": "a0b89782-5e21-4fe2-89b5-82d6e2edbec3",
+      "server_create": {
+        "checks_ms": 100.94,
+        "warm_db_claim_ms": 46.59,
+        "agent_claim_ms": 90.95,
+        "shim": {
+          "resume_ms": 1.988,
+          "claim_total_ms": 35.123
+        },
+        "path": "warm",
+        "api_total_ms": 296.29
+      },
+      "server_exec": {
+        "api_total_ms": 48.38,
+        "shim_round_trip_ms": 14.766
+      },
+      "guest_cmd_ms": 13.728
+    },
+    {
+      "i": 7,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 222.12,
+      "first_cmd_ms": 54.95,
+      "total_ms": 277.07,
+      "id": "5fd4381b-5813-486e-80aa-2b2fe644b191",
+      "server_create": {
+        "checks_ms": 76.56,
+        "warm_db_claim_ms": 19.76,
+        "agent_claim_ms": 54.15,
+        "shim": {
+          "resume_ms": 3.655,
+          "claim_total_ms": 32.842
+        },
+        "path": "warm",
+        "api_total_ms": 210.28
+      },
+      "server_exec": {
+        "api_total_ms": 39.55,
+        "shim_round_trip_ms": 11.647
+      },
+      "guest_cmd_ms": 10.964
+    },
+    {
+      "i": 8,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 227.14,
+      "first_cmd_ms": 110.43,
+      "total_ms": 337.57,
+      "id": "4fd279b6-c0cb-4d03-a978-c885edaf5d5b",
+      "server_create": {
+        "checks_ms": 134.67,
+        "warm_db_claim_ms": 36.2,
+        "agent_claim_ms": 25.71,
+        "shim": {
+          "resume_ms": 0.989,
+          "claim_total_ms": 11.305
+        },
+        "path": "warm",
+        "api_total_ms": 214.22
+      },
+      "server_exec": {
+        "api_total_ms": 43.5,
+        "shim_round_trip_ms": 26.77
+      },
+      "guest_cmd_ms": 26.238
+    },
+    {
+      "i": 9,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 352.39,
+      "first_cmd_ms": 32.44,
+      "total_ms": 384.83,
+      "id": "6da67de4-8f3f-4d0c-8004-b0a6f99dca2e",
+      "server_create": {
+        "checks_ms": 15.77,
+        "warm_db_claim_ms": 18.56,
+        "agent_claim_ms": 79.04,
+        "shim": {
+          "resume_ms": 3.566,
+          "claim_total_ms": 38.055
+        },
+        "path": "warm",
+        "api_total_ms": 123.48
+      },
+      "server_exec": {
+        "api_total_ms": 28.24,
+        "shim_round_trip_ms": 12.268
+      },
+      "guest_cmd_ms": 11.707
+    },
+    {
+      "i": 10,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 2270.83,
+      "first_cmd_ms": 20.62,
+      "total_ms": 2291.44,
+      "id": "1790a11f-2720-41b6-af7c-63e913c85cc1",
+      "server_create": {
+        "checks_ms": 138.18,
+        "warm_db_claim_ms": 17.16,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 2081.0,
+          "agent": {
+            "snapshot_ready_ms": 0.3,
+            "shim_start_ms": 1769.9,
+            "network": {
+              "port_create_ms": 1218.2,
+              "plug_ms": 185.6,
+              "ovn_installed_ms": 7.6,
+              "ovn_installed": true
+            },
+            "shim": {
+              "restore_ms": 27.36,
+              "guest_connect_ms": 70.646,
+              "prefault_ms": 136.099,
+              "start_total_ms": 234.238
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.053,
+              "claim_total_ms": 1.813
+            }
+          }
+        },
+        "api_total_ms": 2262.6
+      },
+      "server_exec": {
+        "api_total_ms": 17.45,
+        "shim_round_trip_ms": 7.392
+      },
+      "guest_cmd_ms": 6.989
+    },
+    {
+      "i": 11,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: sandredu-aio: allocate 9dc11d8a-3c74-442c-beee-22ca36f13fa3: 409 {\\\"errors\\\": [{\\\"status\\\": 409, \\\"title\\\": \\\"Conflict\\\", \\\"detail\\\": \\\"There was a conflict when trying to comp",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 12,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 2179.35,
+      "first_cmd_ms": 33.3,
+      "total_ms": 2212.66,
+      "id": "43ced527-94e5-4c33-ba75-3be458763f33",
+      "server_create": {
+        "checks_ms": 109.98,
+        "warm_db_claim_ms": 24.06,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 2013.7,
+          "agent": {
+            "snapshot_ready_ms": 0.3,
+            "shim_start_ms": 1750.8,
+            "network": {
+              "port_create_ms": 601.4,
+              "plug_ms": 801.0,
+              "ovn_installed_ms": 4.8,
+              "ovn_installed": true
+            },
+            "shim": {
+              "restore_ms": 15.836,
+              "guest_connect_ms": 60.022,
+              "prefault_ms": 125.719,
+              "start_total_ms": 201.691
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.07,
+              "claim_total_ms": 3.38
+            }
+          }
+        },
+        "api_total_ms": 2167.84
+      },
+      "server_exec": {
+        "api_total_ms": 26.39,
+        "shim_round_trip_ms": 8.691
+      },
+      "guest_cmd_ms": 8.07
+    },
+    {
+      "i": 13,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 360.36,
+      "first_cmd_ms": 36.43,
+      "total_ms": 396.79,
+      "id": "bfbf30c8-06f4-469a-9f7d-c5c40a28b4bc",
+      "server_create": {
+        "checks_ms": 19.6,
+        "warm_db_claim_ms": 23.62,
+        "agent_claim_ms": 66.92,
+        "shim": {
+          "resume_ms": 4.231,
+          "claim_total_ms": 48.079
+        },
+        "path": "warm",
+        "api_total_ms": 122.6
+      },
+      "server_exec": {
+        "api_total_ms": 32.44,
+        "shim_round_trip_ms": 12.971
+      },
+      "guest_cmd_ms": 10.943
+    },
+    {
+      "i": 14,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 299.9,
+      "first_cmd_ms": 87.22,
+      "total_ms": 387.12,
+      "id": "68bdbb87-d893-447a-a673-456fa643a191",
+      "server_create": {
+        "checks_ms": 184.27,
+        "warm_db_claim_ms": 39.45,
+        "agent_claim_ms": 47.19,
+        "shim": {
+          "resume_ms": 3.167,
+          "claim_total_ms": 27.876
+        },
+        "path": "warm",
+        "api_total_ms": 285.15
+      },
+      "server_exec": {
+        "api_total_ms": 46.31,
+        "shim_round_trip_ms": 28.072
+      },
+      "guest_cmd_ms": 23.122
+    },
+    {
+      "i": 15,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 230.3,
+      "first_cmd_ms": 117.1,
+      "total_ms": 347.39,
+      "id": "d48c308f-c142-421e-a958-f8f50eea4a16",
+      "server_create": {
+        "checks_ms": 52.85,
+        "warm_db_claim_ms": 10.81,
+        "agent_claim_ms": 62.03,
+        "shim": {
+          "resume_ms": 9.072,
+          "claim_total_ms": 34.489
+        },
+        "path": "warm",
+        "api_total_ms": 223.43
+      },
+      "server_exec": {
+        "api_total_ms": 63.67,
+        "shim_round_trip_ms": 34.211
+      },
+      "guest_cmd_ms": 30.528
+    },
+    {
+      "i": 16,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 156.29,
+      "first_cmd_ms": 174.62,
+      "total_ms": 330.91,
+      "id": "01c3d4eb-bd88-454d-b8b2-60de74683766",
+      "server_create": {
+        "checks_ms": 29.85,
+        "warm_db_claim_ms": 11.92,
+        "agent_claim_ms": 52.86,
+        "shim": {
+          "resume_ms": 0.893,
+          "claim_total_ms": 22.356
+        },
+        "path": "warm",
+        "api_total_ms": 151.92
+      },
+      "server_exec": {
+        "api_total_ms": 52.29,
+        "shim_round_trip_ms": 31.61
+      },
+      "guest_cmd_ms": 21.533
+    },
+    {
+      "i": 17,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 268.89,
+      "first_cmd_ms": 72.64,
+      "total_ms": 341.53,
+      "id": "d8d40337-9ce7-4d31-b84f-ef86726a598b",
+      "server_create": {
+        "checks_ms": 102.98,
+        "warm_db_claim_ms": 50.3,
+        "agent_claim_ms": 64.49,
+        "shim": {
+          "resume_ms": 3.01,
+          "claim_total_ms": 33.94
+        },
+        "path": "warm",
+        "api_total_ms": 252.94
+      },
+      "server_exec": {
+        "api_total_ms": 35.82,
+        "shim_round_trip_ms": 19.087
+      },
+      "guest_cmd_ms": 17.402
+    },
+    {
+      "i": 18,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: sandredu-aio: allocate da0e50d6-2ed4-425e-a224-1d207a51e8f2: 409 {\\\"errors\\\": [{\\\"status\\\": 409, \\\"title\\\": \\\"Conflict\\\", \\\"detail\\\": \\\"There was a conflict when trying to comp",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 19,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 273.65,
+      "first_cmd_ms": 102.87,
+      "total_ms": 376.52,
+      "id": "43d0515c-21b0-4d42-9477-f384a9d9d48f",
+      "server_create": {
+        "checks_ms": 144.93,
+        "warm_db_claim_ms": 33.84,
+        "agent_claim_ms": 43.8,
+        "shim": {
+          "resume_ms": 1.054,
+          "claim_total_ms": 11.923
+        },
+        "path": "warm",
+        "api_total_ms": 255.96
+      },
+      "server_exec": {
+        "api_total_ms": 45.58,
+        "shim_round_trip_ms": 31.88
+      },
+      "guest_cmd_ms": 27.625
+    },
+    {
+      "i": 20,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 344.81,
+      "first_cmd_ms": 23.34,
+      "total_ms": 368.15,
+      "id": "965b0613-7d5a-4f24-aca8-5da2ad82fb7b",
+      "server_create": {
+        "checks_ms": 60.77,
+        "warm_db_claim_ms": 14.77,
+        "agent_claim_ms": 28.93,
+        "shim": {
+          "resume_ms": 4.88,
+          "claim_total_ms": 15.779
+        },
+        "path": "warm",
+        "api_total_ms": 118.54
+      },
+      "server_exec": {
+        "api_total_ms": 20.25,
+        "shim_round_trip_ms": 8.134
+      },
+      "guest_cmd_ms": 7.686
+    },
+    {
+      "i": 21,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 230.63,
+      "first_cmd_ms": 75.79,
+      "total_ms": 306.42,
+      "id": "565b30ba-d19e-4caf-9d68-2c53ffd5d1a2",
+      "server_create": {
+        "checks_ms": 110.06,
+        "warm_db_claim_ms": 26.68,
+        "agent_claim_ms": 51.23,
+        "shim": {
+          "resume_ms": 1.033,
+          "claim_total_ms": 21.077
+        },
+        "path": "warm",
+        "api_total_ms": 225.95
+      },
+      "server_exec": {
+        "api_total_ms": 27.98,
+        "shim_round_trip_ms": 10.3
+      },
+      "guest_cmd_ms": 9.05
+    },
+    {
+      "i": 22,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 198.67,
+      "first_cmd_ms": 71.33,
+      "total_ms": 270.0,
+      "id": "d6fa1790-bde4-4c8d-859f-5d4b1c113aba",
+      "server_create": {
+        "checks_ms": 70.42,
+        "warm_db_claim_ms": 18.58,
+        "agent_claim_ms": 60.6,
+        "shim": {
+          "resume_ms": 4.283,
+          "claim_total_ms": 33.313
+        },
+        "path": "warm",
+        "api_total_ms": 192.85
+      },
+      "server_exec": {
+        "api_total_ms": 46.47,
+        "shim_round_trip_ms": 17.316
+      },
+      "guest_cmd_ms": 14.938
+    },
+    {
+      "i": 23,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 1593.81,
+      "first_cmd_ms": 23.14,
+      "total_ms": 1616.96,
+      "id": "f9d81d39-86a4-4ec9-8791-ff6cc295dd1c",
+      "server_create": {
+        "checks_ms": 134.46,
+        "warm_db_claim_ms": 25.85,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 1397.7,
+          "agent": {
+            "snapshot_ready_ms": 0.3,
+            "shim_start_ms": 1131.1,
+            "network": {
+              "port_create_ms": 648.2,
+              "plug_ms": 184.7,
+              "ovn_installed_ms": 6.6,
+              "ovn_installed": true
+            },
+            "shim": {
+              "restore_ms": 18.914,
+              "guest_connect_ms": 48.011,
+              "prefault_ms": 117.255,
+              "start_total_ms": 184.372
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.046,
+              "claim_total_ms": 2.294
+            }
+          }
+        },
+        "api_total_ms": 1577.03
+      },
+      "server_exec": {
+        "api_total_ms": 18.59,
+        "shim_round_trip_ms": 7.034
+      },
+      "guest_cmd_ms": 6.435
+    },
+    {
+      "i": 24,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 222.93,
+      "first_cmd_ms": 81.71,
+      "total_ms": 304.64,
+      "id": "9cd3daf7-2977-4ee8-9424-1fd599fc4f15",
+      "server_create": {
+        "checks_ms": 47.61,
+        "warm_db_claim_ms": 6.72,
+        "agent_claim_ms": 50.73,
+        "shim": {
+          "resume_ms": 1.313,
+          "claim_total_ms": 32.452
+        },
+        "path": "warm",
+        "api_total_ms": 210.98
+      },
+      "server_exec": {
+        "api_total_ms": 58.02,
+        "shim_round_trip_ms": 29.711
+      },
+      "guest_cmd_ms": 28.242
+    },
+    {
+      "i": 25,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 246.03,
+      "first_cmd_ms": 97.87,
+      "total_ms": 343.9,
+      "id": "2bd91ccb-02a3-4dbd-932b-df06f85c977c",
+      "server_create": {
+        "checks_ms": 127.77,
+        "warm_db_claim_ms": 34.3,
+        "agent_claim_ms": 45.72,
+        "shim": {
+          "resume_ms": 2.713,
+          "claim_total_ms": 16.798
+        },
+        "path": "warm",
+        "api_total_ms": 241.47
+      },
+      "server_exec": {
+        "api_total_ms": 45.49,
+        "shim_round_trip_ms": 27.286
+      },
+      "guest_cmd_ms": 24.318
+    },
+    {
+      "i": 26,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: sandredu-aio: allocate bebb1ea4-820d-4494-aa3c-46f1fd72c812: 409 {\\\"errors\\\": [{\\\"status\\\": 409, \\\"title\\\": \\\"Conflict\\\", \\\"detail\\\": \\\"There was a conflict when trying to comp",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 27,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 1570.91,
+      "first_cmd_ms": 23.81,
+      "total_ms": 1594.72,
+      "id": "bf35aab5-0b13-483f-a10b-59e74db0d12a",
+      "server_create": {
+        "checks_ms": 118.76,
+        "warm_db_claim_ms": 18.16,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 1399.0,
+          "agent": {
+            "snapshot_ready_ms": 0.3,
+            "shim_start_ms": 1172.3,
+            "network": {
+              "port_create_ms": 374.1,
+              "plug_ms": 474.3,
+              "ovn_installed_ms": 7.8,
+              "ovn_installed": true
+            },
+            "shim": {
+              "restore_ms": 16.778,
+              "guest_connect_ms": 41.234,
+              "prefault_ms": 149.633,
+              "start_total_ms": 207.765
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.055,
+              "claim_total_ms": 3.163
+            }
+          }
+        },
+        "api_total_ms": 1555.96
+      },
+      "server_exec": {
+        "api_total_ms": 20.83,
+        "shim_round_trip_ms": 7.563
+      },
+      "guest_cmd_ms": 6.885
+    },
+    {
+      "i": 28,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 316.45,
+      "first_cmd_ms": 30.56,
+      "total_ms": 347.01,
+      "id": "25dd2ed0-5a5d-4840-ad7c-16b10dab10bd",
+      "server_create": {
+        "checks_ms": 29.97,
+        "warm_db_claim_ms": 23.27,
+        "agent_claim_ms": 37.49,
+        "shim": {
+          "resume_ms": 1.598,
+          "claim_total_ms": 15.679
+        },
+        "path": "warm",
+        "api_total_ms": 104.84
+      },
+      "server_exec": {
+        "api_total_ms": 27.0,
+        "shim_round_trip_ms": 14.533
+      },
+      "guest_cmd_ms": 13.677
+    },
+    {
+      "i": 29,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 224.8,
+      "first_cmd_ms": 73.54,
+      "total_ms": 298.34,
+      "id": "88116a5e-2ac2-4341-b5d4-5e912fde5e6c",
+      "server_create": {
+        "checks_ms": 19.11,
+        "warm_db_claim_ms": 7.47,
+        "agent_claim_ms": 63.86,
+        "shim": {
+          "resume_ms": 4.738,
+          "claim_total_ms": 32.717
+        },
+        "path": "warm",
+        "api_total_ms": 217.73
+      },
+      "server_exec": {
+        "api_total_ms": 60.34,
+        "shim_round_trip_ms": 40.06
+      },
+      "guest_cmd_ms": 32.023
+    },
+    {
+      "i": 30,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 191.94,
+      "first_cmd_ms": 127.43,
+      "total_ms": 319.37,
+      "id": "9b481be5-44bd-4ade-bf9b-73fec8cb0262",
+      "server_create": {
+        "checks_ms": 76.44,
+        "warm_db_claim_ms": 17.25,
+        "agent_claim_ms": 46.42,
+        "shim": {
+          "resume_ms": 4.395,
+          "claim_total_ms": 20.954
+        },
+        "path": "warm",
+        "api_total_ms": 178.93
+      },
+      "server_exec": {
+        "api_total_ms": 43.82,
+        "shim_round_trip_ms": 17.312
+      },
+      "guest_cmd_ms": 14.636
+    },
+    {
+      "i": 31,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 236.68,
+      "first_cmd_ms": 76.53,
+      "total_ms": 313.21,
+      "id": "c82a51f8-cc2e-4876-9232-c7d635d4b965",
+      "server_create": {
+        "checks_ms": 124.54,
+        "warm_db_claim_ms": 33.41,
+        "agent_claim_ms": 51.9,
+        "shim": {
+          "resume_ms": 2.807,
+          "claim_total_ms": 33.41
+        },
+        "path": "warm",
+        "api_total_ms": 231.21
+      },
+      "server_exec": {
+        "api_total_ms": 31.84,
+        "shim_round_trip_ms": 16.371
+      },
+      "guest_cmd_ms": 13.613
+    },
+    {
+      "i": 32,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: sandredu-aio: allocate 706e940f-fab7-4edd-9501-afe235b0c356: 409 {\\\"errors\\\": [{\\\"status\\\": 409, \\\"title\\\": \\\"Conflict\\\", \\\"detail\\\": \\\"There was a conflict when trying to comp",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 33,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 1563.64,
+      "first_cmd_ms": 17.72,
+      "total_ms": 1581.36,
+      "id": "63e136d6-8705-4676-94e4-e8529080b3f8",
+      "server_create": {
+        "checks_ms": 132.07,
+        "warm_db_claim_ms": 16.27,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 1387.3,
+          "agent": {
+            "snapshot_ready_ms": 0.3,
+            "shim_start_ms": 1072.9,
+            "network": {
+              "port_create_ms": 616.8,
+              "plug_ms": 146.3,
+              "ovn_installed_ms": 5.5,
+              "ovn_installed": true
+            },
+            "shim": {
+              "restore_ms": 15.305,
+              "guest_connect_ms": 59.019,
+              "prefault_ms": 128.888,
+              "start_total_ms": 203.315
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.05,
+              "claim_total_ms": 2.557
+            }
+          }
+        },
+        "api_total_ms": 1556.82
+      },
+      "server_exec": {
+        "api_total_ms": 15.28,
+        "shim_round_trip_ms": 7.203
+      },
+      "guest_cmd_ms": 6.007
+    },
+    {
+      "i": 34,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 274.95,
+      "first_cmd_ms": 45.05,
+      "total_ms": 320.0,
+      "id": "175a33c2-09b5-4220-badd-afca478641c8",
+      "server_create": {
+        "checks_ms": 8.83,
+        "warm_db_claim_ms": 11.39,
+        "agent_claim_ms": 42.48,
+        "shim": {
+          "resume_ms": 2.973,
+          "claim_total_ms": 29.213
+        },
+        "path": "warm",
+        "api_total_ms": 83.98
+      },
+      "server_exec": {
+        "api_total_ms": 35.23,
+        "shim_round_trip_ms": 15.825
+      },
+      "guest_cmd_ms": 11.763
+    },
+    {
+      "i": 35,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: sandredu-aio: allocate b9018cbf-ca31-43cf-b175-414201682a1f: 409 {\\\"errors\\\": [{\\\"status\\\": 409, \\\"title\\\": \\\"Conflict\\\", \\\"detail\\\": \\\"There was a conflict when trying to comp",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 36,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 280.22,
+      "first_cmd_ms": 53.3,
+      "total_ms": 333.53,
+      "id": "0d4109ea-e2ce-4b74-95d3-e8de2cd8f23a",
+      "server_create": {
+        "checks_ms": 83.72,
+        "warm_db_claim_ms": 8.05,
+        "agent_claim_ms": 42.64,
+        "shim": {
+          "resume_ms": 3.213,
+          "claim_total_ms": 24.985
+        },
+        "path": "warm",
+        "api_total_ms": 196.07
+      },
+      "server_exec": {
+        "api_total_ms": 20.29,
+        "shim_round_trip_ms": 8.031
+      },
+      "guest_cmd_ms": 7.409
+    },
+    {
+      "i": 37,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 1550.37,
+      "first_cmd_ms": 22.3,
+      "total_ms": 1572.67,
+      "id": "6d99a586-da51-4dd2-a438-58fda6ba2ce9",
+      "server_create": {
+        "checks_ms": 111.45,
+        "warm_db_claim_ms": 9.25,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 1392.7,
+          "agent": {
+            "snapshot_ready_ms": 0.4,
+            "shim_start_ms": 1088.0,
+            "network": {
+              "port_create_ms": 337.7,
+              "plug_ms": 423.3,
+              "ovn_installed_ms": 10.1,
+              "ovn_installed": true
+            },
+            "shim": {
+              "restore_ms": 18.529,
+              "guest_connect_ms": 48.262,
+              "prefault_ms": 141.503,
+              "start_total_ms": 208.417
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.07,
+              "claim_total_ms": 7.245
+            }
+          }
+        },
+        "api_total_ms": 1527.33
+      },
+      "server_exec": {
+        "api_total_ms": 18.09,
+        "shim_round_trip_ms": 6.239
+      },
+      "guest_cmd_ms": 5.7
+    },
+    {
+      "i": 38,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: sandredu-aio: allocate 89d719d2-791e-4f51-b1fe-921752c04c61: 409 {\\\"errors\\\": [{\\\"status\\\": 409, \\\"title\\\": \\\"Conflict\\\", \\\"detail\\\": \\\"There was a conflict when trying to comp",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 39,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 85.7,
+      "first_cmd_ms": 188.39,
+      "total_ms": 274.09,
+      "id": "10cd4179-576c-48f9-ab82-d95abdbd846d",
+      "server_create": {
+        "checks_ms": 17.49,
+        "warm_db_claim_ms": 17.49,
+        "agent_claim_ms": 33.56,
+        "shim": {
+          "resume_ms": 3.466,
+          "claim_total_ms": 14.145
+        },
+        "path": "warm",
+        "api_total_ms": 80.26
+      },
+      "server_exec": {
+        "api_total_ms": 34.36,
+        "shim_round_trip_ms": 18.78
+      },
+      "guest_cmd_ms": 16.586
+    },
+    {
+      "i": 40,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 217.91,
+      "first_cmd_ms": 132.86,
+      "total_ms": 350.78,
+      "id": "ac6d3887-3376-43ec-bc34-dd2410d07dc6",
+      "server_create": {
+        "checks_ms": 71.78,
+        "warm_db_claim_ms": 40.66,
+        "agent_claim_ms": 57.06,
+        "shim": {
+          "resume_ms": 4.407,
+          "claim_total_ms": 17.457
+        },
+        "path": "warm",
+        "api_total_ms": 213.99
+      },
+      "server_exec": {
+        "api_total_ms": 41.26,
+        "shim_round_trip_ms": 24.07
+      },
+      "guest_cmd_ms": 22.08
+    },
+    {
+      "i": 41,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 379.38,
+      "first_cmd_ms": 57.52,
+      "total_ms": 436.9,
+      "id": "29116306-b30a-4d30-a86f-e6339fbdfed8",
+      "server_create": {
+        "checks_ms": 178.34,
+        "warm_db_claim_ms": 70.84,
+        "agent_claim_ms": 104.28,
+        "shim": {
+          "resume_ms": 3.226,
+          "claim_total_ms": 88.002
+        },
+        "path": "warm",
+        "api_total_ms": 368.36
+      },
+      "server_exec": {
+        "api_total_ms": 50.63,
+        "shim_round_trip_ms": 31.581
+      },
+      "guest_cmd_ms": 29.7
+    },
+    {
+      "i": 42,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 86.46,
+      "first_cmd_ms": 220.91,
+      "total_ms": 307.36,
+      "id": "8c16881b-1d30-4e8d-89be-edcc2dba4dec",
+      "server_create": {
+        "checks_ms": 5.17,
+        "warm_db_claim_ms": 17.64,
+        "agent_claim_ms": 33.43,
+        "shim": {
+          "resume_ms": 7.07,
+          "claim_total_ms": 14.482
+        },
+        "path": "warm",
+        "api_total_ms": 82.45
+      },
+      "server_exec": {
+        "api_total_ms": 46.3,
+        "shim_round_trip_ms": 31.649
+      },
+      "guest_cmd_ms": 28.618
+    },
+    {
+      "i": 43,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 327.62,
+      "first_cmd_ms": 67.41,
+      "total_ms": 395.03,
+      "id": "49f10643-62fd-4622-ba06-72da54323aad",
+      "server_create": {
+        "checks_ms": 20.02,
+        "warm_db_claim_ms": 31.3,
+        "agent_claim_ms": 40.24,
+        "shim": {
+          "resume_ms": 10.694,
+          "claim_total_ms": 18.696
+        },
+        "path": "warm",
+        "api_total_ms": 111.31
+      },
+      "server_exec": {
+        "api_total_ms": 45.2,
+        "shim_round_trip_ms": 24.532
+      },
+      "guest_cmd_ms": 13.539
+    },
+    {
+      "i": 44,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 346.65,
+      "first_cmd_ms": 91.33,
+      "total_ms": 437.98,
+      "id": "095e7eb6-854d-4e74-a7ed-1cbec07387c6",
+      "server_create": {
+        "checks_ms": 138.13,
+        "warm_db_claim_ms": 51.12,
+        "agent_claim_ms": 51.06,
+        "shim": {
+          "resume_ms": 0.639,
+          "claim_total_ms": 28.4
+        },
+        "path": "warm",
+        "api_total_ms": 336.26
+      },
+      "server_exec": {
+        "api_total_ms": 81.56,
+        "shim_round_trip_ms": 55.587
+      },
+      "guest_cmd_ms": 40.317
+    },
+    {
+      "i": 45,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 249.82,
+      "first_cmd_ms": 138.64,
+      "total_ms": 388.47,
+      "id": "f8c1758c-6e1f-4f11-a414-88c513045478",
+      "server_create": {
+        "checks_ms": 106.41,
+        "warm_db_claim_ms": 47.43,
+        "agent_claim_ms": 51.33,
+        "shim": {
+          "resume_ms": 1.556,
+          "claim_total_ms": 19.946
+        },
+        "path": "warm",
+        "api_total_ms": 241.87
+      },
+      "server_exec": {
+        "api_total_ms": 53.81,
+        "shim_round_trip_ms": 30.128
+      },
+      "guest_cmd_ms": 23.325
+    },
+    {
+      "i": 46,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 1832.86,
+      "first_cmd_ms": 20.17,
+      "total_ms": 1853.03,
+      "id": "b7f93f5c-c0d5-428c-82b7-73d7e248687d",
+      "server_create": {
+        "checks_ms": 109.82,
+        "warm_db_claim_ms": 19.98,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 1591.5,
+          "agent": {
+            "snapshot_ready_ms": 0.6,
+            "shim_start_ms": 1254.8,
+            "network": {
+              "port_create_ms": 730.0,
+              "plug_ms": 161.1,
+              "ovn_installed_ms": 4.6,
+              "ovn_installed": true
+            },
+            "shim": {
+              "restore_ms": 17.044,
+              "guest_connect_ms": 51.266,
+              "prefault_ms": 141.525,
+              "start_total_ms": 209.936
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.062,
+              "claim_total_ms": 2.717
+            }
+          }
+        },
+        "api_total_ms": 1741.07
+      },
+      "server_exec": {
+        "api_total_ms": 17.03,
+        "shim_round_trip_ms": 6.271
+      },
+      "guest_cmd_ms": 5.852
+    },
+    {
+      "i": 47,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: sandredu-aio: allocate 82a46d81-48a9-491f-8bbd-4c79004f0ce3: 409 {\\\"errors\\\": [{\\\"status\\\": 409, \\\"title\\\": \\\"Conflict\\\", \\\"detail\\\": \\\"There was a conflict when trying to comp",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 48,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: sandredu-aio: allocate 2e9b5552-58ed-46b1-8a05-62f68219466f: 409 {\\\"errors\\\": [{\\\"status\\\": 409, \\\"title\\\": \\\"Conflict\\\", \\\"detail\\\": \\\"There was a conflict when trying to comp",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 49,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 1814.09,
+      "first_cmd_ms": 29.48,
+      "total_ms": 1843.57,
+      "id": "5bbb2a6d-6fb7-4e19-8d25-3e0a6e0c7c01",
+      "server_create": {
+        "checks_ms": 129.77,
+        "warm_db_claim_ms": 11.73,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 1651.5,
+          "agent": {
+            "snapshot_ready_ms": 0.5,
+            "shim_start_ms": 1509.0,
+            "network": {
+              "port_create_ms": 665.4,
+              "plug_ms": 478.7,
+              "ovn_installed_ms": 6.4,
+              "ovn_installed": true
+            },
+            "shim": {
+              "restore_ms": 14.972,
+              "guest_connect_ms": 52.92,
+              "prefault_ms": 157.06,
+              "start_total_ms": 225.105
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.058,
+              "claim_total_ms": 6.577
+            }
+          }
+        },
+        "api_total_ms": 1807.88
+      },
+      "server_exec": {
+        "api_total_ms": 25.49,
+        "shim_round_trip_ms": 9.5
+      },
+      "guest_cmd_ms": 8.277
+    }
+  ]
+}

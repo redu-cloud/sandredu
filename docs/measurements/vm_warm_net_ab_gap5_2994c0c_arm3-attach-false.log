@@ -1,0 +1,48 @@
+{"i": 0, "ok": true, "path": "cold", "create_ms": 855.05, "first_cmd_ms": 126.14, "total_ms": 981.19}
+{"i": 1, "ok": true, "path": "cold", "create_ms": 912.39, "first_cmd_ms": 127.98, "total_ms": 1040.37}
+{"i": 2, "ok": true, "path": "cold", "create_ms": 646.73, "first_cmd_ms": 126.93, "total_ms": 773.66}
+{"i": 3, "ok": true, "path": "cold", "create_ms": 991.96, "first_cmd_ms": 151.28, "total_ms": 1143.24}
+{"i": 4, "ok": true, "path": "cold", "create_ms": 695.34, "first_cmd_ms": 114.09, "total_ms": 809.43}
+{"i": 5, "ok": true, "path": "cold", "create_ms": 863.14, "first_cmd_ms": 133.61, "total_ms": 996.75}
+{"i": 6, "ok": true, "path": "cold", "create_ms": 683.81, "first_cmd_ms": 118.34, "total_ms": 802.15}
+{"i": 7, "ok": true, "path": "cold", "create_ms": 700.09, "first_cmd_ms": 111.61, "total_ms": 811.7}
+{"i": 8, "ok": true, "path": "cold", "create_ms": 708.45, "first_cmd_ms": 124.46, "total_ms": 832.91}
+{"i": 9, "ok": true, "path": "cold", "create_ms": 709.97, "first_cmd_ms": 134.05, "total_ms": 844.02}
+{"i": 10, "ok": true, "path": "cold", "create_ms": 745.46, "first_cmd_ms": 107.88, "total_ms": 853.33}
+{"i": 11, "ok": true, "path": "cold", "create_ms": 665.21, "first_cmd_ms": 114.4, "total_ms": 779.61}
+{"i": 12, "ok": true, "path": "cold", "create_ms": 734.3, "first_cmd_ms": 107.7, "total_ms": 842.0}
+{"i": 13, "ok": true, "path": "cold", "create_ms": 741.76, "first_cmd_ms": 111.67, "total_ms": 853.43}
+{"i": 14, "ok": true, "path": "cold", "create_ms": 779.4, "first_cmd_ms": 122.96, "total_ms": 902.36}
+[
+  {
+    "name": "all",
+    "n": 15,
+    "ok": 15,
+    "failed": 0,
+    "median_ms": 844.0,
+    "p95_ms": 1071.2,
+    "min_ms": 773.7,
+    "max_ms": 1143.2,
+    "median_create_ms": 734.3,
+    "median_first_cmd_ms": 123.0
+  },
+  {
+    "name": "warm",
+    "n": 0,
+    "ok": 0,
+    "failed": 0
+  },
+  {
+    "name": "cold",
+    "n": 15,
+    "ok": 15,
+    "failed": 0,
+    "median_ms": 844.0,
+    "p95_ms": 1071.2,
+    "min_ms": 773.7,
+    "max_ms": 1143.2,
+    "median_create_ms": 734.3,
+    "median_first_cmd_ms": 123.0
+  }
+]
+exit 0

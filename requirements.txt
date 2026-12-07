@@ -1,0 +1,29 @@
+# Runtime dependencies. Versions are capped by OpenStack 2026.2 upper-constraints when installing:
+#   pip install -c .cache/upper-constraints-2026.2.txt -e .
+pbr>=6.1.0
+oslo.config>=9.0.0
+oslo.log>=5.0.0
+oslo.messaging>=14.0.0
+oslo.db>=14.0.0
+oslo.policy>=4.0.0
+oslo.limit>=2.0.0
+oslo.context>=5.0.0
+oslo.serialization>=5.0.0
+oslo.utils>=7.0.0
+oslo.middleware>=6.0.0
+oslo.upgradecheck>=1.3.0
+oslo.service>=3.0.0
+keystonemiddleware>=10.0.0
+# keystonemiddleware's memcached token cache imports `memcache` (measured: the API answered 500 without it)
+python-memcached>=1.59
+keystoneauth1>=5.0.0
+stevedore>=5.0.0
+WebOb>=1.8.0
+# sandredu-wsproxy's websockets (docs/terminal.md); in OpenStack's upper constraints (wsproto 1.3.2, h11 0.16.0)
+wsproto>=1.2.0
+# terminal tokens (AES-GCM) and the egress proxy's per-sandbox CA
+cryptography>=42.0.0
+PyMySQL>=1.0.0
+Routes>=2.5.0
+SQLAlchemy>=2.0.0
+alembic>=1.10.0

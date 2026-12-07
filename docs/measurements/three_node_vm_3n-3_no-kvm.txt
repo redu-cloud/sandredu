@@ -1,0 +1,17 @@
+== 3n-3 2026-11-13T13:08:49Z
+Ubuntu 24.04.5 LTS 6.8.0-147-generic
+cpus with svm or vmx: 0 of 2
+model name	: AMD Ryzen 5 5600X 6-Core Processor
+ls: cannot access '/dev/kvm': No such file or directory
+modprobe: ERROR: could not insert 'kvm_amd': Operation not supported
+modprobe kvm_amd exit 1
+[   23.454877] kvm_amd: SVM not supported by CPU 1
+[   34.111529] kvm_amd: SVM not supported by CPU 1
+virt: kvm
+               total        used        free      shared  buff/cache   available
+Mem:            1967         307        1478           1         329        1659
+/dev/vda1        58G  3.7G   54G   7% /
+enp1s0           UP             192.168.122.223/24 
+default via 192.168.122.1 dev enp1s0 proto static 
+System clock synchronized: no
+2600:1f18:d77:9002:79f6:830c:cd07:f88d quay.io

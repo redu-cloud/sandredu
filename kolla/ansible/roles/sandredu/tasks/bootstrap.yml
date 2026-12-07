@@ -1,0 +1,41 @@
+---
+- name: Creating sandredu database
+  become: true
+  kolla_toolbox:
+    container_engine: "{{ kolla_container_engine }}"
+    module_name: mysql_db
+    module_args:
+      ca_cert: "{{ openstack_cacert if database_enable_tls_internal | bool else omit }}"
+      login_host: "{{ database_address }}"
+      login_port: "{{ database_port }}"
+      login_user: "{{ sandredu_database_shard_root_user }}"
+      login_password: "{{ database_password }}"
+      name: "{{ sandredu_database_name }}"
+  run_once: true
+  delegate_to: "{{ groups['sandredu-api'][0] }}"
+  when:
+    - not use_preconfigured_databases | bool
+
+- name: Creating sandredu database user and setting permissions
+  become: true
+  kolla_toolbox:
+    container_engine: "{{ kolla_container_engine }}"
+    module_name: mysql_user
+    module_args:
+      ca_cert: "{{ openstack_cacert if database_enable_tls_internal | bool else omit }}"
+      login_host: "{{ database_address }}"
+      login_port: "{{ database_port }}"
+      login_user: "{{ sandredu_database_shard_root_user }}"
+      login_password: "{{ database_password }}"
+      name: "{{ sandredu_database_user }}"
+      password: "{{ sandredu_database_password }}"
+      host: "%"
+      priv: "{{ sandredu_database_name }}.*:ALL"
+      append_privs: "yes"
+  run_once: true
+  delegate_to: "{{ groups['sandredu-api'][0] }}"
+  when:
+    - not use_preconfigured_databases | bool
+
+- name: Run sandredu bootstrap container
+  ansible.builtin.import_tasks: bootstrap_service.yml

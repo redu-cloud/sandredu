@@ -1,0 +1,2 @@
+volume_slots = 2
+-rw-r--r-- 1 cinder kolla 53 Nov 12 22:01 /etc/iscsi/initiatorname.iscsi

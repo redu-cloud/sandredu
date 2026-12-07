@@ -1,0 +1,6 @@
+soak exit 0
+14:35:19 threads 20 mdevctl-threads 1
+cycles 797 failed 0 paths {'warm': 401, 'cold': 396} errors {}
+creates 795: warm 399, cold 396, cold with a pool port 396, cold waiting for OVN 0; cold port_create_ms median 0.7 p90 2.9; cold total median 592.5 p90 769.5
+warnings {'sandredu-agent.log': 0, 'sandredu-conductor.log': 0, 'sandredu-api.log': 0}
+ports whose zone did not go: 0

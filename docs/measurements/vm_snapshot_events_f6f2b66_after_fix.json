@@ -1,0 +1,1 @@
+{"ok": true, "template": "ubuntu-node-v2", "checks": {"control_reported_before_the_snapshot": true, "snapshot_status": "available", "parent_reported_after_the_snapshot": true, "parent_events_unavailable_records": 0, "child_reported": true}}

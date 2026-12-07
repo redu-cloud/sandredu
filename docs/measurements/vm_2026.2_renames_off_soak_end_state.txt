@@ -1,0 +1,4 @@
+OVN conntrack zone keys on br-int: 5
+OVS interfaces of sandredu: 12
+parked interfaces: 8
+warnings about zones: 0

@@ -1,0 +1,11 @@
+== deployed: 2269661052f4ad07272edb752dd7ef66febe4af4 22:18:18
+== 0. the agent: volume slots and the host check 22:18:18
+volume_slots = 2
+-rw-r--r-- 1 cinder kolla 53 Nov 12 22:01 /etc/iscsi/initiatorname.iscsi
+== 1. volumes on sandboxes 22:18:19
+{"volume_available_s": 1.0, "first": {"create_ms": 3361.4, "volumes": [{"volume_id": "0d8fa1af-9267-410c-be9e-c63724bd5a76", "mount_path": "/data", "guest_device": "vdc", "formatted": true}], "path": "cold", "cinder": "in-use", "mount": "/dev/vdc /data ext4", "proof": "kept-6bc1c4c6-46b0-4a66-933d-498c21c1c2a0"}, "available_after_first_s": 0.0, "second": {"create_ms": 2200.0, "volumes": [{"volume_id": "0d8fa1af-9267-410c-be9e-c63724bd5a76", "mount_path": "/data", "guest_device": "vdc", "formatted": false}], "proof": "kept-6bc1c4c6-46b0-4a66-933d-498c21c1c2a0", "events": {"volume.attached": 1, "volume.detached": 1}}, "available_after_second_s": 0.0, "without_volume": {"create_ms": 149.9, "path": "warm"}, "ok": true}
+== 2. the warm path with the volume slots, 20 on a quiet host 22:18:29
+    "failed": 0
+  }
+]
+== done 22:18:40

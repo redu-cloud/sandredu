@@ -1,0 +1,15 @@
+---
+- name: Configure sandredu
+  ansible.builtin.import_tasks: config.yml
+
+- name: Check sandredu containers
+  ansible.builtin.import_tasks: check-containers.yml
+
+- name: Run sandredu bootstrap container
+  ansible.builtin.import_tasks: bootstrap_service.yml
+
+- name: Flush handlers
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for the sandredu API
+  ansible.builtin.import_tasks: wait_api.yml

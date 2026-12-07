@@ -1,0 +1,2 @@
+rocky (exit 0): sandredu images need an Ubuntu Kolla base (deb packages); this build's base is rocky (rpm)" >&2 && false
+ubuntu-aarch64 (exit 0): sandredu-agent is built for x86_64 only; this build is for aarch64" >&2 && false

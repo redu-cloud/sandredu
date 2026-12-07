@@ -1,0 +1,12 @@
+a9f2b64b-993f-4f52-a101-258792300f7e
+8a9be1e8-83a1-4d8b-8f1b-b275817d58a6
+13:58:36 node 2 usage before: VCPU 1 MEMORY_MB 512 DISK_GB 0
+23f64b6c-e0ca-4010-b62c-4c9630e9b0ed
+13:59:13 vm-3n-2 ACTIVE; node 2 usage: VCPU 2 MEMORY_MB 1280 DISK_GB 10
+14:00:19 vm-3n-2 SHUTOFF; node 2 usage (allocation kept): VCPU 2 MEMORY_MB 1280 DISK_GB 10
+14:00:38 cold create (2 vCPUs, no warm VM fits) with only 3n-2 enabled:
+POST /v1/sandboxes: HTTP 503: NoValidHost: No host can run this sandbox: Placement returned no host for SizeDecision(vcpus=2, memory_mb=512, disk_gb=4, engine='qemu', reason='requested')
+14:00:39 node 2 usage after: VCPU 2 MEMORY_MB 1280 DISK_GB 10
+14:00:42 the same create with every host enabled:
+e82a27ba-06c1-49b0-a582-6fc82c614360 3n-1
+14:00:49 deleted e82a27ba-06c1-49b0-a582-6fc82c614360

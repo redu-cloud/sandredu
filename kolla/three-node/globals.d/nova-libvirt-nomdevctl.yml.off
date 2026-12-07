@@ -1,0 +1,6 @@
+---
+# Issue #19, the second churn run: Nova's libvirt from the image built on node 1 without mdevctl
+# (template-overrides.j2), served by node 1's registry. The runbook copies this file into /etc/kolla/globals.d/ (as
+# nova-libvirt-nomdevctl.yml) for that run and removes it after; NODE1_IP is filled in like the others.
+nova_libvirt_image: "NODE1_IP:4000/kolla/nova-libvirt"
+nova_libvirt_tag: "2025.1-nomdevctl"

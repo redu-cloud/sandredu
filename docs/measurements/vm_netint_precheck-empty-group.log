@@ -1,0 +1,92 @@
+Pre-deployment checking
+[WARNING]: Invalid characters were found in group names but not replaced, use -vvvv to see details
+
+PLAY [Gather facts for all hosts] **********************************************
+
+TASK [Group hosts to determine when using --limit] *****************************
+ok: [localhost]
+
+TASK [Gather facts] ************************************************************
+[WARNING]: Could not match supplied host pattern, ignoring: all_using_limit_True
+ok: [localhost]
+
+PLAY [Gather facts for all hosts (if using --limit)] ***************************
+skipping: no hosts matched
+
+PLAY [Group hosts based on configuration] **************************************
+
+TASK [Group hosts based on Kolla action] ***************************************
+ok: [localhost]
+
+TASK [Group hosts based on enabled services] ***********************************
+[WARNING]: Could not match supplied host pattern, ignoring: enable_loadbalancer_True
+ok: [localhost] => (item=enable_sandredu_True)
+ok: [localhost] => (item=enable_loadbalancer_False)
+
+PLAY [Configure the loadbalancer for sandredu] *********************************
+skipping: no hosts matched
+
+PLAY [Apply role sandredu] *****************************************************
+
+TASK [sandredu : Include tasks for action precheck] ****************************
+included: /opt/kolla-venv/share/kolla-ansible/ansible/roles/sandredu/tasks/precheck.yml for localhost
+
+TASK [service-precheck : Validate inventory groups for sandredu] ***************
+skipping: [localhost] => (item=sandredu-api) 
+skipping: [localhost] => (item=sandredu-conductor) 
+skipping: [localhost] => (item=sandredu-agent) 
+skipping: [localhost] => (item=sandredu-vmm) 
+skipping: [localhost]
+
+TASK [service-precheck : Include tasks] ****************************************
+skipping: [localhost] => (item={'key': 'sandredu-api', 'value': {'container_name': 'sandredu_api', 'group': 'sandredu-api', 'enabled': True, 'image': 'localhost/sandredu/sandredu-api:dev', 'volumes': ['/etc/kolla/sandredu-api/:/var/lib/kolla/config_files/:ro', 'kolla_logs:/var/log/kolla/', '/opt/stack/sandredu:/dev-mode/sandredu'], 'dimensions': {'ulimits': {'RLIMIT_NOFILE': {'soft': 1048576, 'hard': 1048576}, 'RLIMIT_NPROC': {'soft': 1048576, 'hard': 1048576}}}, 'healthcheck': {'interval': 30, 'retries': 3, 'start_period': 5, 'test': ['CMD-SHELL', 'healthcheck_curl http://192.168.122.211:9070'], 'timeout': 30}, 'wsgi': 'sandredu.wsgi.api:application', 'haproxy': {'sandredu_api': {'enabled': 'yes', 'mode': 'http', 'external': False, 'port': '9070', 'listen_port': '9070', 'frontend_http_extra': ['timeout client 3660s'], 'backend_http_extra': ['timeout server 3660s', 'option httpchk GET /healthcheck', 'http-check expect status 200']}, 'sandredu_api_external': {'enabled': 'yes', 'mode': 'http', 'external': True, 'external_fqdn': '192.168.122.211', 'port': '9070', 'listen_port': '9070', 'frontend_http_extra': ['timeout client 3660s'], 'backend_http_extra': ['timeout server 3660s', 'option httpchk GET /healthcheck', 'http-check expect status 200']}}}}) 
+skipping: [localhost] => (item={'key': 'sandredu-conductor', 'value': {'container_name': 'sandredu_conductor', 'group': 'sandredu-conductor', 'enabled': True, 'image': 'localhost/sandredu/sandredu-conductor:dev', 'volumes': ['/etc/kolla/sandredu-conductor/:/var/lib/kolla/config_files/:ro', 'kolla_logs:/var/log/kolla/', '/opt/stack/sandredu:/dev-mode/sandredu'], 'dimensions': {'ulimits': {'RLIMIT_NOFILE': {'soft': 1048576, 'hard': 1048576}, 'RLIMIT_NPROC': {'soft': 1048576, 'hard': 1048576}}}, 'healthcheck': {'interval': 30, 'retries': 3, 'start_period': 5, 'test': ['CMD-SHELL', 'healthcheck_port sandredu-conductor 5672'], 'timeout': 30}}}) 
+skipping: [localhost] => (item={'key': 'sandredu-agent', 'value': {'container_name': 'sandredu_agent', 'group': 'sandredu-agent', 'enabled': True, 'privileged': True, 'image': 'localhost/sandredu/sandredu-agent:dev', 'volumes': ['/etc/kolla/sandredu-agent/:/var/lib/kolla/config_files/:ro', 'kolla_logs:/var/log/kolla/', '/dev:/dev', '/lib/modules:/lib/modules:ro', '/run/netns:/run/netns:shared', '/run/openvswitch:/run/openvswitch:shared', '/var/lib/sandredu:/var/lib/sandredu:shared', '/opt/stack/sandredu:/dev-mode/sandredu'], 'dimensions': {'ulimits': {'RLIMIT_NOFILE': {'soft': 1048576, 'hard': 1048576}, 'RLIMIT_NPROC': {'soft': 1048576, 'hard': 1048576}}}, 'healthcheck': {'interval': 30, 'retries': 3, 'start_period': 5, 'test': ['CMD-SHELL', 'healthcheck_port sandredu-agent 5672'], 'timeout': 30}}}) 
+skipping: [localhost] => (item={'key': 'sandredu-vmm', 'value': {'container_name': 'sandredu_vmm', 'group': 'sandredu-agent', 'enabled': True, 'privileged': True, 'image': 'localhost/sandredu/sandredu-agent:dev', 'volumes': ['/etc/kolla/sandredu-vmm/:/var/lib/kolla/config_files/:ro', 'kolla_logs:/var/log/kolla/', '/dev:/dev', '/lib/modules:/lib/modules:ro', '/run/netns:/run/netns:shared', '/var/lib/sandredu:/var/lib/sandredu:shared', '/opt/stack/sandredu:/dev-mode/sandredu'], 'dimensions': {'ulimits': {'RLIMIT_NOFILE': {'soft': 1048576, 'hard': 1048576}, 'RLIMIT_NPROC': {'soft': 1048576, 'hard': 1048576}}}, 'healthcheck': {'interval': 30, 'retries': 3, 'start_period': 5, 'test': ['CMD-SHELL', 'test -S /var/lib/sandredu/vmm.sock'], 'timeout': 30}}}) 
+skipping: [localhost]
+
+TASK [sandredu : Get container facts] ******************************************
+ok: [localhost]
+
+TASK [sandredu : Checking free port for sandredu API] **************************
+skipping: [localhost]
+
+TASK [sandredu : Checking free port for the sandredu agent data path] **********
+skipping: [localhost]
+
+TASK [sandredu : Checking KVM is available on sandredu agent hosts] ************
+ok: [localhost]
+
+TASK [sandredu : Checking sandredu's host name matches the OVN chassis and Nova's hypervisor] ***
+ok: [localhost]
+
+TASK [sandredu : Fail when /dev/kvm is missing] ********************************
+skipping: [localhost]
+
+TASK [sandredu : Checking Neutron uses ML2/OVN for sandredu's sandbox ports] ***
+skipping: [localhost]
+
+TASK [sandredu : Checking sandredu agent hosts are x86_64] *********************
+skipping: [localhost]
+
+TASK [sandredu : Checking cgroup v2 on sandredu agent hosts] *******************
+ok: [localhost]
+
+TASK [sandredu : Fail when per-VM cgroup limits are on without cgroup v2] ******
+skipping: [localhost]
+
+TASK [sandredu : Checking sandbox ports get an isolating security group] *******
+[ERROR]: Task failed: Action failed: sandredu_sandbox_security_group is empty, so sandboxes of different projects could reach each other on the shared sandbox network: keep the default (sandredu-sandboxes, egress only) or name a group of yours
+Origin: /opt/kolla-venv/share/kolla-ansible/ansible/roles/sandredu/tasks/precheck.yml:120:3
+
+118 # Ports on the shared sandbox network get this group; without one they got the service project's default group, w...
+119 # let sandboxes of different projects reach each other (measured 2026-11-07). The agent refuses that at start too.
+120 - name: Checking sandbox ports get an isolating security group
+      ^ column 3
+
+fatal: [localhost]: FAILED! => {"changed": false, "msg": "sandredu_sandbox_security_group is empty, so sandboxes of different projects could reach each other on the shared sandbox network: keep the default (sandredu-sandboxes, egress only) or name a group of yours"}
+
+PLAY RECAP *********************************************************************
+localhost                  : ok=9    changed=0    unreachable=0    failed=1    skipped=8    rescued=0    ignored=0   
+
+Kolla Ansible playbook(s) /opt/kolla-venv/share/kolla-ansible/ansible/sandredu.yml exited 2

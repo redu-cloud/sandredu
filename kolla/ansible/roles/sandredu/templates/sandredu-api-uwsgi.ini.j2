@@ -1,0 +1,43 @@
+[uwsgi]
+# Kolla-Ansible's service-uwsgi-config template (kolla-ansible@stable/2026.2:
+# ansible/roles/service-uwsgi-config/templates/uwsgi.ini.j2) plus what sandredu needs on every release: 2025.1's
+# template has no threads, and neither has http-timeout, so uWSGI's HTTP router closed a request after 60 s
+# without a byte from the worker while an exec may run for [api] max_exec_timeout_ms.
+# sandredu_api_keepalive (off by default): HAProxy's connections to the HTTP router are kept between requests, so a
+# client's kept connection to HAProxy (redu's SANDREDU_KEEP_ALIVE) skips a new TCP connection per request, and Kolla's
+# Connection: close goes. Kept only if the router keeps an idle connection longer than HAProxy does (it closes idle
+# server connections within seconds, pool-purge-delay; the router after sandredu_api_keepalive_idle_s), else a request
+# HAProxy sends on one the router just closed answers 502. http-raw-body marked every request's body raw, and the router
+# keeps no connection after a raw body (uWSGI 2.0.24 and 2.0.31, plugins/http/http.c); chunked request bodies are still
+# passed raw (http-chunked-input). Operator guide, "Tuning for speed"; tools/check_api_keepalive.py.
+{% if sandredu_api_keepalive | bool %}
+http-keepalive = {{ sandredu_api_keepalive_idle_s }}
+{% else %}
+add-header = Connection: close
+{% endif %}
+buffer-size = 65535
+die-on-term = true
+enable-threads = true
+exit-on-reload = false
+hook-master-start = unix_signal:15 gracefully_kill_them_all
+http = {{ api_interface_address | put_address_in_context('url') }}:{{ sandredu_api_listen_port }}
+http-timeout = {{ sandredu_api_request_timeout }}
+http-auto-chunked = true
+http-chunked-input = true
+{% if not sandredu_api_keepalive | bool %}
+http-raw-body = true
+{% endif %}
+lazy-apps = true
+logto2 = /var/log/kolla/sandredu/sandredu-api-uwsgi.log
+logfile-chmod = 644
+master = true
+module = {{ sandredu_services['sandredu-api'].wsgi }}
+plugins-dir = {{ '/usr/lib/uwsgi/plugins' if kolla_base_distro in ['ubuntu', 'debian'] else '/usr/lib64/uwsgi' }}
+plugins = python3
+processes = {{ sandredu_api_workers }}
+threads = {{ sandredu_api_threads }}
+socket-timeout = 30
+thunder-lock = true
+uid = sandredu
+worker-reload-mercy = 80
+env = SANDREDU_CONFIG=/etc/sandredu/sandredu.conf

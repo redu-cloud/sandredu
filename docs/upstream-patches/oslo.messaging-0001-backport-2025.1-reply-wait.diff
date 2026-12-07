@@ -1,0 +1,59 @@
+From ab7620c6f4d51ecfc19ffce6c01d793119df6a6c Mon Sep 17 00:00:00 2001
+From: Max Lamprecht <max.lamprecht@stackit.cloud>
+Date: Mon, 13 Apr 2026 15:07:26 +0200
+Subject: [PATCH] Revert "Use StopWatch timer when waiting for msg"
+
+This reverts commit b62208a54c4cfabf641bd9e6e5b91e3e24d54455.
+
+This caused a message delay of 0.5sec for messaging components due
+to the 0.5 seconds sleep at queue.Empty.
+
+This fix was proposed in old days when we thought that
+heatbeat_in_pthread=True might be useful.
+As the current default is heatbeat_in_pthread=False, we shoudln't
+need this for the most deployments. It also got removed in [1]
+
+discussion on ML [2]
+
+[1] https://review.opendev.org/c/openstack/oslo.messaging/+/979558
+[2] https://lists.openstack.org/archives/list/openstack-discuss@lists.openstack.org/thread/I4O2UWO6SUJKGL5CZBH544ZXOLDH5VHM/
+Closes-Bug: #2147539
+Change-Id: If6c783758c9978943fa9c993468def856f449e35
+Signed-off-by: Max Lamprecht <max.lamprecht@stackit.cloud>
+(cherry picked from commit 40eb4af3186684518753aedf51d24fdbb577e9d7)
+---
+ oslo_messaging/_drivers/amqpdriver.py | 18 ++++++------------
+ 1 file changed, 6 insertions(+), 12 deletions(-)
+
+diff --git a/oslo_messaging/_drivers/amqpdriver.py b/oslo_messaging/_drivers/amqpdriver.py
+index ee6f032..0684829 100644
+--- a/oslo_messaging/_drivers/amqpdriver.py
++++ b/oslo_messaging/_drivers/amqpdriver.py
+@@ -514,18 +514,12 @@ class ReplyWaiters:
+         self._wrn_threshold = 10
+ 
+     def get(self, msg_id, timeout):
+-        watch = timeutils.StopWatch(duration=timeout)
+-        watch.start()
+-        while not watch.expired():
+-            try:
+-                # NOTE(amorin) we can't use block=True
+-                # See lp-2035113
+-                return self._queues[msg_id].get(block=False)
+-            except queue.Empty:
+-                time.sleep(0.5)
+-        raise oslo_messaging.MessagingTimeout(
+-            'Timed out waiting for a reply '
+-            'to message ID %s' % msg_id)
++        try:
++            return self._queues[msg_id].get(block=True, timeout=timeout)
++        except queue.Empty:
++            raise oslo_messaging.MessagingTimeout(
++                'Timed out waiting for a reply '
++                'to message ID %s' % msg_id)
+ 
+     def put(self, msg_id, message_data):
+         LOG.debug('Received RPC response for msg %s', msg_id)
+-- 
+2.43.0
+

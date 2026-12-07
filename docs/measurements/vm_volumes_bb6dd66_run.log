@@ -1,0 +1,11 @@
+== deployed: bb6dd66cf6d437b3aad117796a3a499d433d504e 22:04:42
+== 0. the agent: volume slots and the host check 22:04:42
+volume_slots = 2
+-rw-r--r-- 1 cinder kolla 53 Nov 12 22:01 /etc/iscsi/initiatorname.iscsi
+== 1. volumes on sandboxes 22:04:42
+{"volume_available_s": 1.0, "error": "APIError: POST /v1/sandboxes: HTTP 500: Internal Server Error: unexpected KeyError; report it with the request id (x-openstack-request-id) of this response", "ok": false}
+== 2. the warm path with the volume slots, 20 on a quiet host 22:04:51
+    "failed": 0
+  }
+]
+== done 22:05:04

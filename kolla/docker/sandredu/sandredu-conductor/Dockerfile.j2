@@ -1,0 +1,28 @@
+FROM {{ namespace }}/{{ image_prefix }}sandredu-base:{{ tag }}
+{% block labels %}
+LABEL maintainer="{{ maintainer }}" name="{{ image_name }}"
+{% endblock %}
+
+{% block sandredu_conductor_header %}{% endblock %}
+
+{% import "macros.j2" as macros with context %}
+
+{# 2026.1+ kolla disables the base repos in child images; 2025.1 has neither macro #}
+{% if macros.kolla_enable_base_repos is defined %}{{ macros.kolla_enable_base_repos() }}{% endif %}
+
+{# Templates from container images (docs/oci-templates.md): mke2fs -d, e2fsck and resize2fs make the root filesystem,
+   fakeroot keeps its owners and modes without root; from Ubuntu #}
+{% set sandredu_conductor_packages = [
+    'e2fsprogs',
+    'fakeroot',
+] %}
+{{ macros.install_packages(sandredu_conductor_packages | customizable("packages")) }}
+
+{{ macros.kolla_patch_sources() }}
+
+{% block sandredu_conductor_footer %}{% endblock %}
+{% block footer %}{% endblock %}
+{% if macros.kolla_cleanup_repos is defined %}{{ macros.kolla_cleanup_repos() }}{% endif %}
+{# the conductor needs no root; template builds must not run as root (review of 0998aab, finding 9). kolla_set_configs
+   runs through Kolla's sudo rule for the kolla group, which sandredu is in (sandredu-base) #}
+USER sandredu

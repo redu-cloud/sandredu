@@ -1,0 +1,143 @@
+{
+ "what": "decision D14 items 2 and 3 live: extend, and the agent's sandbox.usage notifications (log driver, usage_interval_s 20)",
+ "deployed": "8ce49a0",
+ "engine": "firecracker (jailer)",
+ "extend_check": {
+  "sandbox": "4a6cb69a-4736-426c-bd61-830d84706121",
+  "created_expires_at": "2026-11-18 00:28:31",
+  "extend": {
+   "expires_at": "2026-11-18 00:37:31",
+   "timeout_s": 600,
+   "from": "2026-11-18 00:28:31",
+   "capped": false
+  },
+  "shorter_ask_kept": true,
+  "busy_command_s": 3.3,
+  "busy_exit": 0,
+  "alive_after_s": 139.1,
+  "status_then": "running",
+  "ok": true
+ },
+ "usage_notifications": [
+  {
+   "logged_at": "2026-11-18 00:27:44.530",
+   "final": false,
+   "state": "running",
+   "cpu_seconds": 3.16,
+   "paused_seconds": 5.045,
+   "wall_seconds": 12.722,
+   "period": {
+    "start": "2026-11-18T00:27:31.807Z",
+    "end": "2026-11-18T00:27:44.529Z",
+    "cpu_seconds": 3.16,
+    "paused_seconds": 5.045,
+    "wall_seconds": 12.722
+   }
+  },
+  {
+   "logged_at": "2026-11-18 00:28:04.578",
+   "final": false,
+   "state": "running",
+   "cpu_seconds": 3.17,
+   "paused_seconds": 5.045,
+   "wall_seconds": 32.77,
+   "period": {
+    "start": "2026-11-18T00:27:44.529Z",
+    "end": "2026-11-18T00:28:04.577Z",
+    "cpu_seconds": 0.01,
+    "paused_seconds": 0.0,
+    "wall_seconds": 20.048
+   }
+  },
+  {
+   "logged_at": "2026-11-18 00:28:24.766",
+   "final": false,
+   "state": "running",
+   "cpu_seconds": 3.18,
+   "paused_seconds": 5.045,
+   "wall_seconds": 52.958,
+   "period": {
+    "start": "2026-11-18T00:28:04.577Z",
+    "end": "2026-11-18T00:28:24.765Z",
+    "cpu_seconds": 0.01,
+    "paused_seconds": 0.0,
+    "wall_seconds": 20.188
+   }
+  },
+  {
+   "logged_at": "2026-11-18 00:28:44.787",
+   "final": false,
+   "state": "running",
+   "cpu_seconds": 3.19,
+   "paused_seconds": 5.045,
+   "wall_seconds": 72.98,
+   "period": {
+    "start": "2026-11-18T00:28:24.765Z",
+    "end": "2026-11-18T00:28:44.787Z",
+    "cpu_seconds": 0.01,
+    "paused_seconds": 0.0,
+    "wall_seconds": 20.022
+   }
+  },
+  {
+   "logged_at": "2026-11-18 00:29:04.807",
+   "final": false,
+   "state": "running",
+   "cpu_seconds": 3.2,
+   "paused_seconds": 5.045,
+   "wall_seconds": 93.0,
+   "period": {
+    "start": "2026-11-18T00:28:44.787Z",
+    "end": "2026-11-18T00:29:04.807Z",
+    "cpu_seconds": 0.01,
+    "paused_seconds": 0.0,
+    "wall_seconds": 20.02
+   }
+  },
+  {
+   "logged_at": "2026-11-18 00:29:24.955",
+   "final": false,
+   "state": "running",
+   "cpu_seconds": 3.22,
+   "paused_seconds": 5.045,
+   "wall_seconds": 113.148,
+   "period": {
+    "start": "2026-11-18T00:29:04.807Z",
+    "end": "2026-11-18T00:29:24.955Z",
+    "cpu_seconds": 0.02,
+    "paused_seconds": 0.0,
+    "wall_seconds": 20.148
+   }
+  },
+  {
+   "logged_at": "2026-11-18 00:29:44.976",
+   "final": false,
+   "state": "running",
+   "cpu_seconds": 3.23,
+   "paused_seconds": 5.045,
+   "wall_seconds": 133.168,
+   "period": {
+    "start": "2026-11-18T00:29:24.955Z",
+    "end": "2026-11-18T00:29:44.975Z",
+    "cpu_seconds": 0.01,
+    "paused_seconds": 0.0,
+    "wall_seconds": 20.02
+   }
+  },
+  {
+   "logged_at": "2026-11-18 00:29:50.393",
+   "final": true,
+   "state": "running",
+   "cpu_seconds": 3.23,
+   "paused_seconds": 5.045,
+   "wall_seconds": 138.541,
+   "period": {
+    "start": "2026-11-18T00:29:44.975Z",
+    "end": "2026-11-18T00:29:50.348Z",
+    "cpu_seconds": 0.0,
+    "paused_seconds": 0.0,
+    "wall_seconds": 5.373
+   }
+  }
+ ]
+}

@@ -1,0 +1,53 @@
+== deployed: f74ac4c923255491b986c7e8181d8ee3277e2c30 08:25:25
+== wait for the new code in the conductor 08:25:25
+== schema 08:25:26
+database at head
+schema: 0007_sandbox_claimed_idx
+== two hosts, the second one dedicated 08:25:29
+warm VMs left on sandredu-aio-2: 0
+== delete 08:27:38
+host sandredu-aio-2 deleted
+== teardown 08:27:39
+== 08:27:42Z stopped and removed /var/lib/sandredu-2 and /etc/sandredu-2
+== all done 08:27:42
+== rename_pool_ports A-B-A, 15 minutes per arm 08:27:42
+== stopped at 08:30 to fix the zone check; resumed 08:32:11 (RESUME=1)
+== deployed: f74ac4c923255491b986c7e8181d8ee3277e2c30 08:32:11
+== rename_pool_ports A-B-A, 15 minutes per arm 08:32:11
+== deployed: f74ac4c923255491b986c7e8181d8ee3277e2c30 08:32:11
+== arm 1: rename_pool_ports = true 08:32:11
+{"summary": {"rounds": 3, "with_entries_before": 3, "no_zone_key_while_running": 0, "entries_left_after_key_gone": 0, "key_gone_after_s": [0.532, 0.359, 0.521]}}
+zone check exit 0
+cycles 884 failed 0; CPU seconds over the soak: neutron-server 956.0, mariadbd 190.7, ovsdb-server and ovn-northd 34.7
+creates 882: warm 378, cold 504, cold with a pool port 134; cold port_create_ms median 3053.8 p90 4504.0; cold total median 3528.2 p90 4977.3
+ports whose zone did not go: 0
+== arm 2: rename_pool_ports = false 08:48:27
+{"summary": {"rounds": 3, "with_entries_before": 3, "no_zone_key_while_running": 0, "entries_left_after_key_gone": 0, "key_gone_after_s": [0.555, 0.271, 0.298]}}
+zone check exit 0
+cycles 2728 failed 0; CPU seconds over the soak: neutron-server 657.9, mariadbd 190.3, ovsdb-server and ovn-northd 49.1
+creates 2726: warm 1377, cold 1349, cold with a pool port 1349; cold port_create_ms median 0.5 p90 2.3; cold total median 490.2 p90 641.8
+ports whose zone did not go: 0
+== arm 3: rename_pool_ports = true 09:04:47
+{"summary": {"rounds": 3, "with_entries_before": 3, "no_zone_key_while_running": 0, "entries_left_after_key_gone": 0, "key_gone_after_s": [0.945, 0.299, 0.951]}}
+zone check exit 0
+cycles 843 failed 0; CPU seconds over the soak: neutron-server 927.7, mariadbd 186.6, ovsdb-server and ovn-northd 33.3
+creates 841: warm 360, cold 481, cold with a pool port 127; cold port_create_ms median 3101.8 p90 4680.5; cold total median 3510.4 p90 5332.5
+ports whose zone did not go: 0
+== restore the agent configuration 09:21:04
+== all done 09:21:47
+== warm sets from demand, 15 minutes per arm 09:21:47
+== deployed: f74ac4c923255491b986c7e8181d8ee3277e2c30 09:21:47
+== arm 1: warm_max_per_template = 8, rename_pool_ports = true 09:21:47
+cycles 865 failed 0; creates 860: warm 465, cold 395 (45.9 %), cold with a pool port 53; cold port_create_ms median 3677.7; cold total median 4158.5
+== arm 2: warm_max_per_template = 8, rename_pool_ports = false 09:38:37
+cycles 2764 failed 0; creates 2759: warm 1672, cold 1087 (39.4 %), cold with a pool port 1087; cold port_create_ms median 0.6; cold total median 507.7
+== restore both configurations 09:55:20
+== all done 09:56:32
+== release measurements on the final code 09:56:32
+{"a": "10.250.3.210", "b": "10.250.2.11", "client": {"status": 200, "exit_code": 3, "stdout": "timeout\n"}, "server": {"exit_code": 0, "signal": null, "stdout": "", "stderr": "", "stdout_truncated": false, "stderr_truncated": false, "duration_ms": 8933.377, "timings": {"api_total_ms": 8938.32, "shim_round_trip_ms": 8934.222}}, "result": "isolated"}
+== done 10:04:49
+== idle resume 10:04:49
+{"n": 10, "ok": 10, "resume_exec_ms_median": 20.8, "next_exec_ms_median": 13.9}
+{"n": 10, "ok": 10, "resume_exec_ms_median": 16.0, "next_exec_ms_median": 22.6}
+== all done 10:06:26
+== all done 10:06:26

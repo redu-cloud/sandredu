@@ -1,0 +1,22 @@
+== deployed: b3bd4cd652957fc2f5563371c3c3ef1951258f4e 13:47:47
+== cold creates on firecracker: template t6-cold-firecracker 13:47:51
+633db010-c0a2-4b83-bcba-4a1d44cc6e22
+  }
+]
+    "median_create_ms": 324.3,
+    "median_first_cmd_ms": 111.0
+  }
+]
+firecracker-create-timings.json: cold 20, shim start 163.8, restore 31.1, guest connect 50.5, mtu 11.0, own start 101.2, own start left over 7.9, plug 49.0 (medians, ms)
+== cold creates on cloud-hypervisor: template t6-cold-cloud-hypervisor 13:48:12
+86bcd6a1-c2cc-48d1-910a-6e78a401668b
+  }
+]
+    "median_create_ms": 336.4,
+    "median_first_cmd_ms": 115.2
+  }
+]
+cloud-hypervisor-create-timings.json: cold 20, shim start 179.4, restore 38.7, guest connect 65.2, mtu 7.6, own start 125.8, own start left over 6.3, plug 44.1 (medians, ms)
+== churn 5 minutes at concurrency 2, Neutron per cycle 13:48:29
+churn: cycles 804, failed 0, paths {'warm': 408, 'cold': 396}; neutron-server CPU 222.1 s, 0.276 s per cycle; log lines in the window 3372: 'OVN reports status down' 369, 'OVN reports status up' 770, 'host information not updated' 484, 'No more DHCP agents' 3, PUT ports 0, POST ports 0, DELETE ports 0
+== all done 13:53:37

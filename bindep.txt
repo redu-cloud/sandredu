@@ -1,0 +1,13 @@
+# System packages, in the format of bindep (https://docs.opendev.org/opendev/bindep/latest/).
+# `bindep agent` lists what a sandbox host needs (the same packages as the Kolla agent image,
+# kolla/docker/sandredu/sandredu-agent/Dockerfile.j2); Firecracker, its jailer and Cloud Hypervisor come from their
+# GitHub releases (docs/install/manual.md).
+iproute2 [agent]
+nftables [agent]
+openvswitch-switch [agent platform:dpkg]
+openvswitch [agent platform:rpm]
+e2fsprogs [agent]
+util-linux [agent]
+# building and testing
+git [test]
+python3-venv [test platform:dpkg]

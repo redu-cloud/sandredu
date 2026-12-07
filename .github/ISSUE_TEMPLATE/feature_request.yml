@@ -1,0 +1,15 @@
+name: Feature request
+description: Something sandredu should do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you need and why
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: How it could work
+      description: API, configuration, which service changes (api, conductor, agent, owner process, engine, guest agent).

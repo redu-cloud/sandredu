@@ -1,0 +1,3 @@
+cycles 843 failed 0; CPU seconds over the soak: neutron-server 927.7, mariadbd 186.6, ovsdb-server and ovn-northd 33.3
+creates 841: warm 360, cold 481, cold with a pool port 127; cold port_create_ms median 3101.8 p90 4680.5; cold total median 3510.4 p90 5332.5
+ports whose zone did not go: 0

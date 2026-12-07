@@ -1,0 +1,8 @@
+{"step": "hosts", "names": ["3n-1", "3n-2", "3n-3"], "first": "3n-1", "second": "3n-3"}
+{"step": "warm sets on both hosts", "seconds": 0.0, "first": 1, "second": 1}
+{"step": "creates", "placed": {"3n-3": 1, "3n-1": 1, "3n-2": 1}}
+{"step": "drain", "warm_gone_after_s": 0.0, "create_went_to": "3n-2"}
+{"step": "silent second host", "down_after_s": 58.4, "exec_on_silent_host": 503, "exec_ms": 5019.1, "create_went_to": "3n-1"}
+{"step": "second host back", "seconds": 4.0}
+{"step": "deleted", "sandboxes": 5}
+{"summary": {"hosts": {"names": ["3n-1", "3n-2", "3n-3"], "first": "3n-1", "second": "3n-3"}, "warm_both": {"seconds": 0.0, "first": 1, "second": 1}, "burst": {"placed": {"3n-3": 1, "3n-1": 1, "3n-2": 1}}, "drain": {"warm_gone_after_s": 0.0, "create_went_to": "3n-2"}, "silent": {"down_after_s": 58.4, "exec_on_silent_host": 503, "exec_ms": 5019.1, "create_went_to": "3n-1"}, "back": {"seconds": 4.0}}}

@@ -1,0 +1,121 @@
+---
+# Keystone unified limits for sandredu's resources. oslo.limit refuses any resource without a registered limit, so
+# these must exist before [quota] driver = unified_limits (docs/keystone.md). No Ansible module manages registered
+# limits, so the openstack CLI in the kolla_toolbox container does it, system-scoped. Limits are looked up in this
+# region only (a limit without the region is invisible to sandredu), created when missing and updated when
+# sandredu_registered_limits changed (issue #9).
+#
+# 2026.x: through the kolla_toolbox module with Kolla's system-scoped clouds.yaml entry. 2025.1 has neither the entry
+# nor a kolla_toolbox module that passes an argument list on (it flattens module_args into key='value' text,
+# measured 2026-11-07), so there the CLI runs with `<engine> exec` and explicit credentials (sandredu_cli_auth_system).
+- name: Listing sandredu registered limits
+  become: true
+  kolla_toolbox:
+    container_engine: "{{ kolla_container_engine }}"
+    module_name: ansible.builtin.command
+    module_args:
+      argv: ["openstack", "--os-cloud", "{{ openstack_auth_cloud_system }}", "--os-password",
+             "{{ keystone_admin_password }}", "registered", "limit", "list", "--service", "sandredu",
+             "--region", "{{ openstack_region_name }}", "-f", "json", "-c", "ID", "-c", "Resource Name",
+             "-c", "Default Limit"]
+  register: sandredu_registered_limits_existing
+  changed_when: false
+  run_once: true
+  no_log: true
+  when:
+    - sandredu_quota_driver == 'unified_limits'
+    - openstack_auth_cloud_system is defined
+
+- name: Listing sandredu registered limits (2025.1)
+  become: true
+  ansible.builtin.command:
+    argv: "{{ [kolla_container_engine, 'exec', 'kolla_toolbox', 'openstack'] + sandredu_cli_auth_system
+              + ['--os-password', keystone_admin_password, 'registered', 'limit', 'list', '--service', 'sandredu',
+                 '--region', openstack_region_name, '-f', 'json', '-c', 'ID', '-c', 'Resource Name',
+                 '-c', 'Default Limit'] }}"
+  register: sandredu_registered_limits_existing_exec
+  changed_when: false
+  run_once: true
+  no_log: true
+  when:
+    - sandredu_quota_driver == 'unified_limits'
+    - openstack_auth_cloud_system is not defined
+
+- name: Collecting sandredu registered limits
+  ansible.builtin.set_fact:
+    sandredu_limits_now: "{{ ((sandredu_registered_limits_existing if openstack_auth_cloud_system is defined
+                              else sandredu_registered_limits_existing_exec).stdout | default('[]')) | from_json }}"
+  run_once: true
+  when: sandredu_quota_driver == 'unified_limits'
+
+- name: Creating missing sandredu registered limits
+  become: true
+  kolla_toolbox:
+    container_engine: "{{ kolla_container_engine }}"
+    module_name: ansible.builtin.command
+    module_args:
+      argv: ["openstack", "--os-cloud", "{{ openstack_auth_cloud_system }}", "--os-password",
+             "{{ keystone_admin_password }}", "registered", "limit", "create", "--service", "sandredu",
+             "--region", "{{ openstack_region_name }}", "--default-limit", "{{ item.value }}", "{{ item.key }}"]
+  loop: "{{ sandredu_registered_limits | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}={{ item.value }}"
+  run_once: true
+  no_log: true
+  when:
+    - sandredu_quota_driver == 'unified_limits'
+    - openstack_auth_cloud_system is defined
+    - item.key not in (sandredu_limits_now | map(attribute='Resource Name') | list)
+
+- name: Creating missing sandredu registered limits (2025.1)
+  become: true
+  ansible.builtin.command:
+    argv: "{{ [kolla_container_engine, 'exec', 'kolla_toolbox', 'openstack'] + sandredu_cli_auth_system
+              + ['--os-password', keystone_admin_password, 'registered', 'limit', 'create', '--service', 'sandredu',
+                 '--region', openstack_region_name, '--default-limit', item.value | string, item.key] }}"
+  loop: "{{ sandredu_registered_limits | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}={{ item.value }}"
+  run_once: true
+  no_log: true
+  when:
+    - sandredu_quota_driver == 'unified_limits'
+    - openstack_auth_cloud_system is not defined
+    - item.key not in (sandredu_limits_now | map(attribute='Resource Name') | list)
+
+- name: Updating changed sandredu registered limits
+  become: true
+  kolla_toolbox:
+    container_engine: "{{ kolla_container_engine }}"
+    module_name: ansible.builtin.command
+    module_args:
+      argv: ["openstack", "--os-cloud", "{{ openstack_auth_cloud_system }}", "--os-password",
+             "{{ keystone_admin_password }}", "registered", "limit", "set", "--default-limit",
+             "{{ sandredu_registered_limits[item['Resource Name']] }}", "{{ item.ID }}"]
+  loop: "{{ sandredu_limits_now | default([]) }}"
+  loop_control:
+    label: "{{ item['Resource Name'] }}"
+  run_once: true
+  no_log: true
+  when:
+    - sandredu_quota_driver == 'unified_limits'
+    - openstack_auth_cloud_system is defined
+    - item['Resource Name'] in sandredu_registered_limits
+    - (item['Default Limit'] | int) != (sandredu_registered_limits[item['Resource Name']] | int)
+
+- name: Updating changed sandredu registered limits (2025.1)
+  become: true
+  ansible.builtin.command:
+    argv: "{{ [kolla_container_engine, 'exec', 'kolla_toolbox', 'openstack'] + sandredu_cli_auth_system
+              + ['--os-password', keystone_admin_password, 'registered', 'limit', 'set', '--default-limit',
+                 sandredu_registered_limits[item['Resource Name']] | string, item.ID] }}"
+  loop: "{{ sandredu_limits_now | default([]) }}"
+  loop_control:
+    label: "{{ item['Resource Name'] }}"
+  run_once: true
+  no_log: true
+  when:
+    - sandredu_quota_driver == 'unified_limits'
+    - openstack_auth_cloud_system is not defined
+    - item['Resource Name'] in sandredu_registered_limits
+    - (item['Default Limit'] | int) != (sandredu_registered_limits[item['Resource Name']] | int)

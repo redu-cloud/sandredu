@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desktop</title>
+<script>
+  // Open noVNC connected, sized to this window, reconnecting after a drop. Any query or fragment given here (for
+  // example a password) is passed on unchanged.
+  var extra = location.search ? "&" + location.search.slice(1) : "";
+  location.replace("vnc.html?autoconnect=1&resize=remote&reconnect=1" + extra + location.hash);
+</script>
+</head>
+<body><p><a href="vnc.html?autoconnect=1&amp;resize=remote&amp;reconnect=1">Open the desktop</a></p></body>
+</html>

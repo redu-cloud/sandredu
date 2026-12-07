@@ -1,0 +1,187 @@
+#!/bin/bash
+# desktop-start: start the sandbox desktop and wait until it answers.
+#
+#   VNC server (TigerVNC, display :1, 127.0.0.1:5901 only) -> Xfce session -> Firefox (once a password is set)
+#   noVNC (websockify) on 0.0.0.0:6080, the one port to give a public name, opened last
+#
+# It starts only what is not running yet and exits 0 once noVNC serves its page, the VNC server greets on 5901 and,
+# when a password is set, Firefox shows its window; 1 if that does not happen within DESKTOP_WAIT_S (90) seconds. Run
+# it as root; everything it starts runs as the user "desktop" (uid 1000).
+#
+# Port 6080 opens only when the desktop is ready: websockify starts after the X display answers, the VNC server greets
+# and Xfce's window manager has taken the screen. A connection that port accepts gets a desktop, never an empty or
+# half-drawn screen, so a proxy or a check that waits for the port waits for the desktop.
+#
+# When it runs. At every boot of the template's VMs: sandredu-guest's init (PID 1) starts no services itself, but
+# starts /etc/sandredu/boot.d/50-desktop, which runs this (Firecracker and Cloud Hypervisor boot a template once per
+# size and host and restore that snapshot for every sandbox, so the desktop is already running in each; QEMU boots
+# every sandbox). It is also the template's warm-up command, which waits for the boot's run (a lock) and finds
+# everything up, so the snapshot is never taken with the desktop half started; the agent runs the last warm-up command
+# again in each warm clone ([agent] prefault), where it returns at once. Run it again by hand at any time (after
+# desktop-stop, or if something was closed): it is idempotent, and two runs at once take turns (a lock).
+#
+# Firefox is never in the snapshot. A process in the snapshot is the same process, with the same memory, in every
+# sandbox restored from it, and the claim reseeds only the kernel's random pool, never a running program's own random
+# generator (Firefox's NSS keeps one for TLS keys and WebCrypto). So Firefox starts only once a password is set, which
+# happens only after the claim (the template holds none; desktop-password, run for the sandbox's owner, sets it and
+# starts Firefox). Before that, the warm-up runs Firefox once headless with a throwaway profile and lets it quit, so
+# its files are in the snapshot's page cache and no Firefox profile (with its own key database) is in it.
+#
+# Every process it starts is detached from its stdout and stderr (logs in /var/log/desktop): the guest agent's exec
+# answers only once the command's pipes close, so a child holding them would hang the warm-up until its timeout.
+#
+# Nobody can log in until desktop-password has set a password (the VNC server reads the file at every login).
+set -u
+
+DESKTOP_USER=${DESKTOP_USER:-desktop}
+DISPLAY_NUM=1
+VNC_PORT=$((5900 + DISPLAY_NUM))
+WEB_PORT=${DESKTOP_WEB_PORT:-6080}
+GEOMETRY=${DESKTOP_GEOMETRY:-1280x800}
+WAIT_S=${DESKTOP_WAIT_S:-90}
+WEB_DIR=/usr/local/share/desktop-web
+LOG_DIR=/var/log/desktop
+
+say() { printf 'desktop-start: %s (%ss)\n' "$*" "$SECONDS"; }
+fail() { printf 'desktop-start: %s\n' "$*" >&2; exit 1; }
+
+[ "$(id -u)" = 0 ] || fail "run as root (it starts the desktop as the user $DESKTOP_USER)"
+uid=$(id -u "$DESKTOP_USER" 2>/dev/null) || fail "no user $DESKTOP_USER"
+gid=$(id -g "$DESKTOP_USER")
+home=$(getent passwd "$DESKTOP_USER" | cut -d: -f6)
+run_dir=/run/user/$uid
+bus=$run_dir/bus
+xauth_file=$home/.Xauthority
+passwd_file=$home/.vnc/passwd
+# Time from the guest's uptime, not the wall clock: a claim sets the clock of a VM restored from a snapshot forward
+# (by as long as the snapshot was kept), and a run the snapshot caught half way must not find its time used up.
+uptime_s() { local u; read -r u _ </proc/uptime; echo "${u%.*}"; }
+deadline=$(( $(uptime_s) + WAIT_S ))
+
+# Run a command as the desktop user with a clean session environment.
+AS_USER=(setpriv --reuid="$uid" --regid="$gid" --init-groups
+    env -i HOME="$home" USER="$DESKTOP_USER" LOGNAME="$DESKTOP_USER" SHELL=/bin/bash
+    PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin LANG="${LANG:-C.UTF-8}"
+    DISPLAY=":$DISPLAY_NUM" XAUTHORITY="$xauth_file" XDG_RUNTIME_DIR="$run_dir"
+    DBUS_SESSION_BUS_ADDRESS="unix:path=$bus" XDG_SESSION_TYPE=x11 XDG_CURRENT_DESKTOP=XFCE)
+as_user() { "${AS_USER[@]}" "$@"; }
+# Start a program as the desktop user in its own session, detached from our stdio, logging to LOG_DIR/<name>.log.
+spawn() {
+    local name=$1; shift
+    setsid -f "${AS_USER[@]}" "$@" >>"$LOG_DIR/$name.log" 2>&1 </dev/null 9>&-
+}
+running() { pgrep -u "$uid" -x "$1" >/dev/null 2>&1; }      # $1: a pgrep pattern for the process name
+# Wait until "$@" succeeds or the deadline passes.
+wait_for() {
+    local what=$1; shift
+    until "$@" >/dev/null 2>&1; do
+        [ "$(uptime_s)" -lt "$deadline" ] || fail "$what did not come up within ${WAIT_S}s (logs: $LOG_DIR)"
+        sleep 0.2
+    done
+}
+vnc_greets() (
+    exec 3<>"/dev/tcp/127.0.0.1/$VNC_PORT" || exit 1
+    IFS= read -r -t 2 -N 12 banner <&3
+    [ "${banner:0:4}" = "RFB " ]
+)
+web_answers() { curl -fsS -o /dev/null --max-time 2 "http://127.0.0.1:$WEB_PORT/vnc.html"; }
+
+install -d -m 0755 "$LOG_DIR"
+# One run at a time (desktop-password starts one in the background; a user may run another): two at once could each
+# find no Firefox and start two. fd 9 holds the lock; spawn closes it for everything it starts.
+exec 9>"$LOG_DIR/.desktop-start.lock"
+flock 9
+install -d -m 1777 /tmp/.X11-unix
+install -d -o "$uid" -g "$gid" -m 0700 "$run_dir" "$home/.vnc"
+# D-Bus wants a machine id; the root filesystem ships none (each template boot makes its own).
+[ -s /etc/machine-id ] || dbus-uuidgen >/etc/machine-id
+
+# 1. The X display with the VNC server in it (TigerVNC), with a new cookie each time it starts. The cookie is also
+#    written for any host name ("ffff", the wildcard family), because the guest agent sets the sandbox's own host
+#    name at the claim, after the snapshot. One xauth at a time: with two on the same file (a pipe from nlist to
+#    nmerge), one sometimes gave up after 20 s with "timeout in locking authority file" (measured 19 Nov).
+if ! running Xtigervnc; then
+    rm -f "/tmp/.X$DISPLAY_NUM-lock" "/tmp/.X11-unix/X$DISPLAY_NUM" "$xauth_file"
+    cookie=$(mcookie)
+    as_user sh -c 'umask 077; : >"$1"' sh "$xauth_file"      # xauth reports a missing file on stderr
+    as_user xauth -q -f "$xauth_file" add ":$DISPLAY_NUM" . "$cookie" || fail "xauth add failed"
+    entry=$(as_user xauth -q -f "$xauth_file" nlist ":$DISPLAY_NUM") || fail "xauth nlist failed"
+    printf '%s\n' "$entry" | sed 's/^..../ffff/' | as_user xauth -q -f "$xauth_file" nmerge - \
+        || fail "xauth nmerge failed"
+    as_user xauth -q -f "$xauth_file" nlist | grep -q '^ffff ' || fail "no host-independent X cookie"
+    chmod 0600 "$xauth_file"
+    # -localhost: VNC only on 127.0.0.1, reached through noVNC. VncAuth only, read from the file at every login.
+    # -UseBlacklist=0: TigerVNC's blacklist counts failures per client address, and every login arrives from
+    # websockify on 127.0.0.1, so the owner and a stranger share one entry: a stranger's failures (at any threshold)
+    # would block the owner, and the block doubles each time. What stops guessing is the password: 8 random
+    # characters from 62 (desktop-password) are about 47.6 bits, so guessing through the websocket takes thousands of
+    # years at the rate one login takes (README).
+    spawn xvnc Xtigervnc ":$DISPLAY_NUM" -localhost -rfbport "$VNC_PORT" -nolisten tcp \
+        -SecurityTypes VncAuth -PasswordFile "$passwd_file" -UseBlacklist=0 \
+        -geometry "$GEOMETRY" -depth 24 -auth "$xauth_file" -s 0 -AlwaysShared -AcceptSetDesktopSize \
+        -desktop sandbox
+    say "started the VNC server on 127.0.0.1:$VNC_PORT (display :$DISPLAY_NUM)"
+fi
+wait_for "the X display" as_user xset q
+wait_for "the VNC server" vnc_greets
+
+# 2. The session bus, at the standard per-user path so every program finds it without dbus-launch.
+if ! running dbus-daemon || [ ! -S "$bus" ]; then
+    rm -f "$bus"
+    spawn dbus dbus-daemon --session --address="unix:path=$bus" --nofork --nopidfile
+    wait_for "the session bus" test -S "$bus"
+fi
+
+# 3. Xfce, ready once its window manager has taken the screen (xfwm4 sets _NET_SUPPORTING_WM_CHECK on the root
+#    window when it manages it).
+if ! running xfce4-session; then
+    spawn xfce xfce4-session
+    say "started the Xfce session"
+fi
+wm_ready() { as_user xprop -root _NET_SUPPORTING_WM_CHECK | grep -q 'window id #'; }
+wait_for "Xfce's window manager" wm_ready
+
+# 4. noVNC, only now (the port opens when the desktop is ready): websockify serves the noVNC page and carries its
+#    websocket to the VNC server.
+if ! running websockify; then
+    spawn websockify websockify --web "$WEB_DIR" "0.0.0.0:$WEB_PORT" "127.0.0.1:$VNC_PORT"
+    say "started noVNC on 0.0.0.0:$WEB_PORT"
+fi
+wait_for "noVNC on port $WEB_PORT" web_answers
+
+# 5. Firefox (started here rather than by the session, so a closed browser comes back at the next run), only once a
+#    password is set: never in the template boot or a warm clone, so never in the memory snapshot (top of the file).
+# The browser's main process is named firefox-bin (Mozilla's .deb; measured 19 Nov), "firefox" in other builds.
+if [ -s "$passwd_file" ]; then
+    if ! running 'firefox(-bin)?'; then
+        spawn firefox firefox
+        say "started Firefox"
+    fi
+    wait_for "Firefox" running 'firefox(-bin)?'
+    # ... and until its browser window is mapped (WM_CLASS "Navigator" "firefox"), so "ready" means a browser to use.
+    firefox_window() { as_user xwininfo -root -tree | grep -q '("Navigator" "firefox")'; }
+    wait_for "Firefox's window" firefox_window
+    say "ready: http://<address>:$WEB_PORT/ (the password set by desktop-password)"
+    exit 0
+fi
+
+# No password yet: the template boot or a warm clone. Warm Firefox's files once (headless, a throwaway profile under
+# /tmp, then it quits and the profile is removed), so the first start after the claim reads them from memory. Not
+# fatal: without it the first start only reads them from disk.
+warmed=$LOG_DIR/.firefox-files-warmed
+if [ ! -e "$warmed" ] && ! running 'firefox(-bin)?'; then
+    profile=$(as_user mktemp -d /tmp/firefox-warm.XXXXXX) || fail "mktemp failed"
+    if timeout 60 "${AS_USER[@]}" firefox --headless --no-remote --profile "$profile" \
+            --screenshot "$profile/warm.png" about:blank >>"$LOG_DIR/firefox-warm.log" 2>&1 </dev/null 9>&-; then
+        say "warmed Firefox's files (headless, throwaway profile)"
+    else
+        say "warming Firefox's files did not finish (not needed; log: $LOG_DIR/firefox-warm.log)"
+    fi
+    pkill -KILL -u "$uid" -f -- "--profile $profile" 2>/dev/null
+    for _ in $(seq 1 25); do pgrep -u "$uid" -f -- "--profile $profile" >/dev/null 2>&1 || break; sleep 0.2; done
+    rm -rf "$profile"
+    : >"$warmed"
+fi
+running 'firefox(-bin)?' && fail "Firefox runs without a password set (it must not be in the memory snapshot)"
+say "ready: http://<address>:$WEB_PORT/ (no password set yet: run desktop-password; until then nobody can log in and Firefox does not run)"
+exit 0

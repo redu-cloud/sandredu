@@ -1,0 +1,199 @@
+== deployed: 306decee3932e9b13496ff666c275d48d2355d11 00:22:37
+00:22:37 7
+memory reports asked 00:22:38
+== soak 8 h from 2026-11-08 00:22:37 00:22:38
+soak 8 h, concurrency 2, out /home/sandredu/soak-20261108T0022, sampler pid 1876191, start 00:22:38
+memory reports asked 00:37:39
+memory reports asked 02:37:39
+memory reports asked 04:37:39
+memory reports asked 06:37:39
+soak exit 0 at 08:22:41
+sandredu_sandboxes{status="warm",engine="cloud-hypervisor"} 2
+sandredu_sandboxes{status="warm",engine="firecracker"} 2
+sandredu_warm_vms{host="sandredu-aio",template="f317de25-42d3-4c08-8bf0-b4d5a4ce8c78",vcpus="1",memory_mb="512"} 2
+sandredu_warm_vms{host="sandredu-aio",template="f6e28ac4-0f04-4df9-801e-d4ea9e9051e7",vcpus="1",memory_mb="512"} 2
+sandboxes listed: 0 set()
+host sandredu-aio warm 4 allocations on sandredu's provider: 4
+neutron ports sandredu:sandbox 4
+neutron ports sandredu:pool 12
+sandbox directories on the host: 4 with an owner process answering: 4
+firecracker processes: 2, owner processes: 0, with --standby (some of them handed a sandbox): 6
+done 08:24:13
+memory reports asked 08:24:13
+copied /home/sandredu/soak-20261108T0022
+08:24:13 7
+252 memory report lines
+== delete timings 08:24:18
+{
+ "agent_api_network": {
+  "n": 28322,
+  "median": 41.0,
+  "p90": 53.1,
+  "p99": 73.9
+ },
+ "agent_api_owner_and_vm": {
+  "n": 28322,
+  "median": 41.9,
+  "p90": 48.2,
+  "p99": 79.1
+ },
+ "agent_api_total": {
+  "n": 28322,
+  "median": 81.2,
+  "p90": 98.4,
+  "p99": 131.4
+ },
+ "call_to_destroy_start": {
+  "n": 28322,
+  "median": 7.2,
+  "p90": 11.9,
+  "p99": 20.0
+ },
+ "conductor_agent_destroy": {
+  "n": 28322,
+  "median": 97.1,
+  "p90": 118.4,
+  "p99": 156.2
+ },
+ "conductor_database": {
+  "n": 28322,
+  "median": 5.4,
+  "p90": 9.9,
+  "p99": 48.4
+ },
+ "conductor_placement": {
+  "n": 28322,
+  "median": 19.3,
+  "p90": 45.0,
+  "p99": 80.9
+ },
+ "conductor_total": {
+  "n": 28322,
+  "median": 123.9,
+  "p90": 164.6,
+  "p99": 231.0
+ },
+ "destroy_end_to_reply": {
+  "n": 28322,
+  "median": 8.3,
+  "p90": 13.0,
+  "p99": 20.0
+ },
+ "agent_destroys_by_reason": {
+  "api": 28322
+ },
+ "sandboxes_destroyed_more_than_once": 0,
+ "sandboxes_in_agent_log": 28322
+}
+== create timings 08:24:19
+{
+ "rows": 28320,
+ "warm": 12341,
+ "cold": 15979,
+ "warm_parts": {
+  "checks_ms": {
+   "n": 12341,
+   "median": 6.0,
+   "p90": 38.4,
+   "max": 198.6
+  },
+  "warm_db_claim_ms": {
+   "n": 12341,
+   "median": 6.2,
+   "p90": 31.3,
+   "max": 158.0
+  },
+  "agent_claim_ms": {
+   "n": 12341,
+   "median": 5.1,
+   "p90": 8.7,
+   "max": 67.9
+  },
+  "db_running_ms": {
+   "n": 0
+  }
+ },
+ "cold_conductor_total_ms": {
+  "n": 15979,
+  "median": 3375.7,
+  "p90": 4765.6,
+  "max": 8321.5
+ },
+ "cold_agent_shim_start_ms": {
+  "n": 15979,
+  "median": 3225.8,
+  "p90": 4632.3,
+  "max": 8172.6
+ },
+ "cold_parts": {
+  "port_create_ms": {
+   "n": 15979,
+   "median": 2933.3,
+   "p90": 4275.0,
+   "max": 6430.9
+  },
+  "plug_ms": {
+   "n": 15979,
+   "median": 55.7,
+   "p90": 81.3,
+   "max": 4108.0
+  },
+  "ovn_installed_ms": {
+   "n": 15979,
+   "median": 7.1,
+   "p90": 11.4,
+   "max": 79.6
+  },
+  "restore_ms": {
+   "n": 15979,
+   "median": 37.0,
+   "p90": 54.1,
+   "max": 190.7
+  },
+  "prefault_ms": {
+   "n": 0
+  },
+  "start_total_ms": {
+   "n": 15979,
+   "median": 112.9,
+   "p90": 164.4,
+   "max": 639.4
+  },
+  "spawn_ms": {
+   "n": 15979,
+   "median": 2.1,
+   "p90": 5.5,
+   "max": 29.6
+  },
+  "socket_ready_ms": {
+   "n": 15979,
+   "median": 5.1,
+   "p90": 6.7,
+   "max": 305.4
+  },
+  "status_wait_ms": {
+   "n": 15979,
+   "median": 110.6,
+   "p90": 162.4,
+   "max": 636.3
+  }
+ },
+ "cold_port_from_pool": 3658,
+ "cold_ovn_not_installed": 0
+}
+== log warnings 08:24:20
+{
+ "/var/log/kolla/sandredu/sandredu-agent.log": {
+  "total": 0,
+  "kinds": []
+ },
+ "/var/log/kolla/sandredu/sandredu-conductor.log": {
+  "total": 0,
+  "kinds": []
+ },
+ "/var/log/kolla/sandredu/sandredu-api.log": {
+  "total": 0,
+  "kinds": []
+ }
+}
+== all done 08:24:20

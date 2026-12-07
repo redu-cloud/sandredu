@@ -1,0 +1,12 @@
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+  34345 sandredu  20   0   13808   6340   4120 R  16.7   0.1   0:00.03 top
+   3041 root      20   0  534432  15724   8976 S   8.3   0.2   0:01.52 ovs-vsw+
+      1 root      20   0   24620  15400   9456 S   0.0   0.2   0:10.17 systemd
+      2 root      20   0       0      0      0 S   0.0   0.0   0:00.09 kthreadd
+      3 root      20   0       0      0      0 S   0.0   0.0   0:00.00 pool_wo+
+      4 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      5 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+      6 root       0 -20       0      0      0 I   0.0   0.0   0:00.00 kworker+
+               total        used        free      shared  buff/cache   available
+Mem:            7941        5177        1070          23        2035        2763
+Swap:           4095           0        4095

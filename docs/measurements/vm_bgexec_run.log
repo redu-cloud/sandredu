@@ -1,0 +1,6 @@
+== deployed: 6c8fa63e5851cb4b73a5afaec0dd067001a65e4f 21:20:45
+== 1. background commands 21:20:45
+{"stream": {"start_ms": 9.1, "arrivals_s": [0.18, 1.2, 2.2, 3.2, 4.2], "text_ok": true, "exit_code": 0, "pid": 646}, "term": {"status": "exited", "signal": 15, "ms": 25.4}, "group_kill": {"signal": 9, "sleeps_left": "0"}, "big_output": {"stdout_bytes": 4052632, "lost": 3004056, "kept_from": 3004056, "exit_code": 0}, "idle_guard": {"idle_pauses_while_running": 0, "idle_pauses_after": 1}, "list_and_log": {"listed": 5, "requests": 5, "results": 5, "kills": 2}, "ok": true}
+== 2. the waiting exec, 100 runs 21:21:07
+{"n": 100, "ok": 100, "failed": 0, "median_ms": 4.94, "p95_ms": 13.87, "p99_ms": 36.07, "min_ms": 4.07, "max_ms": 56.46, "median_guest_cmd_ms": 1.46}
+== done 21:21:09

@@ -1,0 +1,49 @@
+From 643100691a5c9b2b16a4712652dd05eacca4e2e4 Mon Sep 17 00:00:00 2001
+From: sandredu run <noreply@example.invalid>
+Date: Sat, 7 Nov 2026 12:51:14 +0100
+Subject: [PATCH] service-uwsgi-config: optional http-timeout
+
+uWSGI's HTTP router ends a request after 60 seconds without a byte from
+the worker (its http-timeout default). A service whose API calls can run
+longer had no way to raise it through service-uwsgi-config.
+
+Measured with sandredu (an out-of-tree service deployed with this role):
+a 75 s request ended after 60.3 s with the connection closed and no
+response.
+---
+ ansible/roles/service-uwsgi-config/templates/uwsgi.ini.j2 | 3 +++
+ ...ervice-uwsgi-config-http-timeout-3f1b2c4d5e6a7b8c.yaml | 8 ++++++++
+ 2 files changed, 11 insertions(+)
+ create mode 100644 releasenotes/notes/service-uwsgi-config-http-timeout-3f1b2c4d5e6a7b8c.yaml
+
+diff --git a/ansible/roles/service-uwsgi-config/templates/uwsgi.ini.j2 b/ansible/roles/service-uwsgi-config/templates/uwsgi.ini.j2
+index 1095aa1..ff9ce32 100644
+--- a/ansible/roles/service-uwsgi-config/templates/uwsgi.ini.j2
++++ b/ansible/roles/service-uwsgi-config/templates/uwsgi.ini.j2
+@@ -13,6 +13,9 @@ https = {{ service_uwsgi_config_host }}:{{ service_uwsgi_config_http_port }},{{
+ {% else %}
+ http = {{ service_uwsgi_config_host }}:{{ service_uwsgi_config_http_port }}
+ {% endif %}
++{% if service_uwsgi_config_http_timeout is defined %}
++http-timeout = {{ service_uwsgi_config_http_timeout }}
++{% endif %}
+ http-auto-chunked = true
+ http-chunked-input = true
+ http-raw-body = true
+diff --git a/releasenotes/notes/service-uwsgi-config-http-timeout-3f1b2c4d5e6a7b8c.yaml b/releasenotes/notes/service-uwsgi-config-http-timeout-3f1b2c4d5e6a7b8c.yaml
+new file mode 100644
+index 0000000..e0c44d2
+--- /dev/null
++++ b/releasenotes/notes/service-uwsgi-config-http-timeout-3f1b2c4d5e6a7b8c.yaml
+@@ -0,0 +1,8 @@
++---
++features:
++  - |
++    The ``service-uwsgi-config`` role takes ``service_uwsgi_config_http_timeout``,
++    written as uWSGI's ``http-timeout``. Without it uWSGI's HTTP router ends a
++    request that sends nothing for 60 seconds, so a service whose API calls may
++    run longer (a long synchronous action) needs it raised, as well as HAProxy's
++    ``timeout client`` and ``timeout server`` for its frontends.
+-- 
+2.43.0
+

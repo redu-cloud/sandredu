@@ -1,0 +1,22 @@
+{
+ "sandbox_network": {
+  "fixed_ips": [
+   "10.250.2.108"
+  ],
+  "vif_type": "ovs"
+ },
+ "host_without_chassis": {
+  "refused": "The sandbox host is not set up for sandredu: Neutron could not bind port ecf8c6d5-eefb-4fbe-80dc-889549ac78ba to host no-such-chassis (binding:vif_type binding_failed): the host must be an OVN chassis of that name, with Neutron on ML2/OVN (docs/network.md N1)"
+ },
+ "dual_stack_ipv6_subnet_first": {
+  "fixed_ips": [
+   "10.251.0.32"
+  ],
+  "vif_type": "ovs"
+ },
+ "ipv6_only": {
+  "refused": "The sandbox host is not set up for sandredu: network 446b3c66-0ffc-4b5d-83b2-fb14f5f81bfa has no IPv4 subnet: a sandbox's traffic leaves through its port's IPv4 address, so the sandbox network needs one (docs/network.md)"
+ },
+ "check_ports_left": []
+}
+check networks left: 0

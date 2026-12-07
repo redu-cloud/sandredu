@@ -1,0 +1,124 @@
+{
+  "started_utc": "2026-11-07T23:19:13Z",
+  "finished_utc": "2026-11-07T23:19:58Z",
+  "template": "ubuntu-node-ch",
+  "idle_pause_s": 3,
+  "summary": {
+    "n": 10,
+    "ok": 10,
+    "resume_exec_ms_median": 14.9,
+    "next_exec_ms_median": 10.9
+  },
+  "records": [
+    {
+      "i": 0,
+      "id": "53bafcf1-e656-4e3f-af74-c9368530d9db",
+      "engine": "cloud-hypervisor",
+      "paused_after_s": 4.2,
+      "resume_exec_ms": 11.19,
+      "ok": true,
+      "guest_cmd_ms": 5.733,
+      "next_exec_ms": 9.46,
+      "resume_timings": null
+    },
+    {
+      "i": 1,
+      "id": "65331ede-d87f-4ad6-8377-4c1aca078fdc",
+      "engine": "cloud-hypervisor",
+      "paused_after_s": 4.2,
+      "resume_exec_ms": 13.16,
+      "ok": true,
+      "guest_cmd_ms": 6.173,
+      "next_exec_ms": 10.0,
+      "resume_timings": null
+    },
+    {
+      "i": 2,
+      "id": "4bb1922c-a791-4965-b5bc-b22d8a643549",
+      "engine": "cloud-hypervisor",
+      "paused_after_s": 4.3,
+      "resume_exec_ms": 33.96,
+      "ok": true,
+      "guest_cmd_ms": 5.161,
+      "next_exec_ms": 9.26,
+      "resume_timings": null
+    },
+    {
+      "i": 3,
+      "id": "3a3b95a9-464a-4da5-89bb-3821ae52a085",
+      "engine": "cloud-hypervisor",
+      "paused_after_s": 4.2,
+      "resume_exec_ms": 36.85,
+      "ok": true,
+      "guest_cmd_ms": 5.621,
+      "next_exec_ms": 10.32,
+      "resume_timings": null
+    },
+    {
+      "i": 4,
+      "id": "83897805-0122-40b7-940e-b24c9bfa1eab",
+      "engine": "cloud-hypervisor",
+      "paused_after_s": 4.2,
+      "resume_exec_ms": 12.09,
+      "ok": true,
+      "guest_cmd_ms": 5.863,
+      "next_exec_ms": 33.05,
+      "resume_timings": null
+    },
+    {
+      "i": 5,
+      "id": "b9820004-6ad0-4fbe-9205-8e3da1c85322",
+      "engine": "cloud-hypervisor",
+      "paused_after_s": 4.2,
+      "resume_exec_ms": 35.44,
+      "ok": true,
+      "guest_cmd_ms": 5.651,
+      "next_exec_ms": 10.01,
+      "resume_timings": null
+    },
+    {
+      "i": 6,
+      "id": "b80fdae4-5b89-42f8-8da7-e59770f84236",
+      "engine": "cloud-hypervisor",
+      "paused_after_s": 4.1,
+      "resume_exec_ms": 12.62,
+      "ok": true,
+      "guest_cmd_ms": 5.356,
+      "next_exec_ms": 32.45,
+      "resume_timings": null
+    },
+    {
+      "i": 7,
+      "id": "959db9fc-caca-4033-b3ee-b6db36253456",
+      "engine": "cloud-hypervisor",
+      "paused_after_s": 4.3,
+      "resume_exec_ms": 11.76,
+      "ok": true,
+      "guest_cmd_ms": 5.194,
+      "next_exec_ms": 11.41,
+      "resume_timings": null
+    },
+    {
+      "i": 8,
+      "id": "9014ddc9-760f-4a31-8f22-ce895a22f48b",
+      "engine": "cloud-hypervisor",
+      "paused_after_s": 4.1,
+      "resume_exec_ms": 24.57,
+      "ok": true,
+      "guest_cmd_ms": 9.231,
+      "next_exec_ms": 12.84,
+      "resume_timings": null
+    },
+    {
+      "i": 9,
+      "id": "2c33b4a0-9274-474f-8f2c-9efae92cfc7b",
+      "engine": "cloud-hypervisor",
+      "paused_after_s": 4.2,
+      "resume_exec_ms": 16.69,
+      "ok": true,
+      "guest_cmd_ms": 8.166,
+      "next_exec_ms": 42.46,
+      "resume_timings": null
+    }
+  ]
+}

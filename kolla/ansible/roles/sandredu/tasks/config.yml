@@ -1,0 +1,206 @@
+---
+# No task here notifies a handler: the container check (check-containers.yml, kolla_set_configs --check in each
+# container) restarts what changed on deploy, reconfigure and upgrade, as Kolla's own roles do, and
+# `kolla-ansible genconfig` (kolla_action config) writes files only. Before, three notifies restarted the conductors and
+# started the wsproxy containers during a genconfig on production (27 Nov 2026).
+# the qemu engine's guest channel: the kernel's vhost-vsock (/dev/vhost-vsock), as Kolla's nova-cell loads br_netfilter
+- name: Load and persist the vhost_vsock module for the qemu engine
+  ansible.builtin.include_role:
+    name: module-load
+  vars:
+    modules:
+      - { name: vhost_vsock }
+  when:
+    - inventory_hostname in groups['sandredu-agent']
+    - "'qemu' in sandredu_engines"
+
+# Cinder volumes on Ceph RBD: the agent maps them with the kernel's RBD client (docs/volumes.md, "Ceph RBD")
+- name: Load and persist the rbd module for Cinder volumes on Ceph RBD
+  ansible.builtin.include_role:
+    name: module-load
+  vars:
+    modules:
+      - { name: rbd }
+  when:
+    - inventory_hostname in groups['sandredu-agent']
+    - sandredu_cinder_rbd | bool
+
+- name: Ensuring config directories exist
+  ansible.builtin.file:
+    path: "{{ node_config_directory }}/{{ item.key }}"
+    state: "directory"
+    owner: "{{ config_owner_user }}"
+    group: "{{ config_owner_group }}"
+    mode: "0770"
+  become: true
+  with_dict: "{{ sandredu_services | select_services_enabled_and_mapped_to_host }}"
+
+- name: Copy over the Ceph cluster's configuration and the Cinder user's keyring for RBD volumes
+  vars:
+    file: "{{ sandredu_ceph_cluster }}.{{ item }}"
+    paths:
+      - "{{ node_custom_config }}/sandredu/{{ inventory_hostname }}/{{ file }}"
+      - "{{ node_custom_config }}/sandredu/{{ file }}"
+      - "{{ node_custom_config }}/nova/{{ inventory_hostname }}/{{ file }}"
+      - "{{ node_custom_config }}/nova/{{ file }}"
+  ansible.builtin.template:
+    src: "{{ lookup('first_found', paths) }}"
+    dest: "{{ node_config_directory }}/sandredu-agent/{{ file }}"
+    owner: "{{ config_owner_user }}"
+    group: "{{ config_owner_group }}"
+    mode: "0660"
+  become: true
+  with_items:
+    - "conf"
+    - "client.{{ sandredu_ceph_user }}.keyring"
+  when:
+    - inventory_hostname in groups['sandredu-agent']
+    - sandredu_cinder_rbd | bool
+
+# Templates from container images (docs/oci-templates.md): every built template gets this guest agent
+- name: Copying over the guest agent for template builds
+  vars:
+    service: "{{ sandredu_services['sandredu-conductor'] }}"
+  ansible.builtin.copy:
+    src: "{{ node_custom_config }}/sandredu/sandredu-guest"
+    dest: "{{ node_config_directory }}/sandredu-conductor/sandredu-guest"
+    mode: "0660"
+  become: true
+  when:
+    - sandredu_template_builds | bool
+    - service | service_enabled_and_mapped_to_host
+
+- name: Ensuring the local state directory exists on agent hosts
+  ansible.builtin.file:
+    path: "{{ sandredu_state_path }}"
+    state: "directory"
+    mode: "0750"
+    # an unprivileged Cloud Hypervisor (uid/gid 42500) must traverse to its sandbox directory
+    group: "{{ 42500 if sandredu_ch_unprivileged | bool else omit }}"
+  become: true
+  when: inventory_hostname in groups['sandredu-agent']
+
+- name: Check if policies shall be overwritten
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  delegate_to: localhost
+  run_once: true
+  register: sandredu_policy
+  with_first_found:
+    - files: "{{ supported_policy_format_list }}"
+      paths:
+        - "{{ node_custom_config }}/sandredu/"
+      skip: true
+
+- name: Set sandredu policy file
+  ansible.builtin.set_fact:
+    sandredu_policy_file: "{{ sandredu_policy.results.0.stat.path | basename }}"
+    sandredu_policy_file_path: "{{ sandredu_policy.results.0.stat.path }}"
+  when:
+    - sandredu_policy.results | length > 0
+
+- name: Copying over existing policy file
+  ansible.builtin.template:
+    src: "{{ sandredu_policy_file_path }}"
+    dest: "{{ node_config_directory }}/{{ item.key }}/{{ sandredu_policy_file }}"
+    mode: "0660"
+  become: true
+  when:
+    - sandredu_policy_file is defined
+  with_dict: "{{ sandredu_services | select_services_enabled_and_mapped_to_host }}"
+
+- name: Copying over TLS certificates
+  ansible.builtin.include_tasks: copy-certs.yml
+  when:
+    - sandredu_copy_certs | bool
+
+- name: Copying over config.json files for services
+  ansible.builtin.template:
+    src: "{{ item.key }}.json.j2"
+    dest: "{{ node_config_directory }}/{{ item.key }}/config.json"
+    mode: "0660"
+  become: true
+  with_dict: "{{ sandredu_services | select_services_enabled_and_mapped_to_host }}"
+
+# The role's own copy of Kolla's uWSGI template (service-uwsgi-config) with what sandredu needs on every release:
+# request threads (2025.1's template has none) and an HTTP router timeout as long as the longest exec (neither has
+# one, and uWSGI's default of 60 s cut longer execs). Same file and path as service-uwsgi-config writes.
+- name: Copying over uWSGI config for sandredu-api
+  vars:
+    service: "{{ sandredu_services['sandredu-api'] }}"
+  ansible.builtin.template:
+    src: sandredu-api-uwsgi.ini.j2
+    dest: "{{ node_config_directory }}/sandredu-api/sandredu-api-uwsgi.ini"
+    mode: "0660"
+  become: true
+  when:
+    - service | service_enabled_and_mapped_to_host
+
+# Each agent gets only its own data path key, HMAC-SHA256(secret, "sandredu-datapath:" + host), so a compromised
+# host cannot sign requests other agents accept or report as another host (issue #11). Computed on the deploy host
+# with the secret on stdin; sandredu/common/datapath.py:derive_host_key is the same function.
+- name: Deriving this host's data path key
+  vars:
+    agent: "{{ sandredu_services['sandredu-agent'] }}"
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - "import hashlib, hmac, sys; m = sys.stdin.read().rstrip('\\n'); print(hmac.new(m.encode(), ('sandredu-datapath:' + sys.argv[1]).encode(), hashlib.sha256).hexdigest())"
+      - "{{ sandredu_host }}"
+    stdin: "{{ sandredu_data_path_secret }}"
+  delegate_to: localhost
+  become: false
+  changed_when: false
+  no_log: true
+  register: sandredu_data_path_host_key
+  when: agent | service_enabled_and_mapped_to_host
+
+# The terminal proxy faces the internet: it gets the token key and its own settings, none of the cloud's other
+# secrets (no database, RabbitMQ or Keystone password, no data path secret; security review of the terminals,
+# finding 3). The key is HMAC-SHA256(secret, "sandredu-wsproxy-token"), as sandredu/common/wstoken.py:token_key.
+- name: Deriving the terminal token key
+  vars:
+    wsproxy: "{{ sandredu_services['sandredu-wsproxy'] }}"
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - "import hashlib, hmac, sys; m = sys.stdin.read().rstrip('\\n'); print(hmac.new(m.encode(), b'sandredu-wsproxy-token', hashlib.sha256).hexdigest())"
+    stdin: "{{ sandredu_data_path_secret }}"
+  delegate_to: localhost
+  become: false
+  changed_when: false
+  no_log: true
+  register: sandredu_wsproxy_token_key
+  when: wsproxy | service_enabled_and_mapped_to_host
+
+- name: Copying over sandredu.conf for sandredu-wsproxy
+  vars:
+    service: "{{ sandredu_services['sandredu-wsproxy'] }}"
+  merge_configs:
+    sources:
+      - "{{ role_path }}/templates/sandredu-wsproxy.conf.j2"
+      - "{{ node_custom_config }}/sandredu/sandredu-wsproxy.conf"
+    dest: "{{ node_config_directory }}/sandredu-wsproxy/sandredu.conf"
+    mode: "0660"
+  become: true
+  when: service | service_enabled_and_mapped_to_host
+
+- name: Copying over sandredu.conf
+  vars:
+    service_name: "{{ item.key }}"
+  # sandredu-vmm gets no sandredu.conf on purpose: config changes must not restart the parent of running sandboxes;
+  # sandredu-wsproxy gets its own (above)
+  when: item.key not in ['sandredu-vmm', 'sandredu-wsproxy']
+  merge_configs:
+    sources:
+      - "{{ role_path }}/templates/sandredu.conf.j2"
+      - "{{ node_custom_config }}/global.conf"
+      - "{{ node_custom_config }}/sandredu.conf"
+      - "{{ node_custom_config }}/sandredu/{{ item.key }}.conf"
+      - "{{ node_custom_config }}/sandredu/{{ inventory_hostname }}/sandredu.conf"
+    dest: "{{ node_config_directory }}/{{ item.key }}/sandredu.conf"
+    mode: "0660"
+  become: true
+  with_dict: "{{ sandredu_services | select_services_enabled_and_mapped_to_host }}"

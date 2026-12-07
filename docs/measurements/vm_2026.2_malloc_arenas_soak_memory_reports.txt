@@ -1,0 +1,183 @@
+2026-11-08 14:40:08.273 2 INFO sandredu.common.debug [-] memory report: rss 87.4 MiB, threads 7, open fds 12
+2026-11-08 14:40:08.274 2 INFO sandredu.common.debug [-] memory report: malloc: 18.5 MiB in use, 0.5 MiB free inside its arenas, 1.3 MiB in separate mmaps
+2026-11-08 14:40:08.274 2 INFO sandredu.common.debug [-] memory report: python objects tracked by gc: 114183 (211 unreachable collected first); most common:
+2026-11-08 14:40:08.274 2 INFO sandredu.common.debug [-] memory report:       26724 function
+2026-11-08 14:40:08.274 2 INFO sandredu.common.debug [-] memory report:       19271 tuple
+2026-11-08 14:40:08.274 2 INFO sandredu.common.debug [-] memory report:       12298 dict
+2026-11-08 14:40:08.274 2 INFO sandredu.common.debug [-] memory report:        7285 list
+2026-11-08 14:40:08.274 2 INFO sandredu.common.debug [-] memory report:        6054 weakref.ReferenceType
+2026-11-08 14:40:08.274 2 INFO sandredu.common.debug [-] memory report:        4037 type
+2026-11-08 14:40:08.274 2 INFO sandredu.common.debug [-] memory report:        3492 getset_descriptor
+2026-11-08 14:40:08.274 2 INFO sandredu.common.debug [-] memory report:        3304 cell
+2026-11-08 14:40:08.274 2 INFO sandredu.common.debug [-] memory report:        2336 builtin_function_or_method
+2026-11-08 14:40:08.275 2 INFO sandredu.common.debug [-] memory report:        2296 types.UnionType
+2026-11-08 14:40:08.275 2 INFO sandredu.common.debug [-] memory report:        1856 wrapper_descriptor
+2026-11-08 14:40:08.275 2 INFO sandredu.common.debug [-] memory report:        1808 member_descriptor
+2026-11-08 14:40:08.275 2 INFO sandredu.common.debug [-] memory report:        1552 method_descriptor
+2026-11-08 14:40:08.275 2 INFO sandredu.common.debug [-] memory report:        1514 property
+2026-11-08 14:40:08.275 2 INFO sandredu.common.debug [-] memory report:        1246 module
+2026-11-08 14:40:08.275 2 INFO sandredu.common.debug [-] memory report:        1212 _frozen_importlib.ModuleSpec
+2026-11-08 14:40:08.275 2 INFO sandredu.common.debug [-] memory report:        1103 _frozen_importlib_external.SourceFileLoader
+2026-11-08 14:40:08.275 2 INFO sandredu.common.debug [-] memory report:        1011 classmethod
+2026-11-08 14:40:08.275 2 INFO sandredu.common.debug [-] memory report:         970 frozenset
+2026-11-08 14:40:08.276 2 INFO sandredu.common.debug [-] memory report:         913 set
+2026-11-08 14:40:08.276 2 INFO sandredu.common.debug [-] memory report:         779 types.GenericAlias
+2026-11-08 14:40:08.276 2 INFO sandredu.common.debug [-] memory report:         741 charset_normalizer.md.CharInfo
+2026-11-08 14:40:08.276 2 INFO sandredu.common.debug [-] memory report:         596 typing._GenericAlias
+2026-11-08 14:40:08.276 2 INFO sandredu.common.debug [-] memory report:         564 _abc._abc_data
+2026-11-08 14:40:08.276 2 INFO sandredu.common.debug [-] memory report:         523 collections._tuplegetter
+2026-11-08 14:55:08.615 2 INFO sandredu.common.debug [-] memory report: rss 100.3 MiB, threads 103, open fds 43; 900 s after the last report
+2026-11-08 14:55:08.615 2 INFO sandredu.common.debug [-] memory report: malloc: 26.0 MiB in use, 1.1 MiB free inside its arenas, 2.2 MiB in separate mmaps
+2026-11-08 14:55:08.615 2 INFO sandredu.common.debug [-] memory report: python objects tracked by gc: 117960 (+3777; 427 unreachable collected first); grown most:
+2026-11-08 14:55:08.615 2 INFO sandredu.common.debug [-] memory report:        +567 cell (now 3871)
+2026-11-08 14:55:08.615 2 INFO sandredu.common.debug [-] memory report:        +485 weakref.ReferenceType (now 6539)
+2026-11-08 14:55:08.615 2 INFO sandredu.common.debug [-] memory report:        +313 list (now 7598)
+2026-11-08 14:55:08.615 2 INFO sandredu.common.debug [-] memory report:        +267 tuple (now 19538)
+2026-11-08 14:55:08.615 2 INFO sandredu.common.debug [-] memory report:        +267 dict (now 12565)
+2026-11-08 14:55:08.615 2 INFO sandredu.common.debug [-] memory report:        +262 _thread.lock (now 354)
+2026-11-08 14:55:08.615 2 INFO sandredu.common.debug [-] memory report:        +261 builtin_function_or_method (now 2597)
+2026-11-08 14:55:08.615 2 INFO sandredu.common.debug [-] memory report:        +214 method (now 418)
+2026-11-08 14:55:08.615 2 INFO sandredu.common.debug [-] memory report:        +164 function (now 26888)
+2026-11-08 14:55:08.615 2 INFO sandredu.common.debug [-] memory report:        +105 collections.deque (now 214)
+2026-11-08 14:55:08.615 2 INFO sandredu.common.debug [-] memory report:        +104 threading.Condition (now 165)
+2026-11-08 14:55:08.615 2 INFO sandredu.common.debug [-] memory report:         +99 threading.Event (now 116)
+2026-11-08 14:55:08.615 2 INFO sandredu.common.debug [-] memory report:         +95 sandredu.common.context.RequestContext (now 97)
+2026-11-08 14:55:08.615 2 INFO sandredu.common.debug [-] memory report:         +64 socket.SocketIO (now 64)
+2026-11-08 14:55:08.615 2 INFO sandredu.common.debug [-] memory report:         +63 futurist._thread.ThreadWorker (now 64)
+2026-11-08 14:55:08.615 2 INFO sandredu.common.debug [-] memory report:         +38 _struct.Struct (now 92)
+2026-11-08 14:55:08.615 2 INFO sandredu.common.debug [-] memory report:         +38 abc.SignalDict (now 48)
+2026-11-08 14:55:08.615 2 INFO sandredu.common.debug [-] memory report:         +35 threading.Thread (now 41)
+2026-11-08 14:55:08.616 2 INFO sandredu.common.debug [-] memory report:         +33 memoryview (now 36)
+2026-11-08 14:55:08.616 2 INFO sandredu.common.debug [-] memory report:         +33 managedbuffer (now 36)
+2026-11-08 14:55:08.616 2 INFO sandredu.common.debug [-] memory report:         +32 _io.BufferedReader (now 34)
+2026-11-08 14:55:08.616 2 INFO sandredu.common.debug [-] memory report:         +32 _io.BufferedWriter (now 35)
+2026-11-08 14:55:08.616 2 INFO sandredu.common.debug [-] memory report:         +32 sandredu.agent.datapath._Handler (now 32)
+2026-11-08 14:55:08.616 2 INFO sandredu.common.debug [-] memory report:         +32 http.client.HTTPMessage (now 32)
+2026-11-08 14:55:08.616 2 INFO sandredu.common.debug [-] memory report:         +31 socket.socket (now 38)
+2026-11-08 16:55:08.904 2 INFO sandredu.common.debug [-] memory report: rss 111.4 MiB, threads 104, open fds 44; 7200 s after the last report
+2026-11-08 16:55:08.904 2 INFO sandredu.common.debug [-] memory report: malloc: 28.9 MiB in use, 1.9 MiB free inside its arenas, 4.1 MiB in separate mmaps
+2026-11-08 16:55:08.904 2 INFO sandredu.common.debug [-] memory report: python objects tracked by gc: 118384 (+424; 608 unreachable collected first); grown most:
+2026-11-08 16:55:08.904 2 INFO sandredu.common.debug [-] memory report:         +90 abc.SignalDict (now 138)
+2026-11-08 16:55:08.904 2 INFO sandredu.common.debug [-] memory report:         +50 weakref.ReferenceType (now 6589)
+2026-11-08 16:55:08.904 2 INFO sandredu.common.debug [-] memory report:         +45 _contextvars.Context (now 66)
+2026-11-08 16:55:08.904 2 INFO sandredu.common.debug [-] memory report:         +45 hamt (now 66)
+2026-11-08 16:55:08.904 2 INFO sandredu.common.debug [-] memory report:         +45 hamt_bitmap_node (now 66)
+2026-11-08 16:55:08.904 2 INFO sandredu.common.debug [-] memory report:         +24 method (now 442)
+2026-11-08 16:55:08.904 2 INFO sandredu.common.debug [-] memory report:         +19 cell (now 3890)
+2026-11-08 16:55:08.904 2 INFO sandredu.common.debug [-] memory report:         +18 builtin_function_or_method (now 2615)
+2026-11-08 16:55:08.904 2 INFO sandredu.common.debug [-] memory report:         +10 dict (now 12575)
+2026-11-08 16:55:08.904 2 INFO sandredu.common.debug [-] memory report:          +8 set (now 928)
+2026-11-08 16:55:08.904 2 INFO sandredu.common.debug [-] memory report:          +8 collections.deque (now 222)
+2026-11-08 16:55:08.904 2 INFO sandredu.common.debug [-] memory report:          +7 threading.Condition (now 172)
+2026-11-08 16:55:08.905 2 INFO sandredu.common.debug [-] memory report:          +7 _struct.Struct (now 99)
+2026-11-08 16:55:08.905 2 INFO sandredu.common.debug [-] memory report:          +6 _thread.lock (now 360)
+2026-11-08 16:55:08.905 2 INFO sandredu.common.debug [-] memory report:          +5 list (now 7603)
+2026-11-08 16:55:08.905 2 INFO sandredu.common.debug [-] memory report:          +5 tuple (now 19543)
+2026-11-08 16:55:08.905 2 INFO sandredu.common.debug [-] memory report:          +4 function (now 26892)
+2026-11-08 16:55:08.905 2 INFO sandredu.common.debug [-] memory report:          +3 vine.promises.promise (now 12)
+2026-11-08 16:55:08.905 2 INFO sandredu.common.debug [-] memory report:          +2 threading.Event (now 118)
+2026-11-08 16:55:08.905 2 INFO sandredu.common.debug [-] memory report:          +2 collections.defaultdict (now 93)
+2026-11-08 16:55:08.905 2 INFO sandredu.common.debug [-] memory report:          +1 itertools.count (now 20)
+2026-11-08 16:55:08.905 2 INFO sandredu.common.debug [-] memory report:          +1 memoryview (now 37)
+2026-11-08 16:55:08.905 2 INFO sandredu.common.debug [-] memory report:          +1 managedbuffer (now 37)
+2026-11-08 16:55:08.905 2 INFO sandredu.common.debug [-] memory report:          +1 kombu.entity.Exchange (now 11)
+2026-11-08 16:55:08.905 2 INFO sandredu.common.debug [-] memory report:          +1 oslo_messaging._drivers.amqpdriver.QManager (now 6)
+2026-11-08 18:41:42.888 2 INFO sandredu.common.debug [-] memory report: rss 118.3 MiB, threads 104, open fds 46; 6394 s after the last report
+2026-11-08 18:41:42.888 2 INFO sandredu.common.debug [-] memory report: malloc: 29.5 MiB in use, 3.4 MiB free inside its arenas, 4.1 MiB in separate mmaps
+2026-11-08 18:41:42.888 2 INFO sandredu.common.debug [-] memory report: python objects tracked by gc: 118390 (+6; 1224 unreachable collected first); grown most:
+2026-11-08 18:41:42.888 2 INFO sandredu.common.debug [-] memory report:          +4 tuple (now 19547)
+2026-11-08 18:41:42.889 2 INFO sandredu.common.debug [-] memory report:          +4 list (now 7607)
+2026-11-08 18:41:42.889 2 INFO sandredu.common.debug [-] memory report:          +2 dict (now 12577)
+2026-11-08 18:41:42.889 2 INFO sandredu.common.debug [-] memory report:          +2 itertools.count (now 22)
+2026-11-08 18:41:42.889 2 INFO sandredu.common.debug [-] memory report:          +2 _struct.Struct (now 101)
+2026-11-08 18:41:42.889 2 INFO sandredu.common.debug [-] memory report:          +2 sandredu.shim.client.ShimClient (now 4)
+2026-11-08 18:41:42.889 2 INFO sandredu.common.debug [-] memory report:          +2 socket.socket (now 41)
+2026-11-08 18:41:42.889 2 INFO sandredu.common.debug [-] memory report:          +2 sandredu.agent.network.NetHandle (now 2)
+2026-11-08 14:40:08.303 2 INFO sandredu.common.debug [-] memory report: rss 89.4 MiB, threads 14, open fds 8
+2026-11-08 14:40:08.305 2 INFO sandredu.common.debug [-] memory report: malloc: 20.5 MiB in use, 1.1 MiB free inside its arenas, 1.3 MiB in separate mmaps
+2026-11-08 14:40:08.305 2 INFO sandredu.common.debug [-] memory report: python objects tracked by gc: 121194 (649 unreachable collected first); most common:
+2026-11-08 14:40:08.305 2 INFO sandredu.common.debug [-] memory report:       26875 function
+2026-11-08 14:40:08.306 2 INFO sandredu.common.debug [-] memory report:       21025 tuple
+2026-11-08 14:40:08.306 2 INFO sandredu.common.debug [-] memory report:       13133 dict
+2026-11-08 14:40:08.306 2 INFO sandredu.common.debug [-] memory report:        7740 list
+2026-11-08 14:40:08.306 2 INFO sandredu.common.debug [-] memory report:        6491 weakref.ReferenceType
+2026-11-08 14:40:08.306 2 INFO sandredu.common.debug [-] memory report:        4035 type
+2026-11-08 14:40:08.306 2 INFO sandredu.common.debug [-] memory report:        3536 cell
+2026-11-08 14:40:08.306 2 INFO sandredu.common.debug [-] memory report:        3473 getset_descriptor
+2026-11-08 14:40:08.306 2 INFO sandredu.common.debug [-] memory report:        2415 builtin_function_or_method
+2026-11-08 14:40:08.306 2 INFO sandredu.common.debug [-] memory report:        2296 types.UnionType
+2026-11-08 14:40:08.306 2 INFO sandredu.common.debug [-] memory report:        1856 wrapper_descriptor
+2026-11-08 14:40:08.306 2 INFO sandredu.common.debug [-] memory report:        1810 member_descriptor
+2026-11-08 14:40:08.307 2 INFO sandredu.common.debug [-] memory report:        1552 method_descriptor
+2026-11-08 14:40:08.307 2 INFO sandredu.common.debug [-] memory report:        1513 property
+2026-11-08 14:40:08.307 2 INFO sandredu.common.debug [-] memory report:        1253 module
+2026-11-08 14:40:08.307 2 INFO sandredu.common.debug [-] memory report:        1219 _frozen_importlib.ModuleSpec
+2026-11-08 14:40:08.307 2 INFO sandredu.common.debug [-] memory report:        1200 frozenset
+2026-11-08 14:40:08.307 2 INFO sandredu.common.debug [-] memory report:        1182 set
+2026-11-08 14:40:08.308 2 INFO sandredu.common.debug [-] memory report:        1109 _frozen_importlib_external.SourceFileLoader
+2026-11-08 14:40:08.308 2 INFO sandredu.common.debug [-] memory report:        1013 classmethod
+2026-11-08 14:40:08.308 2 INFO sandredu.common.debug [-] memory report:         779 types.GenericAlias
+2026-11-08 14:40:08.308 2 INFO sandredu.common.debug [-] memory report:         741 charset_normalizer.md.CharInfo
+2026-11-08 14:40:08.308 2 INFO sandredu.common.debug [-] memory report:         606 typing._GenericAlias
+2026-11-08 14:40:08.308 2 INFO sandredu.common.debug [-] memory report:         564 _abc._abc_data
+2026-11-08 14:40:08.308 2 INFO sandredu.common.debug [-] memory report:         523 collections._tuplegetter
+2026-11-08 14:55:08.620 2 INFO sandredu.common.debug [-] memory report: rss 111.3 MiB, threads 74, open fds 14; 900 s after the last report
+2026-11-08 14:55:08.621 2 INFO sandredu.common.debug [-] memory report: malloc: 35.8 MiB in use, 4.1 MiB free inside its arenas, 1.3 MiB in separate mmaps
+2026-11-08 14:55:08.621 2 INFO sandredu.common.debug [-] memory report: python objects tracked by gc: 126281 (+5087; 2474 unreachable collected first); grown most:
+2026-11-08 14:55:08.621 2 INFO sandredu.common.debug [-] memory report:        +705 tuple (now 21730)
+2026-11-08 14:55:08.621 2 INFO sandredu.common.debug [-] memory report:        +547 dict (now 13680)
+2026-11-08 14:55:08.621 2 INFO sandredu.common.debug [-] memory report:        +491 cell (now 4027)
+2026-11-08 14:55:08.621 2 INFO sandredu.common.debug [-] memory report:        +434 weakref.ReferenceType (now 6925)
+2026-11-08 14:55:08.621 2 INFO sandredu.common.debug [-] memory report:        +418 list (now 8158)
+2026-11-08 14:55:08.621 2 INFO sandredu.common.debug [-] memory report:        +239 builtin_function_or_method (now 2654)
+2026-11-08 14:55:08.622 2 INFO sandredu.common.debug [-] memory report:        +232 method (now 534)
+2026-11-08 14:55:08.622 2 INFO sandredu.common.debug [-] memory report:        +189 _thread.lock (now 288)
+2026-11-08 14:55:08.622 2 INFO sandredu.common.debug [-] memory report:        +185 function (now 27060)
+2026-11-08 14:55:08.622 2 INFO sandredu.common.debug [-] memory report:        +128 abc.SignalDict (now 138)
+2026-11-08 14:55:08.624 2 INFO sandredu.common.debug [-] memory report:        +114 urllib.parse.SplitResult (now 128)
+2026-11-08 14:55:08.624 2 INFO sandredu.common.debug [-] memory report:        +106 set (now 1288)
+2026-11-08 14:55:08.624 2 INFO sandredu.common.debug [-] memory report:         +92 frozenset (now 1292)
+2026-11-08 14:55:08.624 2 INFO sandredu.common.debug [-] memory report:         +86 collections.deque (now 351)
+2026-11-08 14:55:08.624 2 INFO sandredu.common.debug [-] memory report:         +85 sqlalchemy.sql.elements.BindParameter (now 113)
+2026-11-08 14:55:08.624 2 INFO sandredu.common.debug [-] memory report:         +82 threading.Condition (now 133)
+2026-11-08 14:55:08.624 2 INFO sandredu.common.debug [-] memory report:         +67 threading.Event (now 91)
+2026-11-08 14:55:08.624 2 INFO sandredu.common.debug [-] memory report:         +64 _contextvars.Context (now 67)
+2026-11-08 14:55:08.625 2 INFO sandredu.common.debug [-] memory report:         +64 hamt (now 66)
+2026-11-08 14:55:08.625 2 INFO sandredu.common.debug [-] memory report:         +64 hamt_bitmap_node (now 66)
+2026-11-08 14:55:08.625 2 INFO sandredu.common.debug [-] memory report:         +61 sandredu.common.context.RequestContext (now 68)
+2026-11-08 14:55:08.625 2 INFO sandredu.common.debug [-] memory report:         +57 futurist._thread.ThreadWorker (now 64)
+2026-11-08 14:55:08.625 2 INFO sandredu.common.debug [-] memory report:         +43 operator.itemgetter (now 171)
+2026-11-08 14:55:08.625 2 INFO sandredu.common.debug [-] memory report:         +41 sqlalchemy.sql.compiler.ResultColumnsEntry (now 161)
+2026-11-08 14:55:08.625 2 INFO sandredu.common.debug [-] memory report:         +41 sqlalchemy.sql.selectable._ColumnsPlusNames (now 160)
+2026-11-08 16:55:08.954 2 INFO sandredu.common.debug [-] memory report: rss 113.1 MiB, threads 74, open fds 14; 7200 s after the last report
+2026-11-08 16:55:08.955 2 INFO sandredu.common.debug [-] memory report: malloc: 36.4 MiB in use, 5.2 MiB free inside its arenas, 1.3 MiB in separate mmaps
+2026-11-08 16:55:08.955 2 INFO sandredu.common.debug [-] memory report: python objects tracked by gc: 126397 (+116; 749 unreachable collected first); grown most:
+2026-11-08 16:55:08.955 2 INFO sandredu.common.debug [-] memory report:         +28 tuple (now 21758)
+2026-11-08 16:55:08.955 2 INFO sandredu.common.debug [-] memory report:         +25 weakref.ReferenceType (now 6950)
+2026-11-08 16:55:08.955 2 INFO sandredu.common.debug [-] memory report:         +25 set (now 1313)
+2026-11-08 16:55:08.955 2 INFO sandredu.common.debug [-] memory report:         +21 function (now 27081)
+2026-11-08 16:55:08.955 2 INFO sandredu.common.debug [-] memory report:         +19 cell (now 4046)
+2026-11-08 16:55:08.955 2 INFO sandredu.common.debug [-] memory report:         +14 generator (now 21)
+2026-11-08 16:55:08.955 2 INFO sandredu.common.debug [-] memory report:          +8 weakref.WeakKeyDictionary (now 127)
+2026-11-08 16:55:08.955 2 INFO sandredu.common.debug [-] memory report:          +7 contextlib._GeneratorContextManager (now 14)
+2026-11-08 16:55:08.956 2 INFO sandredu.common.debug [-] memory report:          +7 _struct.Struct (now 91)
+2026-11-08 16:55:08.956 2 INFO sandredu.common.debug [-] memory report:          +6 builtin_function_or_method (now 2660)
+2026-11-08 16:55:08.956 2 INFO sandredu.common.debug [-] memory report:          +5 sqlalchemy.sql.elements.BindParameter (now 118)
+2026-11-08 16:55:08.958 2 INFO sandredu.common.debug [-] memory report:          +5 oslo_db.sqlalchemy.enginefacade._TransactionContextTLocal (now 21)
+2026-11-08 16:55:08.958 2 INFO sandredu.common.debug [-] memory report:          +4 collections.defaultdict (now 124)
+2026-11-08 16:55:08.958 2 INFO sandredu.common.debug [-] memory report:          +4 sqlalchemy.cyextension.immutabledict.immutabledict (now 213)
+2026-11-08 16:55:08.958 2 INFO sandredu.common.debug [-] memory report:          +4 sqlalchemy.sql.elements._anonymous_label (now 46)
+2026-11-08 16:55:08.960 2 INFO sandredu.common.debug [-] memory report:          +4 sqlalchemy.event.attr._JoinedListener (now 4)
+2026-11-08 16:55:08.960 2 INFO sandredu.common.debug [-] memory report:          +3 sqlalchemy.orm.session.SessionTransaction (now 3)
+2026-11-08 16:55:08.960 2 INFO sandredu.common.debug [-] memory report:          +2 frozenset (now 1294)
+2026-11-08 16:55:08.960 2 INFO sandredu.common.debug [-] memory report:          +2 sqlalchemy.sql.sqltypes.NullType (now 18)
+2026-11-08 16:55:08.960 2 INFO sandredu.common.debug [-] memory report:          +2 sqlalchemy.event.base.SessionEventsDispatch (now 3)
+2026-11-08 16:55:08.960 2 INFO sandredu.common.debug [-] memory report:          +2 oslo_db.sqlalchemy.enginefacade._TransactionContextManager (now 6)
+2026-11-08 16:55:08.960 2 INFO sandredu.common.debug [-] memory report:          +2 sqlalchemy.sql.elements.BinaryExpression (now 37)
+2026-11-08 16:55:08.960 2 INFO sandredu.common.debug [-] memory report:          +2 sqlalchemy.sql.dml.Update (now 16)
+2026-11-08 16:55:08.961 2 INFO sandredu.common.debug [-] memory report:          +2 weakref.KeyedRef (now 7)
+2026-11-08 16:55:08.961 2 INFO sandredu.common.debug [-] memory report:          +2 oslo_db.sqlalchemy.enginefacade._TransactionContext (now 2)
+2026-11-08 18:41:42.876 2 INFO sandredu.common.debug [-] memory report: rss 113.8 MiB, threads 74, open fds 11; 6394 s after the last report
+2026-11-08 18:41:42.876 2 INFO sandredu.common.debug [-] memory report: malloc: 35.3 MiB in use, 7.2 MiB free inside its arenas, 1.3 MiB in separate mmaps
+2026-11-08 18:41:42.882 2 INFO sandredu.common.debug [-] memory report: python objects tracked by gc: 125758 (-639; 2279 unreachable collected first); grown most:
+2026-11-08 18:41:42.886 2 INFO sandredu.common.debug [-] memory report:          +1 _struct.Struct (now 92)

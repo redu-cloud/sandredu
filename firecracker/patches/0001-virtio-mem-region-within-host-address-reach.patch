@@ -1,0 +1,201 @@
+diff --git a/src/vmm/src/builder.rs b/src/vmm/src/builder.rs
+index bcb0e02..5aaae11 100644
+--- a/src/vmm/src/builder.rs
++++ b/src/vmm/src/builder.rs
+@@ -40,6 +40,7 @@ use crate::devices::virtio::vsock::{Vsock, VsockUnixBackend};
+ use crate::gdb;
+ use crate::initrd::{InitrdConfig, InitrdError};
+ use crate::logger::debug;
++use crate::logger::info;
+ #[cfg(target_arch = "aarch64")]
+ use crate::logger::warn;
+ use crate::persist::{MicrovmState, MicrovmStateError};
+@@ -56,7 +57,6 @@ use crate::vmm_config::memory_hotplug::MemoryHotplugConfig;
+ use crate::vmm_config::pmem::PmemConfig;
+ use crate::vstate::kvm::{Kvm, KvmError};
+ use crate::vstate::memory::GuestRegionMmap;
+-#[cfg(target_arch = "aarch64")]
+ use crate::vstate::resources::ResourceAllocator;
+ use crate::vstate::vcpu::VcpuError;
+ use crate::vstate::vm::{KvmVm, Vm, VmError};
+@@ -117,6 +117,8 @@ pub enum StartMicrovmError {
+     CreateEntropyDevice(crate::devices::virtio::rng::EntropyError),
+     /// Failed to allocate guest resource: {0}
+     AllocateResources(#[from] vm_allocator::Error),
++    /// Memory hotplug: no room for {0} MiB below this host's {1}-bit physical address limit (PCI enabled: {2})
++    VirtioMemOutOfReach(u32, u8, bool),
+     /// Error starting GDB debug session: {0}
+     #[cfg(feature = "gdb")]
+     GdbServer(gdb::target::GdbTargetError),
+@@ -182,7 +184,11 @@ pub fn build_microvm_for_boot(
+     // Allocate memory as soon as possible to make hotpluggable memory available to all consumers,
+     // before they clone the GuestMemoryMmap object
+     let virtio_mem_addr = if let Some(memory_hotplug) = &vm_resources.memory_hotplug {
+-        let addr = allocate_virtio_mem_address(&vm, memory_hotplug.total_size_mib)?;
++        let addr = allocate_virtio_mem_address(
++            &vm,
++            memory_hotplug.total_size_mib,
++            vm_resources.pci_enabled,
++        )?;
+         let hotplug_memory_region = vm_resources
+             .allocate_memory_region(
+                 addr,
+@@ -608,17 +614,86 @@ fn attach_entropy_device(
+ fn allocate_virtio_mem_address(
+     vm: &KvmVm,
+     total_size_mib: u32,
++    pci_enabled: bool,
+ ) -> Result<GuestAddress, StartMicrovmError> {
+-    let addr = vm
+-        .resource_allocator()
++    let range = virtio_mem_range(
++        &mut vm.resource_allocator(),
++        total_size_mib,
++        u32_mib_to_bytes(VIRTIO_MEM_DEFAULT_SLOT_SIZE_MIB),
++        pci_enabled,
++        host_phys_addr_bits(),
++    )?;
++    Ok(GuestAddress(range.start()))
++}
++
++/// Where the memory hotplug (virtio-mem) region goes.
++///
++/// The region goes past the 64-bit MMIO window, at 512 GiB and up, wherever the host reaches it. A host CPU with
++/// fewer physical address bits (39 on an Intel Xeon E-2176G: everything from 512 GiB up is out of reach) cannot map
++/// it there, and the guest, which is given the host's physical address width, cannot reserve it either: virtio-mem
++/// fails to probe ("could not reserve device region") and the VM never grows. Without PCI nothing is placed in the
++/// 64-bit MMIO window (256 GiB to 512 GiB holds only PCI BARs and the root bridge's window), so on such a host the
++/// region goes there instead. With PCI there is no such room: the configuration is refused at boot, rather than
++/// starting a VM whose memory hotplug cannot work. A snapshot keeps the address it was made with.
++fn virtio_mem_range(
++    allocator: &mut ResourceAllocator,
++    total_size_mib: u32,
++    alignment: u64,
++    pci_enabled: bool,
++    phys_addr_bits: u8,
++) -> Result<vm_allocator::RangeInclusive, StartMicrovmError> {
++    let size = u32_mib_to_bytes(total_size_mib);
++    // The last byte below 2^phys_addr_bits; a width of 64 or more reaches everything.
++    let reachable = |range: &vm_allocator::RangeInclusive| {
++        range.end().checked_shr(u32::from(phys_addr_bits)).unwrap_or(0) == 0
++    };
++    let past = allocator
+         .past_mmio64_memory
+-        .allocate(
+-            u32_mib_to_bytes(total_size_mib),
+-            u32_mib_to_bytes(VIRTIO_MEM_DEFAULT_SLOT_SIZE_MIB),
+-            AllocPolicy::FirstMatch,
+-        )?
+-        .start();
+-    Ok(GuestAddress(addr))
++        .allocate(size, alignment, AllocPolicy::FirstMatch)?;
++    if reachable(&past) {
++        return Ok(past);
++    }
++    allocator.past_mmio64_memory.free(&past)?;
++    if !pci_enabled
++        && let Ok(window) = allocator
++            .mmio64_memory
++            .allocate(size, alignment, AllocPolicy::FirstMatch)
++    {
++        if reachable(&window) {
++            info!(
++                "virtio-mem region placed at {:#x}, in the 64-bit MMIO window: this host's {}-bit physical \
++                 addresses do not reach {:#x}",
++                window.start(),
++                phys_addr_bits,
++                past.start()
++            );
++            return Ok(window);
++        }
++        allocator.mmio64_memory.free(&window)?;
++    }
++    Err(StartMicrovmError::VirtioMemOutOfReach(
++        total_size_mib,
++        phys_addr_bits,
++        pci_enabled,
++    ))
++}
++
++/// This host's physical address width (CPUID leaf 0x80000008, EAX bits 7:0). KVM cannot map a guest physical
++/// address at or above 2^width with EPT/NPT (kvm_mmu_max_gfn() in Linux), and gives the guest this width. A custom
++/// CPU template that sets a smaller width for the guest is not taken into account.
++#[cfg(target_arch = "x86_64")]
++fn host_phys_addr_bits() -> u8 {
++    match crate::cpu_config::x86_64::cpuid::common::get_cpuid(0x8000_0008, 0) {
++        Ok(leaf) => u8::try_from(leaf.eax & 0xff).unwrap_or(u8::MAX),
++        // The architectural width when the leaf is missing.
++        Err(_) => 36,
++    }
++}
++
++/// Other architectures keep the placement: the guest's address width there is set through KVM, not CPUID.
++#[cfg(not(target_arch = "x86_64"))]
++fn host_phys_addr_bits() -> u8 {
++    u8::MAX
+ }
+ 
+ fn attach_virtio_mem_device(
+@@ -1444,4 +1519,62 @@ pub(crate) mod tests {
+             "virtio_mmio.device=4K@0xc0001000:5"
+         ));
+     }
++
++    #[test]
++    fn test_virtio_mem_range_placement() {
++        let align = u32_mib_to_bytes(VIRTIO_MEM_DEFAULT_SLOT_SIZE_MIB);
++        let size_mib = 8192;
++        let fresh = ResourceAllocator::new();
++
++        // A host that reaches past 512 GiB (46 bits, with or without PCI): the region where it always was.
++        for pci in [false, true] {
++            let mut a = ResourceAllocator::new();
++            let range = virtio_mem_range(&mut a, size_mib, align, pci, 46).unwrap();
++            assert_eq!(range.start(), crate::arch::FIRST_ADDR_PAST_64BITS_MMIO);
++            assert_eq!(range.len(), 8 << 30);
++            assert_eq!(a.mmio64_memory, fresh.mmio64_memory);
++        }
++
++        // A 39-bit host without PCI: the 64-bit MMIO window, below 2^39, and the attempt past it given back
++        // (the allocator state a snapshot saves is exactly a fresh one's there).
++        let mut a = ResourceAllocator::new();
++        let range = virtio_mem_range(&mut a, size_mib, align, false, 39).unwrap();
++        assert_eq!(range.start(), crate::arch::MEM_64BIT_DEVICES_START);
++        assert!(range.end() < 1 << 39);
++        assert_eq!(a.past_mmio64_memory, fresh.past_mmio64_memory);
++
++        // Exactly at the limit: a region whose last byte is 2^bits - 1 is reachable. 256 GiB on a 39-bit host fills
++        // the window to 2^39 - 1; 512 GiB on a 40-bit host fills past it to 2^40 - 1 and stays there.
++        let mut a = ResourceAllocator::new();
++        let range = virtio_mem_range(&mut a, 256 << 10, align, false, 39).unwrap();
++        assert_eq!(
++            (range.start(), range.end()),
++            (crate::arch::MEM_64BIT_DEVICES_START, (1 << 39) - 1)
++        );
++        let mut a = ResourceAllocator::new();
++        let range = virtio_mem_range(&mut a, 512 << 10, align, false, 40).unwrap();
++        assert_eq!(
++            (range.start(), range.end()),
++            (crate::arch::FIRST_ADDR_PAST_64BITS_MMIO, (1 << 40) - 1)
++        );
++
++        // A 39-bit host with PCI (the window is the BARs'), a 36-bit host (64 GiB, nothing reachable), and a region
++        // larger than the window: refused, and both allocators exactly as before.
++        for (pci, bits, mib) in [(true, 39, size_mib), (false, 36, size_mib), (false, 39, 300 << 10)] {
++            let mut a = ResourceAllocator::new();
++            match virtio_mem_range(&mut a, mib, align, pci, bits) {
++                Err(StartMicrovmError::VirtioMemOutOfReach(m, b, p)) => {
++                    assert_eq!((m, b, p), (mib, bits, pci))
++                }
++                other => panic!("expected VirtioMemOutOfReach, got {other:?}"),
++            }
++            assert_eq!(a.mmio64_memory, fresh.mmio64_memory);
++            assert_eq!(a.past_mmio64_memory, fresh.past_mmio64_memory);
++        }
++
++        // A width of 64 or more reaches everything (the other architectures' placement).
++        let mut a = ResourceAllocator::new();
++        let range = virtio_mem_range(&mut a, size_mib, align, false, u8::MAX).unwrap();
++        assert_eq!(range.start(), crate::arch::FIRST_ADDR_PAST_64BITS_MMIO);
++    }
+ }

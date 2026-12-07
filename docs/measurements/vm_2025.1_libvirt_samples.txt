@@ -1,0 +1,39 @@
+== 1. no sandbox churn: two minutes 21:47:22
+21:47:23 libvirtd 587130 threads 2044 mdevctl-threads 2023 pids.current 2047 cpu_ticks(own,children) 982234 1388151 failed_starts_total 3426241
+21:48:23 libvirtd 587130 threads 2044 mdevctl-threads 2024 pids.current 2046 cpu_ticks(own,children) 984721 1391757 failed_starts_total 3436772
+21:49:24 libvirtd 587130 threads 2044 mdevctl-threads 2023 pids.current 2046 cpu_ticks(own,children) 987183 1395332 failed_starts_total 3447223
+== 2. nova_libvirt restarted, then a 5-minute soak 21:49:24
+21:50:57 libvirtd 1306398 threads 20 mdevctl-threads 0 pids.current 22 cpu_ticks(own,children) 25 11 failed_starts_total 3447241
+21:50:57 libvirtd 1306398 threads 20 mdevctl-threads 0 pids.current 22 cpu_ticks(own,children) 25 11 failed_starts_total 3447241
+21:51:28 libvirtd 1306398 threads 20 mdevctl-threads 0 pids.current 22 cpu_ticks(own,children) 106 29 failed_starts_total 3447241
+21:51:58 libvirtd 1306398 threads 20 mdevctl-threads 0 pids.current 22 cpu_ticks(own,children) 178 46 failed_starts_total 3447241
+21:52:28 libvirtd 1306398 threads 20 mdevctl-threads 0 pids.current 22 cpu_ticks(own,children) 280 68 failed_starts_total 3447241
+21:52:59 libvirtd 1306398 threads 20 mdevctl-threads 0 pids.current 22 cpu_ticks(own,children) 367 88 failed_starts_total 3447241
+21:53:29 libvirtd 1306398 threads 20 mdevctl-threads 0 pids.current 22 cpu_ticks(own,children) 456 108 failed_starts_total 3447241
+21:54:00 libvirtd 1306398 threads 20 mdevctl-threads 0 pids.current 22 cpu_ticks(own,children) 540 132 failed_starts_total 3447241
+21:54:30 libvirtd 1306398 threads 21 mdevctl-threads 1 pids.current 24 cpu_ticks(own,children) 636 162 failed_starts_total 3447241
+21:55:01 libvirtd 1306398 threads 20 mdevctl-threads 0 pids.current 22 cpu_ticks(own,children) 787 305 failed_starts_total 3447241
+21:55:31 libvirtd 1306398 threads 20 mdevctl-threads 0 pids.current 24 cpu_ticks(own,children) 951 450 failed_starts_total 3447241
+21:56:01 libvirtd 1306398 threads 20 mdevctl-threads 0 pids.current 22 cpu_ticks(own,children) 1105 599 failed_starts_total 3447241
+{"final": {"cycles": 561, "ok": 561, "failed": 0, "paths": {"warm": 254, "cold": 307}, "errors": {}}}
+== 3. mdevctl renamed in the container, nova_libvirt restarted, the same soak 21:56:01
+mdevctl renamed
+21:56:37 libvirtd 1348743 threads 20 mdevctl-threads 0 pids.current 22 cpu_ticks(own,children) 27 6 failed_starts_total 3447241
+21:56:38 libvirtd 1348743 threads 20 mdevctl-threads 0 pids.current 22 cpu_ticks(own,children) 27 6 failed_starts_total 3447241
+21:57:08 libvirtd 1348743 threads 20 mdevctl-threads 0 pids.current 22 cpu_ticks(own,children) 87 7 failed_starts_total 3447241
+21:57:39 libvirtd 1348743 threads 20 mdevctl-threads 0 pids.current 22 cpu_ticks(own,children) 160 7 failed_starts_total 3447241
+21:58:09 libvirtd 1348743 threads 20 mdevctl-threads 0 pids.current 22 cpu_ticks(own,children) 224 7 failed_starts_total 3447241
+21:58:39 libvirtd 1348743 threads 20 mdevctl-threads 0 pids.current 22 cpu_ticks(own,children) 314 7 failed_starts_total 3447241
+21:59:10 libvirtd 1348743 threads 20 mdevctl-threads 0 pids.current 22 cpu_ticks(own,children) 385 7 failed_starts_total 3447241
+21:59:40 libvirtd 1348743 threads 20 mdevctl-threads 0 pids.current 22 cpu_ticks(own,children) 460 8 failed_starts_total 3447241
+22:00:11 libvirtd 1348743 threads 20 mdevctl-threads 0 pids.current 22 cpu_ticks(own,children) 516 8 failed_starts_total 3447241
+22:00:41 libvirtd 1348743 threads 20 mdevctl-threads 0 pids.current 22 cpu_ticks(own,children) 581 8 failed_starts_total 3447241
+22:01:12 libvirtd 1348743 threads 20 mdevctl-threads 0 pids.current 22 cpu_ticks(own,children) 658 8 failed_starts_total 3447241
+22:01:42 libvirtd 1348743 threads 20 mdevctl-threads 0 pids.current 22 cpu_ticks(own,children) 722 8 failed_starts_total 3447241
+{"final": {"cycles": 570, "ok": 570, "failed": 0, "paths": {"warm": 264, "cold": 306}, "errors": {}}}
+== put mdevctl back and restart nova_libvirt 22:01:42
+mdevctl back
+22:02:18 libvirtd 1387993 threads 20 mdevctl-threads 0 pids.current 22 cpu_ticks(own,children) 27 7 failed_starts_total 3447241
+== nova-compute errors in the last 20 minutes 22:02:18
+nova-compute ERROR lines: 286
+== all done 22:02:18

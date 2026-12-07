@@ -1,0 +1,5 @@
+park_pool_ports = True
+warm_max_per_template = 8
+rename_pool_ports = true
+park_pool_ports = True
+port_pool_size = 6

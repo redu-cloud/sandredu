@@ -1,0 +1,20 @@
+---
+# sandredu on the three PCs of the three-PC test: API and conductor on all three controllers, agent and
+# vmm on all three compute hosts (kolla/ansible/inventory-snippet.ini), capacity shared with nova-compute.
+# Placeholders the runbook fills in: NODE1_IP (the images come from the registry on node 1) and SANDBOX_NETWORK_ID
+# (after the network step).
+enable_sandredu: "yes"
+sandredu_image_url: "NODE1_IP:4000/sandredu/"
+sandredu_tag: "three-node"           # built on node 1 from the source pushed there (step 8)
+sandredu_sandbox_network_id: "SANDBOX_NETWORK_ID"
+sandredu_network_enabled: true
+sandredu_capacity_mode: "shared"
+sandredu_engines: ["firecracker", "cloud-hypervisor"]
+sandredu_use_jailer: true
+sandredu_warm_per_template: 2
+# per host; the runbook sets both from what step 1 found (free disk under /var/lib, RAM)
+sandredu_agent_disk_gb: 40
+sandredu_agent_max_sandboxes: 20
+sandredu_api_workers: 2
+# issue #19: false for the first churn run with the stock nova_libvirt, true for the run after it
+sandredu_park_pool_ports: false

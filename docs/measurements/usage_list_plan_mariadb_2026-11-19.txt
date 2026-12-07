@@ -1,0 +1,41 @@
+GET /v1/usage?since= on MariaDB: the query db.usage_list_query runs, and its plan
+Measured 2026-11-19 (review of 971255b: the list read every usage row of the project).
+
+Where: a throwaway rootless container from the local docker.io/library/mariadb:11 image (11.8.7-MariaDB-ubu2404),
+no network, removed after. Production's MariaDB is Kolla's; the plan was not measured there.
+
+Table: sandbox_usage as the models make it (CREATE TABLE and CREATE INDEX compiled from sandredu/db/models.py with
+the MySQL dialect, ENGINE=InnoDB). Rows: 200,000 final rows of p1 read and written 1 to 89 days ago, 5 open rows of
+p1, 20 final rows of p1 from the last 20 s, 50,000 final rows and 3,000 open rows of p2. Then
+ANALYZE TABLE sandbox_usage PERSISTENT FOR ALL. since = NOW(6) - INTERVAL 5 MINUTE.
+
+The query (MySQL dialect, parameters as %s; the 16 columns elided):
+
+SELECT <its 16 columns> FROM sandbox_usage
+WHERE sandbox_usage.project_id = %s AND sandbox_usage.final = false
+UNION SELECT <its 16 columns> FROM sandbox_usage
+WHERE sandbox_usage.project_id = %s AND sandbox_usage.final = true AND sandbox_usage.at >= %s
+UNION SELECT <its 16 columns> FROM sandbox_usage
+WHERE sandbox_usage.project_id = %s AND sandbox_usage.final = true AND sandbox_usage.recorded_at >= %s
+ORDER BY sandbox_id
+
+ANALYZE of it (r_rows: rows read; possible_keys column dropped):
+
+| id   | select_type  | type  | key                                | key_len | ref         | rows | r_rows | Extra                 |
+|    1 | PRIMARY      | ref   | sandbox_usage_project_at_idx       | 259     | const,const | 5    | 5.00   | Using index condition |
+|    2 | UNION        | range | sandbox_usage_project_at_idx       | 267     | NULL        | 20   | 20.00  | Using index condition |
+|    3 | UNION        | range | sandbox_usage_project_recorded_idx | 267     | NULL        | 20   | 20.00  | Using index condition |
+| NULL | UNION RESULT | ALL   | NULL                               | NULL    | NULL        | NULL | 25.00  | Using filesort        |
+
+The query of 971255b on the same table and indexes
+(project_id = %s AND (final = false OR at >= %s OR recorded_at >= %s) ORDER BY sandbox_id):
+
+| id   | select_type | type  | key     | key_len | ref  | rows   | r_rows    | r_filtered | Extra       |
+|    1 | SIMPLE      | index | PRIMARY | 146     | NULL | 253025 | 253025.00 | 0.01       | Using where |
+
+So the new query reads the 45 rows it answers (25 after the union), and the old one read the whole table in primary
+key order (to skip the sort). With only the project_id index (971255b's schema) it reads at least the project's
+200,000 rows (inferred from the index it had; not run).
+
+Before p2 had open rows, the first part used sandbox_usage_final_idx (ref final = 0, 5 rows): with few open rows in
+the whole table that is as cheap. With 3,000 open rows of another project it switched to sandbox_usage_project_at_idx.

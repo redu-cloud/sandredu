@@ -1,0 +1,110 @@
+{
+ "rows": 20,
+ "warm": 0,
+ "cold": 20,
+ "warm_parts": {
+  "checks_ms": {
+   "n": 0
+  },
+  "warm_db_claim_ms": {
+   "n": 0
+  },
+  "agent_claim_ms": {
+   "n": 0
+  },
+  "db_running_ms": {
+   "n": 0
+  }
+ },
+ "cold_conductor_total_ms": {
+  "n": 20,
+  "median": 295.3,
+  "p90": 334.7,
+  "max": 359.5
+ },
+ "cold_agent_shim_start_ms": {
+  "n": 20,
+  "median": 179.4,
+  "p90": 209.6,
+  "max": 245.6
+ },
+ "cold_parts": {
+  "port_create_ms": {
+   "n": 20,
+   "median": 0.2,
+   "p90": 0.8,
+   "max": 2.2
+  },
+  "plug_ms": {
+   "n": 20,
+   "median": 44.1,
+   "p90": 54.8,
+   "max": 59.2
+  },
+  "ovn_installed_ms": {
+   "n": 20,
+   "median": 5.0,
+   "p90": 9.4,
+   "max": 9.5
+  },
+  "restore_ms": {
+   "n": 20,
+   "median": 38.7,
+   "p90": 66.3,
+   "max": 91.5
+  },
+  "guest_connect_ms": {
+   "n": 20,
+   "median": 65.2,
+   "p90": 82.5,
+   "max": 101.0
+  },
+  "guest_mtu_ms": {
+   "n": 20,
+   "median": 7.6,
+   "p90": 14.5,
+   "max": 17.7
+  },
+  "prefault_ms": {
+   "n": 0
+  },
+  "start_total_ms": {
+   "n": 20,
+   "median": 125.8,
+   "p90": 157.5,
+   "max": 173.1
+  },
+  "spawn_ms": {
+   "n": 20,
+   "median": 1.6,
+   "p90": 5.2,
+   "max": 5.4
+  },
+  "socket_ready_ms": {
+   "n": 20,
+   "median": 5.2,
+   "p90": 6.2,
+   "max": 7.8
+  },
+  "status_wait_ms": {
+   "n": 20,
+   "median": 124.2,
+   "p90": 158.6,
+   "max": 170.0
+  }
+ },
+ "cold_owner_start_unaccounted_ms": {
+  "n": 20,
+  "median": 0.4,
+  "p90": 0.6,
+  "max": 0.8
+ },
+ "cold_owner_own_start_unaccounted_ms": {
+  "n": 20,
+  "median": 6.3,
+  "p90": 13.3,
+  "max": 17.1
+ },
+ "cold_port_from_pool": 20,
+ "cold_ovn_not_installed": 0
+}

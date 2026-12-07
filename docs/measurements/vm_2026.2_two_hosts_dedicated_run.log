@@ -1,0 +1,42 @@
+== setup, second host dedicated 08:25:59
+== 08:25:59Z install the current source into /opt/sandredu
+== 08:26:02Z config written to /etc/sandredu-2/sandredu.conf (not shown: it holds credentials)
+== start 08:26:02
+Running as unit: sandredu-vmm2.service; invocation ID: 41bae418597a4499a7a2fab6b0f4106b
+Running as unit: sandredu-agent2.service; invocation ID: 11de5b67ec8e44c199c082472de7734c
+== 08:26:04Z started; journalctl -u sandredu-agent2 for its log
+Nov 08 00:10:41 sandredu-aio sandredu-agent[1844324]:   from eventlet import event
+Nov 08 00:11:02 sandredu-aio sandredu-agent[1845188]: Creating regular file /var/lib/sandredu-2/images/scratch-4096M.ext4.part
+Nov 08 00:15:10 sandredu-aio systemd[1]: Stopping sandredu-agent2.service - /opt/sandredu/bin/sandredu-agent --config-file /etc/sandredu-2/sandredu.conf...
+Nov 08 00:15:16 sandredu-aio systemd[1]: sandredu-agent2.service: Deactivated successfully.
+Nov 08 00:15:16 sandredu-aio systemd[1]: Stopped sandredu-agent2.service - /opt/sandredu/bin/sandredu-agent --config-file /etc/sandredu-2/sandredu.conf.
+Nov 08 00:15:16 sandredu-aio systemd[1]: sandredu-agent2.service: Consumed 7.389s CPU time.
+Nov 08 08:26:04 sandredu-aio systemd[1]: Started sandredu-agent2.service - /opt/sandredu/bin/sandredu-agent --config-file /etc/sandredu-2/sandredu.conf.
+Nov 08 08:26:05 sandredu-aio sandredu-agent[947237]: /opt/sandredu/lib/python3.12/site-packages/oslo_service/backend/_eventlet/loopingcall.py:19: EventletDeprecationWarning:
+Nov 08 08:26:05 sandredu-aio sandredu-agent[947237]: Eventlet is deprecated. It is currently being maintained in bugfix mode, and
+Nov 08 08:26:05 sandredu-aio sandredu-agent[947237]: we strongly recommend against using it for new projects.
+Nov 08 08:26:05 sandredu-aio sandredu-agent[947237]: If you are already using Eventlet, we recommend migrating to a different
+Nov 08 08:26:05 sandredu-aio sandredu-agent[947237]: framework.  For more detail see
+Nov 08 08:26:05 sandredu-aio sandredu-agent[947237]: https://eventlet.readthedocs.io/en/latest/asyncio/migration.html
+Nov 08 08:26:05 sandredu-aio sandredu-agent[947237]:   from eventlet import event
+Nov 08 08:26:14 sandredu-aio sandredu-agent[947568]: Creating regular file /var/lib/sandredu-2/images/scratch-4096M.ext4.part
+== check 08:26:24
+{"step": "hosts", "names": ["sandredu-aio", "sandredu-aio-2"], "first": "sandredu-aio", "second": "sandredu-aio-2"}
+{"step": "warm sets on both hosts", "seconds": 0.0, "first": 4, "second": 2}
+{"step": "creates", "placed": {"sandredu-aio-2": 2, "sandredu-aio": 2}}
+{"step": "drain", "warm_gone_after_s": 2.1, "create_went_to": "sandredu-aio-2"}
+{"step": "silent second host", "down_after_s": 56.5, "exec_on_silent_host": 503, "exec_ms": 5051.8, "create_went_to": "sandredu-aio"}
+Running as unit: sandredu-agent2.service; invocation ID: 0a2c237a4e7049c2a15183a49f0397fd
+== 08:27:32Z agent started again
+{"step": "second host back", "seconds": 2.1}
+{"step": "deleted", "sandboxes": 6}
+{"summary": {"hosts": {"names": ["sandredu-aio", "sandredu-aio-2"], "first": "sandredu-aio", "second": "sandredu-aio-2"}, "warm_both": {"seconds": 0.0, "first": 4, "second": 2}, "burst": {"placed": {"sandredu-aio-2": 2, "sandredu-aio": 2}}, "drain": {"warm_gone_after_s": 2.1, "create_went_to": "sandredu-aio-2"}, "silent": {"down_after_s": 56.5, "exec_on_silent_host": 503, "exec_ms": 5051.8, "create_went_to": "sandredu-aio"}, "back": {"seconds": 2.1}}}
+second agent warnings or errors: 0
+== drain the second host 08:27:35
+True
+warm VMs left on sandredu-aio-2: 0
+== delete 08:27:38
+host sandredu-aio-2 deleted
+== teardown 08:27:39
+== 08:27:42Z stopped and removed /var/lib/sandredu-2 and /etc/sandredu-2
+== all done 08:27:42

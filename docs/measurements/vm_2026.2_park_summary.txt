@@ -1,0 +1,29 @@
+cycles 605, kernel net events in the host namespace 910
+23:21:48 libvirtd threads 20 mdevctl-threads 0 cpu_ticks(own,children) 4179 1033
+23:22:48 libvirtd threads 20 mdevctl-threads 0 cpu_ticks(own,children) 4258 1053
+23:23:48 libvirtd threads 20 mdevctl-threads 0 cpu_ticks(own,children) 4333 1070
+23:24:48 libvirtd threads 20 mdevctl-threads 0 cpu_ticks(own,children) 4422 1091
+23:25:48 libvirtd threads 20 mdevctl-threads 0 cpu_ticks(own,children) 4501 1107
+23:26:48 libvirtd threads 20 mdevctl-threads 0 cpu_ticks(own,children) 4583 1128
+23:27:48 libvirtd threads 20 mdevctl-threads 0 cpu_ticks(own,children) 4648 1145
+23:28:48 libvirtd threads 20 mdevctl-threads 0 cpu_ticks(own,children) 4726 1164
+23:29:48 libvirtd threads 20 mdevctl-threads 0 cpu_ticks(own,children) 4811 1186
+23:30:48 libvirtd threads 20 mdevctl-threads 0 cpu_ticks(own,children) 4901 1205
+23:31:48 libvirtd threads 20 mdevctl-threads 0 cpu_ticks(own,children) 4983 1226
+23:31:51 libvirtd threads 20 mdevctl-threads 0 cpu_ticks(own,children) 4989 1227
+cold creates with a network: 334, interface reused: 81, port from the pool: 85
+  reused: plug_ms median 46.3, p90 60.6 (n 81)
+  reused: ovn_installed_ms median 6.1, p90 11.4 (n 81)
+  made: plug_ms median 57.5, p90 87.8 (n 253)
+  made: ovn_installed_ms median 7.3, p90 11.2 (n 253)
+parked interfaces: 12
+OVS interfaces of sandredu: 16
+sandbox directories: 4
+sandbox namespaces: 4
+sp4a769a5a09da,"{attached-mac=""fa:16:3e:6c:63:87"", iface-status=active, ovn-installed-ts=""1794094234524"", sandredu=""1"", sandredu-port=""4a769a5a-09da-43ca-8334-09c7597a9910"", vm-uuid=parked}"
+sp45763ea6f592,"{attached-mac=""fa:16:3e:1a:e7:c0"", iface-status=active, ovn-installed-ts=""1794094242983"", sandredu=""1"", sandredu-port=""45763ea6-f592-4b49-b438-6e115d1f60de"", vm-uuid=parked}"
+spaab8cca0163e,"{attached-mac=""fa:16:3e:bf:5e:ba"", iface-status=active, ovn-installed-ts=""1794094250589"", sandredu=""1"", sandredu-port=""aab8cca0-163e-4d01-9766-ac43385dded5"", vm-uuid=parked}"
+parked rows with iface-id: 0, with ovn-installed: 12
+{"final": {"cycles": 24, "ok": 24, "failed": 0, "paths": {"warm": 14, "cold": 10}, "errors": {}}}
+agent: dead pool port lines since 2026-11-07 23:32:20: 1
+parked interfaces after the restart without parking: 0

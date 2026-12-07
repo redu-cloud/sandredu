@@ -1,0 +1,5 @@
+# Smaller root filesystem: no manual pages, info pages or package documentation (licences are kept).
+path-exclude=/usr/share/man/*
+path-exclude=/usr/share/info/*
+path-exclude=/usr/share/doc/*
+path-include=/usr/share/doc/*/copyright

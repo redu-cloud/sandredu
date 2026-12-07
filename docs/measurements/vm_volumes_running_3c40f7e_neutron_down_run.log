@@ -1,0 +1,18 @@
+== deployed: 3c40f7e5d9b08289004b6a2f44b88b6e3af476f2 12:03:09
+== 0. the agent: volume slots and the host check 12:03:09
+volume_slots = 2
+-rw-r--r-- 1 cinder kolla 53 Nov 12 22:01 /etc/iscsi/initiatorname.iscsi
+== 1. volumes on sandboxes 12:03:09
+{"volume_available_s": 1.0, "two_spellings": 400, "error": "APIError: POST /v1/sandboxes: HTTP 500: Internal Server Error: unexpected MessagingTimeout; report it with the request id (x-openstack-request-id) of this response", "ok": false}
+== 1b. volumes attached to and detached from running sandboxes 12:04:11
+{"error": "APIError: POST /v1/sandboxes: HTTP 503: NoValidHost: No host can run this sandbox: Placement returned no host for SizeDecision(vcpus=1, memory_mb=512, disk_gb=4, engine='firecracker', reason='template default')", "checks": {"warm_sandbox": false, "attached": false, "busy_refused": false, "forced": false, "kept_data": false, "covered_refused": false, "namespace": false, "in_use_elsewhere_refused": false, "plain_detach": false, "slots": false, "paused_refused": false, "delete_lets_go": false, "sandbox1_events": false, "no_attachments_left": false, "clean": false}, "ok": false}
+== 1c. left after: volumes, the agents records, the hosts iSCSI sessions 12:04:27
+volumes: 0
+records: 0
+sessions: iscsiadm: No active sessions.
+== 2. the warm path with the volume slots, 20 on a quiet host 12:04:29
+    "failed": 0
+  }
+]
+== done 12:06:36
+checks exit 0

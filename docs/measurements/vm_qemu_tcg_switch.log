@@ -1,0 +1,15 @@
+== engines to qemu 16:52:15
+sandredu_engines: ["qemu"]
+== the agent image with QEMU 16:52:15
+2026-11-12T16:52:16Z start sd-images
+2026-11-12T16:53:04Z done sd-images
+2026-11-12T16:53:04Z start sd-role
+2026-11-12T16:53:04Z done sd-role
+new packages: 27; qemu-system-x86 1:8.2.2+ds-0ubuntu1.18 14602e262627adac030329d2cecfee5f6c0938b34566ff2ea2d4c9a9eb02430d http://archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages
+quay.io/openstack.kolla/sandredu-agent:2026.2-ubuntu-noble 6635ff25792c 1.14 GB
+localhost/sandredu/sandredu-agent:dev 6635ff25792c 1.14 GB
+localhost/sandredu/sandredu-agent:dev-2025.1 c3c952763c3b 1.03 GB
+quay.io/openstack.kolla/sandredu-agent:2025.1-ubuntu-noble c3c952763c3b 1.03 GB
+== deploy 16:53:42
+2026-11-12T16:53:42Z start sd-deploy
+2026-11-12T16:54:57Z done sd-deploy

@@ -1,0 +1,7 @@
+time: 2026-11-12T16:55:44Z
+vendor: AuthenticAMD; virt (this VM on its host): kvm
+cpus with svm or vmx: 0 of 4
+modprobe kvm_amd: modprobe: ERROR: could not insert 'kvm_amd': Operation not supported
+kvm modules: kvm
+/dev/kvm: ls: cannot access '/dev/kvm': No such file or directory
+kernel: [    4.485331] systemd[1]: Detected virtualization kvm. [   48.233397] kvm_amd: SVM not supported by CPU 1 [  485.547106] kvm_amd: SVM not supported by CPU 0 

@@ -1,0 +1,2 @@
+sandredu-api/sandredu.conf:warm_network_attach = false
+sandredu-conductor/sandredu.conf:warm_network_attach = false

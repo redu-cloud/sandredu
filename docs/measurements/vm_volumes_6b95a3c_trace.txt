@@ -1,0 +1,67 @@
+== run 6b95a3c: 2026-11-13 00:10:51 to 00:11:02 UTC, volume edbf6a75-5c1d-4146-a679-bb7050b1bd22
+-- Cinder API (cinder-api.log): attachments and the volume's GETs
+2026-11-13 00:10:52.441 GET volumes/edbf6a75-5c1d-4146-a679-bb7050b1bd22 
+2026-11-13 00:10:52.452 volumes/edbf6a75-5c1d-4146-a679-bb7050b1bd22 200
+2026-11-13 00:10:53.459 GET volumes/edbf6a75-5c1d-4146-a679-bb7050b1bd22 
+2026-11-13 00:10:53.470 volumes/edbf6a75-5c1d-4146-a679-bb7050b1bd22 200
+2026-11-13 00:10:53.810 GET volumes/edbf6a75-5c1d-4146-a679-bb7050b1bd22 
+2026-11-13 00:10:53.820 volumes/edbf6a75-5c1d-4146-a679-bb7050b1bd22 200
+2026-11-13 00:10:54.320 GET volumes/edbf6a75-5c1d-4146-a679-bb7050b1bd22 
+2026-11-13 00:10:54.331 volumes/edbf6a75-5c1d-4146-a679-bb7050b1bd22 200
+2026-11-13 00:10:55.565 POST attachments 
+2026-11-13 00:10:55.919 attachments 200
+2026-11-13 00:10:57.666 POST attachments/1b2b7dc0-e383-44fe-816b-0f4726067e0a/action 
+2026-11-13 00:10:57.682 attachments/1b2b7dc0-e383-44fe-816b-0f4726067e0a/action 204
+2026-11-13 00:10:57.703 GET volumes/edbf6a75-5c1d-4146-a679-bb7050b1bd22 
+2026-11-13 00:10:57.714 volumes/edbf6a75-5c1d-4146-a679-bb7050b1bd22 200
+2026-11-13 00:10:58.035 DELETE attachments/1b2b7dc0-e383-44fe-816b-0f4726067e0a 
+2026-11-13 00:10:58.329 attachments/1b2b7dc0-e383-44fe-816b-0f4726067e0a 200
+2026-11-13 00:10:58.431 GET volumes/edbf6a75-5c1d-4146-a679-bb7050b1bd22 
+2026-11-13 00:10:58.443 volumes/edbf6a75-5c1d-4146-a679-bb7050b1bd22 200
+2026-11-13 00:10:58.708 GET volumes/edbf6a75-5c1d-4146-a679-bb7050b1bd22 
+2026-11-13 00:10:58.718 volumes/edbf6a75-5c1d-4146-a679-bb7050b1bd22 200
+2026-11-13 00:10:59.062 POST attachments 
+2026-11-13 00:10:59.424 attachments 200
+2026-11-13 00:11:00.736 POST attachments/6283f380-9499-4b26-b8f8-60e10d565253/action 
+2026-11-13 00:11:00.755 attachments/6283f380-9499-4b26-b8f8-60e10d565253/action 204
+2026-11-13 00:11:00.987 DELETE attachments/6283f380-9499-4b26-b8f8-60e10d565253 
+2026-11-13 00:11:01.230 attachments/6283f380-9499-4b26-b8f8-60e10d565253 200
+2026-11-13 00:11:01.321 GET volumes/edbf6a75-5c1d-4146-a679-bb7050b1bd22 
+2026-11-13 00:11:01.334 volumes/edbf6a75-5c1d-4146-a679-bb7050b1bd22 200
+2026-11-13 00:11:01.730 GET volumes/edbf6a75-5c1d-4146-a679-bb7050b1bd22 
+2026-11-13 00:11:01.741 volumes/edbf6a75-5c1d-4146-a679-bb7050b1bd22 200
+2026-11-13 00:11:01.747 DELETE volumes/edbf6a75-5c1d-4146-a679-bb7050b1bd22?cascade=False&force=False 
+2026-11-13 00:11:01.767 volumes/edbf6a75-5c1d-4146-a679-bb7050b1bd22?cascade=False&force=False 202
+-- agent (sandredu-agent.log): os-brick and destroys
+2026-11-13 00:10:55.289 2 WARNING os_brick.initiator.connectors.nvmeof Could not find nvme_core/parameters/multipath: FileNotFoundError: [Errno 2] No such file or directory: '/sys/module/nvme_core/par
+2026-11-13 00:10:55.309 2 WARNING os_brick.privileged.nvmeof Could not generate host nqn: [Errno 2] No such file or directory: 'nvme': FileNotFoundError: [Errno 2] No such file or directory: 'nvme'
+2026-11-13 00:10:55.311 2 INFO os_brick.initiator.connectors.lightos Current host hostNQN  and IP(s) are ['192.168.122.211', 'fe80::5054:ff:fe26:41c4', '10.99.0.1', 'fe80::4cdc:d7ff:fe1e:c6c2', 'fe80:
+2026-11-13 00:10:55.935 2 INFO os_brick.initiator.connectors.iscsi Trying to connect to iSCSI portal 192.168.122.211:3260
+2026-11-13 00:10:55.992 2 WARNING os_brick.initiator.connectors.iscsi iscsiadm stderr output when getting sessions: iscsiadm: No active sessions.
+2026-11-13 00:10:58.352 2 INFO sandredu.agent.manager sandbox b55ef32c-2ae8-4f15-8f9b-a35f840ff1c8 destroyed (api) in 499.2 ms: owner process and VM 477.2, network 22.0
+2026-11-13 00:10:59.439 2 INFO os_brick.initiator.connectors.iscsi Trying to connect to iSCSI portal 192.168.122.211:3260
+2026-11-13 00:10:59.498 2 WARNING os_brick.initiator.connectors.iscsi iscsiadm stderr output when getting sessions: iscsiadm: No active sessions.
+2026-11-13 00:11:01.259 2 INFO sandredu.agent.manager sandbox 3afeeca3-c594-4c69-a599-fe54da11cbba destroyed (api) in 459.7 ms: owner process and VM 431.8, network 28.0
+2026-11-13 00:11:01.678 2 INFO sandredu.agent.manager sandbox 2c84439e-fc72-40ab-ad05-2349fb072b1e destroyed (api) in 77.3 ms: owner process and VM 54.1, network 23.1
+-- event logs (GET /v1/sandboxes/<id>/events, archived)
+b55ef32c 00:10:55.043 shim.start 
+b55ef32c 00:10:55.130 vm.restored 
+b55ef32c 00:10:55.139 sandbox.claim 
+b55ef32c 00:10:55.148 vm.resumed 
+b55ef32c 00:10:57.662 volume.attached {"volume_id": "edbf6a75-5c1d-4146-a679-bb7050b1bd22", "slot": 0, "guest_device": "vdc", "mount_path": "/data", "formatted": true, "ms": 610.888}
+b55ef32c 00:10:57.895 volume.detached {"volume_id": "edbf6a75-5c1d-4146-a679-bb7050b1bd22", "slot": 0, "unmounted": true}
+b55ef32c 00:10:57.895 vm.destroyed 
+3afeeca3 00:10:58.962 shim.start 
+3afeeca3 00:10:59.047 vm.restored 
+3afeeca3 00:10:59.052 sandbox.claim 
+3afeeca3 00:10:59.057 vm.resumed 
+3afeeca3 00:11:00.731 volume.attached {"volume_id": "edbf6a75-5c1d-4146-a679-bb7050b1bd22", "slot": 0, "guest_device": "vdc", "mount_path": "/data", "formatted": false, "ms": 171.144}
+3afeeca3 00:11:00.843 volume.detached {"volume_id": "edbf6a75-5c1d-4146-a679-bb7050b1bd22", "slot": 0, "unmounted": true}
+3afeeca3 00:11:00.843 vm.destroyed 
+
+== os-brick lock files in the agent's [oslo_concurrency] lock_path
+-rw-r--r-- 1 root root     0 Nov 12 22:18 os-brick-connect_to_iscsi_portal-192.168.122.211:3260-iqn.2010-10.org.openstack:volume-0d8fa1af-9267-410c-be9e-c63724bd5a76
+-rw-r--r-- 1 root root     0 Nov 12 22:51 os-brick-connect_to_iscsi_portal-192.168.122.211:3260-iqn.2010-10.org.openstack:volume-34981fe2-927b-4571-bc43-2942c6ece644
+-rw-r--r-- 1 root root     0 Nov 12 22:09 os-brick-connect_to_iscsi_portal-192.168.122.211:3260-iqn.2010-10.org.openstack:volume-cc2c7751-9780-42f7-b6a7-42f6c5a48936
+-rw-r--r-- 1 root root     0 Nov 13 00:10 os-brick-connect_to_iscsi_portal-192.168.122.211:3260-iqn.2010-10.org.openstack:volume-edbf6a75-5c1d-4146-a679-bb7050b1bd22
+-rw-r--r-- 1 root root     0 Nov 12 22:09 os-brick-connect_volume

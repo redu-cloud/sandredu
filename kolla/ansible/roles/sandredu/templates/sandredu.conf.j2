@@ -1,0 +1,203 @@
+[DEFAULT]
+debug = {{ sandredu_logging_debug }}
+log_dir = /var/log/kolla/sandredu
+{% if service_name == 'sandredu-api' %}
+log_file = /var/log/kolla/sandredu/sandredu-api.log
+{% elif service_name == 'sandredu-conductor' %}
+log_file = /var/log/kolla/sandredu/sandredu-conductor.log
+{% elif service_name == 'sandredu-agent' %}
+log_file = /var/log/kolla/sandredu/sandredu-agent.log
+{% endif %}
+transport_url = {{ rpc_transport_url }}
+host = {{ sandredu_host }}
+state_path = /var/lib/sandredu
+
+[api]
+bind_host = {{ api_interface_address }}
+bind_port = {{ sandredu_api_listen_port }}
+auth_strategy = keystone
+data_path = {{ sandredu_data_path }}
+caller_check_cache_s = {{ sandredu_api_caller_check_cache_s }}
+
+{% if sandredu_template_builds | bool %}
+[template_builds]
+enabled = true
+guest_agent_path = /var/lib/sandredu/sandredu-guest
+work_dir = /var/lib/sandredu/template-builds
+kernel_image_id = {{ sandredu_template_builds_kernel_image_id }}
+{% if sandredu_template_builds_allowed_registries %}
+allowed_registries = {{ sandredu_template_builds_allowed_registries | join(',') }}
+{% endif %}
+{% if sandredu_template_builds_deny_cidrs %}
+deny_cidrs = {{ sandredu_template_builds_deny_cidrs | join(',') }}
+{% endif %}
+
+{% endif %}
+{% if enable_sandredu_wsproxy | bool %}
+[wsproxy]
+base_url = {{ sandredu_wsproxy_public_url }}
+allow_plain_agents = {{ sandredu_wsproxy_allow_plain_agents | bool }}
+
+{% endif %}
+[data_path]
+{% if service_name == 'sandredu-agent' and sandredu_data_path_host_key is defined and sandredu_data_path_host_key.stdout is defined %}
+# this host's own key (issue #11): agents never get the shared secret
+host_key = {{ sandredu_data_path_host_key.stdout }}
+{% else %}
+secret = {{ sandredu_data_path_secret }}
+{% endif %}
+{% if sandredu_enable_tls_backend | bool %}
+{% if service_name == 'sandredu-agent' %}
+cert_file = /etc/sandredu/certs/sandredu-cert.pem
+key_file = /etc/sandredu/certs/sandredu-key.pem
+{% endif %}
+ca_file = {{ openstack_cacert }}
+{% endif %}
+
+[database]
+connection = mysql+pymysql://{{ sandredu_database_user }}:{{ sandredu_database_password }}@{{ sandredu_database_address }}/{{ sandredu_database_name }}{{ '?ssl_ca=' ~ openstack_cacert if sandredu_database_enable_tls_internal | bool }}
+connection_recycle_time = {{ sandredu_database_connection_recycle_time }}
+max_pool_size = {{ sandredu_api_database_max_pool_size if service_name == 'sandredu-api' else database_max_pool_size }}
+
+[keystone_authtoken]
+service_type = sandbox
+include_service_catalog = {{ sandredu_include_service_catalog }}
+memcache_security_strategy = {{ memcache_security_strategy }}
+memcache_secret_key = {{ memcache_secret_key }}
+memcached_servers = {% for host in groups['memcached'] %}{{ 'api' | kolla_address(host) | put_address_in_context('memcache') }}:{{ memcached_port }}{% if not loop.last %},{% endif %}{% endfor %}
+
+www_authenticate_uri = {{ keystone_public_url }}
+project_domain_name = {{ default_project_domain_name }}
+project_name = service
+user_domain_name = {{ default_user_domain_name }}
+username = {{ sandredu_keystone_user }}
+password = {{ sandredu_keystone_password }}
+auth_url = {{ keystone_internal_url }}
+auth_type = password
+cafile = {{ openstack_cacert }}
+region_name = {{ openstack_region_name }}
+
+{% for section in ['placement', 'neutron', 'glance'] + (['cinder'] if enable_cinder | bool else []) %}
+[{{ section }}]
+auth_type = password
+auth_url = {{ keystone_internal_url }}
+username = {{ sandredu_keystone_user }}
+password = {{ sandredu_keystone_password }}
+user_domain_name = {{ default_user_domain_name }}
+project_name = service
+project_domain_name = {{ default_project_domain_name }}
+region_name = {{ openstack_region_name }}
+cafile = {{ openstack_cacert }}
+valid_interfaces = internal
+{% if section == 'placement' %}
+capacity_mode = {{ sandredu_capacity_mode }}
+compute_node_name = {{ sandredu_host }}
+{% elif section == 'neutron' %}
+sandbox_network_id = {{ sandredu_sandbox_network_id }}
+{% if sandredu_floating_network_id %}
+floating_network_id = {{ sandredu_floating_network_id }}
+{% endif %}
+{% if sandredu_sandbox_security_group %}
+security_groups = {{ sandredu_sandbox_security_group }}
+{% endif %}
+{% elif section == 'cinder' %}
+my_ip = {{ api_interface_address }}
+{% endif %}
+
+{% endfor %}
+[agent]
+engines = {{ sandredu_engines | join(',') }}
+shim_launcher = {{ sandredu_shim_launcher }}
+keep_warm_running = {{ sandredu_keep_warm_running }}
+vmm_socket = /var/lib/sandredu/vmm.sock
+vmm_standby = {{ sandredu_vmm_standby }}
+park_pool_ports = {{ sandredu_park_pool_ports }}
+rename_pool_ports = {{ sandredu_rename_pool_ports }}
+disk_gb = {{ sandredu_agent_disk_gb }}
+max_sandboxes = {{ sandredu_agent_max_sandboxes }}
+usage_interval_s = {{ sandredu_agent_usage_interval_s }}
+idle_suspend_s = {{ sandredu_agent_idle_suspend_s }}
+egress_deny_cidrs = {{ sandredu_egress_deny_cidrs | join(',') }}
+egress_host_allow = {{ sandredu_agent_egress_host_allow | join(',') }}
+direct_port = {{ sandredu_agent_direct_port }}
+network_enabled = {{ sandredu_network_enabled }}
+data_path_bind = {{ api_interface_address }}
+data_path_port = {{ sandredu_agent_data_path_port if sandredu_data_path == 'direct' else 0 }}
+
+[firecracker]
+firecracker_bin = /usr/local/bin/firecracker
+jailer_bin = /usr/local/bin/jailer
+use_jailer = {{ sandredu_use_jailer }}
+volume_slots = {{ sandredu_volume_slots }}
+chroot_base = /var/lib/sandredu/jail
+
+[cloud_hypervisor]
+ch_bin = /usr/local/bin/cloud-hypervisor
+landlock = {{ sandredu_ch_landlock }}
+cgroup_limits = {{ sandredu_ch_cgroup_limits }}
+unprivileged = {{ sandredu_ch_unprivileged }}
+
+[qemu]
+qemu_bin = /usr/bin/qemu-system-x86_64
+accel = {{ sandredu_qemu_accel }}
+cgroup_limits = {{ sandredu_qemu_cgroup_limits }}
+unprivileged = {{ sandredu_qemu_unprivileged }}
+
+[quota]
+driver = {{ sandredu_quota_driver }}
+
+[oslo_limit]
+auth_type = password
+auth_url = {{ keystone_internal_url }}
+username = {{ sandredu_keystone_user }}
+password = {{ sandredu_keystone_password }}
+user_domain_name = {{ default_user_domain_name }}
+project_name = service
+project_domain_name = {{ default_project_domain_name }}
+region_name = {{ openstack_region_name }}
+cafile = {{ openstack_cacert }}
+valid_interfaces = internal
+endpoint_service_type = sandbox
+endpoint_service_name = sandredu
+endpoint_region_name = {{ openstack_region_name }}
+endpoint_interface = internal
+
+[seam]
+driver = default
+warm_per_template = {{ sandredu_warm_per_template }}
+warm_max_per_template = {{ sandredu_warm_max_per_template }}
+warm_on_networks = {{ sandredu_warm_on_networks | bool }}
+warm_per_network = {{ sandredu_warm_per_network }}
+warm_network_max_per_host = {{ sandredu_warm_network_max_per_host }}
+warm_network_max_per_project = {{ sandredu_warm_network_max_per_project }}
+
+{% if sandredu_policy_file is defined %}
+[oslo_policy]
+policy_file = {{ sandredu_policy_file }}
+{% endif %}
+
+[oslo_messaging_notifications]
+transport_url = {{ notify_transport_url }}
+{% if sandredu_enabled_notification_topics %}
+driver = messagingv2
+topics = {{ sandredu_enabled_notification_topics | map(attribute='name') | join(',') }}
+{% else %}
+driver = noop
+{% endif %}
+
+[oslo_messaging_rabbit]
+use_queue_manager = true
+heartbeat_in_pthread = false
+{% if om_enable_rabbitmq_tls | bool %}
+ssl = true
+ssl_ca_file = {{ om_rabbitmq_cacert }}
+{% endif %}
+rabbit_quorum_queue = true
+{% if om_enable_rabbitmq_stream_fanout | bool %}
+rabbit_stream_fanout = true
+rabbit_qos_prefetch_count = {{ om_rabbitmq_qos_prefetch_count }}
+{% endif %}
+rabbit_transient_quorum_queue = true
+
+[oslo_concurrency]
+lock_path = /var/lib/sandredu/tmp

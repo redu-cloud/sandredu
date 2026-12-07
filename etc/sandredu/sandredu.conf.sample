@@ -1,0 +1,2971 @@
+[DEFAULT]
+
+#
+# From oslo.log
+#
+
+# If set to true, the logging level will be set to DEBUG instead of the default
+# INFO level. (boolean value)
+# Note: This option can be changed without restarting.
+#debug = false
+
+# The name of a logging configuration file. This file is appended to any
+# existing logging configuration files. For details about logging configuration
+# files, see the Python logging module documentation. Note that when logging
+# configuration files are used then all logging configuration is set in the
+# configuration file and other logging configuration options are ignored (for
+# example, log-date-format). (string value)
+# Note: This option can be changed without restarting.
+# Deprecated group/name - [DEFAULT]/log_config
+#log_config_append = <None>
+
+# Defines the format string for %%(asctime)s in log records. Default:
+# %(default)s . This option is ignored if log_config_append is set. (string
+# value)
+#log_date_format = %Y-%m-%d %H:%M:%S
+
+# (Optional) Name of log file to send logging output to. If no default is set,
+# logging will go to stderr as defined by use_stderr. This option is ignored if
+# log_config_append is set. (string value)
+# Deprecated group/name - [DEFAULT]/logfile
+#log_file = <None>
+
+# (Optional) The base directory used for relative log_file  paths. This option
+# is ignored if log_config_append is set. (string value)
+# Deprecated group/name - [DEFAULT]/logdir
+#log_dir = <None>
+
+# Use syslog for logging. Existing syslog format is DEPRECATED and will be
+# changed later to honor RFC5424. This option is ignored if log_config_append
+# is set. (boolean value)
+#use_syslog = false
+
+# Enable journald for logging. If running in a systemd environment you may wish
+# to enable journal support. Doing so will use the journal native protocol
+# which includes structured metadata in addition to log messages.This option is
+# ignored if log_config_append is set. (boolean value)
+#use_journal = false
+
+# Syslog facility to receive log lines. This option is ignored if
+# log_config_append is set. (string value)
+#syslog_log_facility = LOG_USER
+
+# Use JSON formatting for logging. This option is ignored if log_config_append
+# is set. (boolean value)
+#use_json = false
+
+# Log output to standard error. This option is ignored if log_config_append is
+# set. (boolean value)
+#use_stderr = false
+
+# (Optional) Set the 'color' key according to log levels. This option takes
+# effect only when logging to stderr or stdout is used. This option is ignored
+# if log_config_append is set. (boolean value)
+#log_color = false
+
+# The amount of time before the log files are rotated. This option is ignored
+# unless log_rotation_type is set to "interval". (integer value)
+#log_rotate_interval = 1
+
+# Rotation interval type. The time of the last file change (or the time when
+# the service was started) is used when scheduling the next rotation. (string
+# value)
+# Possible values:
+# Seconds - <No description provided>
+# Minutes - <No description provided>
+# Hours - <No description provided>
+# Days - <No description provided>
+# Weekday - <No description provided>
+# Midnight - <No description provided>
+#log_rotate_interval_type = days
+
+# Maximum number of rotated log files. (integer value)
+#max_logfile_count = 30
+
+# Log file maximum size in MB. This option is ignored if "log_rotation_type" is
+# not set to "size". (integer value)
+#max_logfile_size_mb = 200
+
+# Log rotation type. (string value)
+# Possible values:
+# interval - Rotate logs at predefined time intervals.
+# size - Rotate logs once they reach a predefined size.
+# none - Do not rotate log files.
+#log_rotation_type = none
+
+# Format string to use for log messages with context. Used by
+# oslo_log.formatters.ContextFormatter (string value)
+#logging_context_format_string = %(asctime)s.%(msecs)03d %(process)d %(levelname)s %(name)s [%(global_request_id)s %(request_id)s %(user_identity)s] %(instance)s%(message)s
+
+# Format string to use for log messages when context is undefined. Used by
+# oslo_log.formatters.ContextFormatter (string value)
+#logging_default_format_string = %(asctime)s.%(msecs)03d %(process)d %(levelname)s %(name)s [-] %(instance)s%(message)s
+
+# Additional data to append to log message when logging level for the message
+# is DEBUG. Used by oslo_log.formatters.ContextFormatter (string value)
+#logging_debug_format_suffix = %(funcName)s %(pathname)s:%(lineno)d
+
+# Prefix each line of exception output with this format. Used by
+# oslo_log.formatters.ContextFormatter (string value)
+#logging_exception_prefix = %(asctime)s.%(msecs)03d %(process)d ERROR %(name)s %(instance)s
+
+# Defines the format string for %(user_identity)s that is used in
+# logging_context_format_string. Used by oslo_log.formatters.ContextFormatter
+# (string value)
+#logging_user_identity_format = %(user)s %(project)s %(domain)s %(system_scope)s %(user_domain)s %(project_domain)s
+
+# List of package logging levels in logger=LEVEL pairs. This option is ignored
+# if log_config_append is set. (list value)
+#default_log_levels = amqp=WARN,boto=WARN,sqlalchemy=WARN,suds=INFO,oslo.messaging=INFO,oslo_messaging=INFO,iso8601=WARN,requests.packages.urllib3.connectionpool=WARN,urllib3.connectionpool=WARN,websocket=WARN,requests.packages.urllib3.util.retry=WARN,urllib3.util.retry=WARN,keystonemiddleware=WARN,routes.middleware=WARN,stevedore=WARN,taskflow=WARN,keystoneauth=WARN,oslo.cache=INFO,oslo_policy=INFO,dogpile.core.dogpile=INFO
+
+# Enables or disables publication of error events. (boolean value)
+#publish_errors = false
+
+# The format for an instance that is passed with the log message. (string
+# value)
+#instance_format = "[instance: %(uuid)s] "
+
+# The format for an instance UUID that is passed with the log message. (string
+# value)
+#instance_uuid_format = "[instance: %(uuid)s] "
+
+# Interval, number of seconds, of log rate limiting. (integer value)
+#rate_limit_interval = 0
+
+# Maximum number of logged messages per rate_limit_interval. (integer value)
+#rate_limit_burst = 0
+
+# Log level name used by rate limiting. Logs with level greater or equal to
+# rate_limit_except_level are not filtered. An empty string means that all
+# levels are filtered. (string value)
+# Possible values:
+# CRITICAL - <No description provided>
+# ERROR - <No description provided>
+# INFO - <No description provided>
+# WARNING - <No description provided>
+# DEBUG - <No description provided>
+# '' - <No description provided>
+#rate_limit_except_level = CRITICAL
+
+# Enables or disables fatal status of deprecations. (boolean value)
+#fatal_deprecations = false
+
+#
+# From oslo.messaging
+#
+
+# Size of executor thread pool when executor is threading or eventlet. (integer
+# value)
+# Deprecated group/name - [DEFAULT]/rpc_thread_pool_size
+#executor_thread_pool_size = 64
+
+# Seconds to wait for a response from a call. (integer value)
+#rpc_response_timeout = 60
+
+# The network address and optional user credentials for connecting to the
+# messaging backend, in URL format. The expected format is:
+#
+# driver://[user:pass@]host:port[,[userN:passN@]hostN:portN]/virtual_host?query
+#
+# Example: rabbit://rabbitmq:password@127.0.0.1:5672//
+#
+# For full details on the fields in the URL see the documentation of
+# oslo_messaging.TransportURL at
+# https://docs.openstack.org/oslo.messaging/latest/reference/transport.html
+# (string value)
+#transport_url = rabbit://
+
+# The default exchange under which topics are scoped. May be overridden by an
+# exchange name specified in the transport_url option. (string value)
+#control_exchange = openstack
+
+# Add an endpoint to answer to ping calls. Endpoint is named
+# oslo_rpc_server_ping (boolean value)
+#rpc_ping_enabled = false
+
+#
+# From sandredu
+#
+
+# Name of this host. On hosts shared with nova-compute it must equal the
+# compute node's resource provider name and the OVN chassis hostname. (string
+# value)
+#
+# This option has a sample default set, which means that
+# its actual default value may vary from the one documented
+# below.
+#host = <current hostname>
+
+# Top-level directory for sandredu state. (string value)
+#state_path = /var/lib/sandredu
+
+# At the API's, conductor's and agent's start, cap glibc malloc's arenas at
+# this many (mallopt M_ARENA_MAX, as the MALLOC_ARENA_MAX environment variable
+# does); 0 leaves glibc's default (8 per CPU on 64-bit). Threaded services keep
+# memory they freed in per-thread arenas: in the 2026.2 release soak the
+# conductor's and agent's growth was such memory, not objects kept (issue #17).
+# With 2 in a 4-hour soak the conductor's free memory in its arenas stayed at 4
+# to 7 MiB instead of 40 to 51, its RSS about 40 MB lower and nearly flat, at
+# 2.5 % fewer cycles; the API's RSS grew faster (proposal P25). (integer value)
+# Minimum value: 0
+#malloc_arena_max = 0
+
+
+[agent]
+
+#
+# From sandredu
+#
+
+# Engines enabled on this host: firecracker, cloud-hypervisor, qemu (the last
+# one also runs without /dev/kvm, by software emulation; see [qemu]). (list
+# value)
+#engines = firecracker
+
+# Where each sandbox's owner logic runs. (string value)
+# Possible values:
+# process - one owner process (sandredu-shim) per sandbox (production)
+# inline - the owner logic runs inside the agent (tests)
+#shim_mode = process
+
+# Python interpreter for shims; empty = the agent's own. (string value)
+#shim_python =
+
+# Which process starts the owner processes ([agent] shim_mode = process).
+# (string value)
+# Possible values:
+# vmm - children of sandredu-vmm: they survive agent restarts, and their VMs
+# get per-VM cgroups below the vmm's delegated cgroup (production)
+# local - children of the agent (development without sandredu-vmm)
+#shim_launcher = vmm
+
+# Owner processes sandredu-vmm keeps started ahead of need with sandredu
+# imported, so a cold create's or a warm fill's owner process skips the
+# interpreter's start and the imports (22.8 instead of 79.9 ms on a bare host).
+# About 10 MB of memory each; 0 turns it off. The agent tells the vmm at every
+# report. (integer value)
+# Minimum value: 0
+#vmm_standby = 2
+
+# The share of this host's CPU threads (os.cpu_count()) all its sandboxes
+# together may use: 0.5 on 12 threads is 6 CPUs, never less than one. 0 = no
+# cap. Written as the cpu.max of the sandboxes' parent cgroup, over the cap
+# each VM's own cgroup puts on it (its vCPUs). The agent sends it to sandredu-
+# vmm at every report and the vmm writes it (the vmm reads no configuration: a
+# change there would restart it and end every sandbox on the host); GET
+# /v1/hosts shows what is in effect as capacity.sandboxes_cpu_max (null: not
+# known, such as with a vmm from before it). Needs shim_launcher = vmm and an
+# engine with cgroup limits ([firecracker] cgroup_limits). Meant for
+# [placement] book_vcpus = false (docs/placement.md). (floating point value)
+# Minimum value: 0.0
+# Maximum value: 1.0
+#sandboxes_cpu_share = 0.0
+
+# sandredu-vmm control socket. (string value)
+#vmm_socket = $state_path/vmm.sock
+
+# Warm VMs left running are claimed faster: no resume and an awake guest
+# (measured: create plus first command 36.4 ms against 46.3 ms median, about 1
+# MiB more memory and 0.05 % of a CPU per idle VM over 10 minutes;
+# docs/report.md). (string value)
+# Possible values:
+# none - pause every warm VM until it is claimed
+# public - keep warm VMs of public templates (admins publish them) running and
+# pause the rest: a member's private image cannot burn CPU in warm VMs nobody
+# pays for
+# all - keep every warm VM running (only for clouds whose templates are all
+# trusted)
+#keep_warm_running = public
+
+# Run the template's warm-up command in each warm clone before pausing it
+# (measured: halves the first command on the critical path, RUNLOG 2026-11-07
+# 00:24). (boolean value)
+#prefault = true
+
+# Also run the warm-up command in a VM made for a cold create, before the
+# create answers. Off since 2026-11-07: measured on 2026.2 (cold create plus
+# `node -v`, 11 each, on, off, on) the create was about 140 ms faster without
+# it and the first command about 90 ms slower, even with the warm-up command as
+# the first command (issue #15). (boolean value)
+#prefault_cold = false
+
+# MiB of free guest memory each warm VM writes once at warm fill (in /dev/shm,
+# at most half the guest's memory), so the first commands after a claim find
+# their pages already backed on the host. Costs that much host memory per warm
+# VM, kept until the VM ends. 0: off. (integer value)
+# Minimum value: 0
+# Maximum value: 4096
+#prefault_memory_mb = 0
+
+# Seconds between state reports to the conductor. (integer value)
+#report_interval = 10
+
+# Address of the agent's data path listener (the host's internal API address).
+# (host address value)
+#data_path_bind = 127.0.0.1
+
+# Port of the agent's data path listener; 0 turns it off. (port value)
+# Minimum value: 0
+# Maximum value: 65535
+#data_path_port = 0
+
+# URL the API uses to reach this agent's data path; default
+# http://<data_path_bind>:<port>. (string value)
+#data_path_url =
+
+# Neutron ports kept ready on this host for cold creates on the sandbox network
+# (a port create costs about 350 ms, 1.3 s under load on 2025.1). 0 turns the
+# pool off. (integer value)
+# Minimum value: 0
+#port_pool_size = 2
+
+# A deleted sandbox's port on the shared sandbox network goes back into the
+# port pool when it has room (renamed in Neutron off the delete's path) instead
+# of being deleted. The next sandbox on this host may get the same address.
+# (boolean value)
+#port_recycle = true
+
+# Keep one Neutron port ready on this host per project and network of the
+# owner's while a sandbox of that project has its port on that network here
+# (running, paused or suspended): made in the background after a create onto
+# that network was answered here, in the project, with the security groups
+# Neutron reported on that create's port, bound to this host. The next move
+# ([api] warm_network_attach) or cold create onto that network for that project
+# that asks for the same groups (or none, as that create did) takes it after
+# one look at it in Neutron, instead of a port create; a port gone or changed
+# meanwhile is not used. Groups a create names get a ready port only once a
+# later create on that network here named the same groups, and a port without
+# port security never is one. Deleted with the last such sandbox here and at
+# the agent's start. Never on the sandbox network, never for a create on the
+# owner's own port (port_id). Each ready port counts against the project's port
+# quota, holds an address of its subnet and keeps the groups it carries in use
+# while it waits; it keeps the network from being deleted only while a sandbox
+# of the project is on it here, which does that already (docs/warm-networks.md,
+# section 9). For redu: turn it on only together with redu's shared closed
+# group (one group per rule set): with its group per create no create repeats
+# its groups, so no ready port is ever made or taken. Off: no ready ports.
+# (boolean value)
+#ready_ports = false
+
+# When a sandbox's port goes back into the port pool, keep its OVS interface
+# too: down, without addresses, in the network namespace sbpark, and move it
+# into the next sandbox's namespace instead of making a new one. A sandbox
+# whose port comes from the pool then moves no network device out of the host's
+# root namespace, which Nova's libvirt 10.0 answers with an mdevctl thread each
+# (issue #19), and its port is already plugged and installed by OVN. (boolean
+# value)
+#park_pool_ports = false
+
+# Rename a pool port in Neutron to the sandbox that takes it (name,
+# device_owner, device_id) and back to a pool port when it returns. Off: a
+# recycled port costs Neutron no call, and a returned port can be taken again
+# as soon as OVN has released its conntrack zone (the zone's flush confirmed),
+# not after a rename, which waits behind every other port call under churn
+# (issue #20). Ports then keep their pool name and owner while sandboxes use
+# them, so `openstack port list --device-id <sandbox>` finds nothing; the agent
+# finds a sandbox's port through its OVS interface. Needs OVN. Off by default
+# since 0.1.0 (proposal P24: under churn on 2026.2 cold creates took 490 ms
+# median without the renames and about 3.5 s with them); true keeps the Neutron
+# names. (boolean value)
+#rename_pool_ports = false
+
+# Seconds a sandbox's port on the shared sandbox network ([neutron]
+# sandbox_network_id) may take to get an ARP answer from its subnet's gateway,
+# asked from the sandbox's namespace once OVN marked the port installed. A pool
+# port that gets none is deleted and the sandbox gets a new port; a new port
+# that gets none is used anyway (a warning) and is not recycled. Once two ports
+# in a row got none, the gateway or the host's OVN is taken to be silent: the
+# port is used, and the check pauses on that network for a minute. Checked only
+# when a Neutron port holds the gateway's address (a router). A recycled pool
+# port once gave every sandbox no egress while OVN showed it bound (reported
+# from a Kolla 2026.1 cloud, 2026-11-15). 0 turns the check off. (floating
+# point value)
+# Minimum value: 0
+#gateway_check_s = 2.0
+
+# A snapshot nobody started a VM from for this long, and no live sandbox uses,
+# is removed (it is rebuilt on the next request for that shape). 0 keeps them.
+# (integer value)
+# Minimum value: 0
+#snapshot_unused_hours = 72
+
+# Local files of a deleted template, and stale snapshots, are removed once
+# older than this. (integer value)
+# Minimum value: 0
+#template_gc_min_age_s = 600
+
+# MiB of guest events (process starts and exits reported from inside the VM,
+# advisory) written to one sandbox's event log; beyond it they are counted, not
+# written. Host records are not limited. Untrusted code decides how many guest
+# events there are. (integer value)
+# Minimum value: 1
+#events_guest_max_mb = 64
+
+# Guest events per second written to one sandbox's event log (a burst of ten
+# seconds' worth is allowed); the rest are counted, not written. Rules see
+# every event either way. (integer value)
+# Minimum value: 1
+#events_guest_rate = 200
+
+# Hours an archived event log of a destroyed sandbox
+# (<state>/sandboxes/archive/<UTC day>/<id>.events.jsonl) is kept on the host
+# at least; whole days are removed, so up to a day longer. 0 keeps them
+# forever. Not for sandboxes of long_retention_projects. (integer value)
+# Minimum value: 0
+#events_retention_hours = 168
+
+# Project ids whose destroyed sandboxes' event logs get the long retention
+# instead of events_retention_hours: kept in full for long_retention_full_days,
+# then as a summary (times, event kinds, byte sizes and durations; no commands,
+# paths, output, hosts, addresses or ports) until long_retention_days after the
+# sandbox's end, then deleted. Such a log is archived under
+# <state>/sandboxes/archive-long/<UTC day>/, which events_retention_hours never
+# prunes. The deleted rows of these projects' sandboxes stay in the database as
+# long, with their name, metadata and addresses cleared once
+# purge_deleted_after_days passed, so GET /v1/sandboxes/{id}/events still finds
+# the host. Read by the agent and the conductor: set the same value for both
+# (/etc/kolla/config/sandredu.conf). Empty: every sandbox as before. (list
+# value)
+#long_retention_projects =
+
+# Days after a sandbox's end its event log is kept in full, for
+# long_retention_projects; then it is replaced by its summary. Whole days, so
+# up to a day longer. (integer value)
+# Minimum value: 1
+#long_retention_full_days = 30
+
+# Days after a sandbox's end its event log's summary is deleted, for
+# long_retention_projects (counted from the end, not from the summary). Whole
+# days, so up to a day longer. At or under long_retention_full_days the log is
+# deleted in full at this age, with no summary. Read by the agent and the
+# conductor: set the same value for both. (integer value)
+# Minimum value: 1
+#long_retention_days = 730
+
+# Days a sandbox with no end keeps the records of its live event log in full
+# (decision D21's default, P39): its log is closed into a part at each UTC day,
+# and a part whose day ended more than this many days ago is replaced by its
+# summary, one record of hourly counts, sizes and durations without content.
+# Sandboxes with an end keep their live log whole, as before. The conductor
+# names the sandboxes with no end to their hosts once an hour; owner processes
+# read the value when told. Read by the agent. (integer value)
+# Minimum value: 1
+# Maximum value: 36500
+#no_end_log_full_days = 30
+
+# Days after which those summaries are merged into one trimmed record (its seq
+# range, how many records and parts it stands for, and the hash the next record
+# names; no content), as long_retention_days ends an MPP log's summary. 0: the
+# summaries are kept for the sandbox's life. Read by the agent. (integer value)
+# Minimum value: 0
+# Maximum value: 36500
+#no_end_log_days = 730
+
+# Pause a claimed sandbox after this many seconds without API calls, egress,
+# guest process events or VM CPU use; the next call or an inbound packet
+# resumes it. 0 = off. A sandbox can set metadata.idle_pause_s. Background jobs
+# inside a paused VM are frozen. (integer value)
+#idle_pause_s = 0
+
+# Suspend to disk a claimed sandbox that has been paused this many seconds (by
+# its owner, a rule or idle pause), as the action suspend does: its memory and
+# disks to this host's disk, its VM ended, its vCPUs and memory unbooked. It
+# wakes on a resume or its next command (an exec, a file), and, when idle pause
+# had put it to sleep, on inbound traffic (wake_suspended_on_traffic). Only
+# engines that can suspend (Firecracker); a sandbox with a volume, a background
+# command or a command running stays paused and is tried again later, as does
+# one whose memory would leave the state filesystem with less than max(10 % of
+# it, 2 GiB) free. The agent checks every report_interval. 0 = off. Turn it on
+# only once every conductor and API is from this release or later (one from
+# before suspend destroys a suspended sandbox as an orphan). (integer value)
+# Minimum value: 0
+#idle_suspend_s = 0
+
+# A sandbox that idle pause put to sleep wakes on inbound traffic also once the
+# idle suspend suspended it, as an idle-paused one does: its owner process
+# holds its TAP while it is suspended, answers ARP for the guest, holds the
+# first IPv4 packets (64 frames, 256 KiB) and asks for a wake, which this agent
+# hands to the conductor (it looks every 0.25 s); the guest gets the held
+# packets once it runs. A wake that has not come 20 s later lets the traffic go
+# (refused, as without this) for 60 s. A pause or suspend its owner or a rule
+# asked for is not woken by traffic. Read by owner processes as they start
+# (warm VMs too): off, new ones do not hold their TAP, and the agent still
+# hands on what those started while it was on ask for. Needs conductors from
+# this release (one from before drops the request). docs/wake-on-traffic.md
+# (boolean value)
+#wake_suspended_on_traffic = true
+
+# Seconds between sandbox.usage notifications for each claimed sandbox on this
+# host: its VM's CPU seconds, its seconds paused and its seconds since its
+# claim, all counted from the claim (a warm VM's are never counted). A last
+# one, final=true, is sent as the sandbox is destroyed. 0 = no periodic ones
+# (the last one is still sent). For billing by busy time; decision D14. The
+# same totals go to the conductor, which keeps them in the database for GET
+# /v1/usage: this is how fresh those are (their `at`). (integer value)
+# Minimum value: 0
+#usage_interval_s = 3600
+
+# CUSTOM_SANDREDU_SLOT inventory of this host. (integer value)
+#max_sandboxes = 200
+
+# Execs one sandbox may have running at once on this host; more get 429. Over
+# RPC each one holds a thread of the agent's pool, which every sandbox on the
+# host shares. 0: no limit. (integer value)
+# Minimum value: 0
+#max_execs_per_sandbox = 16
+
+# Streams (terminals, docs/terminal.md) open at once on this host's data path;
+# more are refused (the proxy closes with 4429). Each holds a data path
+# connection and a thread for its life, so keep it well below [data_path]
+# max_connections. 0: no terminals on this host. (integer value)
+# Minimum value: 0
+#max_streams = 128
+
+# Streams one sandbox may have open at once; more are refused. 0: no limit.
+# (integer value)
+# Minimum value: 0
+#max_streams_per_sandbox = 4
+
+# Streams one project may have open at once on this host; more are refused. 0:
+# no limit. (integer value)
+# Minimum value: 0
+#max_streams_per_project = 32
+
+# CUSTOM_SANDREDU_DISK_GB inventory (local disk for sandboxes). (integer value)
+#disk_gb = 100
+
+# Give sandboxes a NIC wired to OVN (docs/network.md). (boolean value)
+#network_enabled = true
+
+# OVN integration bridge. (string value)
+#ovs_bridge = br-int
+
+# Route the guest's TCP through the owner process's egress proxy (event log +
+# rules, P2). (boolean value)
+#egress_proxy = true
+
+# Port of the egress proxy inside each sandbox namespace. (port value)
+# Minimum value: 0
+# Maximum value: 65535
+#egress_port = 15001
+
+# TCP port of each sandbox's direct command endpoint on a network of its
+# owner's (docs/direct.md): its owner process serves POST /exec there, inside
+# the sandbox's namespace, to whoever holds the sandbox's token, which only the
+# create's answer carries, and only to a caller that may run commands. A client
+# on that network (another sandbox of the project, a VM there) then runs a
+# command without the API. Never on the cloud's sandbox network, whose security
+# group lets nothing in. The namespace's rule that keeps the port from the
+# guest is written when the namespace is made or moved, so a VM built before
+# this was set gets no endpoint. 0: off. (integer value)
+# Minimum value: 0
+# Maximum value: 65535
+#direct_port = 0
+
+# IPv4 networks (CIDR, host bits zero) no sandbox's TCP connection may reach:
+# each sandbox's egress proxy refuses them before the sandbox's own rules, also
+# when a name the guest sent resolves into them, except within the subnet of
+# the sandbox's own port (its attached network). For the cloud's internal
+# ranges (control plane, storage, other tenants' floating ranges). Refusals are
+# counted in the event log's egress.refused, reason platform. Needs
+# egress_proxy on (the agent refuses to start otherwise); with egress_non_tcp =
+# all, UDP and ICMP are not covered. Read when a sandbox's owner process starts
+# (warm VMs: when they are built). (list value)
+#egress_deny_cidrs =
+
+# ADDRESS:PORT pairs (IPv4) a sandbox's TCP connection may reach although the
+# address is one of the host's own, which the egress proxy refuses otherwise:
+# an exact address and port. An address the list names is taken for the cloud's
+# entry point: on every host, its other ports are refused. For a public entry
+# point the cloud serves on a host's own address, for example 203.0.113.20:443
+# where every *.example.com name resolves to that host. Loopback, link-local
+# and the proxy's own port are never allowed; the platform's deny list and the
+# sandbox's own rules still apply after. Read when a sandbox's owner process
+# starts (warm VMs: when they are built); a removed entry stays allowed for
+# sandboxes started before, until they end. (list value)
+#egress_host_allow =
+
+# What leaves a sandbox besides TCP, which always goes through the egress proxy
+# (with [agent] egress_proxy on). The rules and the event log see only what
+# passes the proxy. (string value)
+# Possible values:
+# dns - only DNS to the sandbox subnet's resolver leaves the sandbox besides
+# TCP through the proxy; other UDP and ICMP are dropped
+# all - UDP and ICMP are routed out as well, not logged and not subject to
+# rules
+#egress_non_tcp = dns
+
+# ovs-vsctl command (Kolla: run in the agent container with /run/openvswitch
+# mounted). (string value)
+#ovs_vsctl = ovs-vsctl
+
+
+[api]
+
+#
+# From sandredu
+#
+
+# Address the API listens on (standalone mode). (host address value)
+#bind_host = 0.0.0.0
+
+# Port of the sandredu API. (port value)
+# Minimum value: 0
+# Maximum value: 65535
+#bind_port = 9070
+
+# How the API authenticates requests. (string value)
+# Possible values:
+# keystone - keystonemiddleware validates every request's token
+# noauth - no authentication (tests only)
+#auth_strategy = keystone
+
+# Largest stdout/stderr returned by exec. (integer value)
+#max_output_bytes = 1048576
+
+# Seconds a synchronous create waits for the sandbox. (integer value)
+#create_timeout = 60
+
+# Seconds for API to agent/conductor RPC calls. (integer value)
+#rpc_timeout = 60
+
+# Seconds a create waits for the agent to claim a warm VM (data path or RPC)
+# before it drops that VM and takes the cold path. A healthy claim takes
+# milliseconds; a claim that also grows the scratch disk (disk_gb above the
+# template's) takes longer. Read by the API. (floating point value)
+# Minimum value: 0.1
+#warm_claim_timeout_s = 5.0
+
+# Seconds an API process caches a template lookup. (integer value)
+#template_cache_s = 10
+
+# Kill deadline for exec when the request gives none (the guest kills the
+# process group). (integer value)
+#default_exec_timeout_ms = 60000
+
+# Snapshots a project may hold at once (decision D14); taking one more answers
+# 413. A fork's snapshot is not counted: it is deleted once its sandbox runs.
+# 0: none may be taken. (integer value)
+# Minimum value: 0
+#max_snapshots_per_project = 10
+
+# Longest a sandbox may live, in days, counted from when it began (its claim,
+# or its create): the largest timeout_s (in seconds) a create may ask for, and
+# the end no extend goes past. A create without timeout_s gets [conductor]
+# default_timeout_s, cut to this. Lowering it shortens no sandbox that already
+# has a later end; it holds for creates and extends from then on. 0: no cap
+# (decision D20): a create may also ask for no end (timeout_s 0, its expires_at
+# null), and an extend with timeout_s 0 takes a sandbox's end away. At most
+# 24855, so that timeout_s fits its 32-bit column. Read by the API. (integer
+# value)
+# Minimum value: 0
+# Maximum value: 24855
+#max_lifetime_days = 365
+
+# Largest timeout_ms an exec may ask for. An exec holds an API worker thread
+# until it ends, so long ones also count against max_execs_per_project.
+# (integer value)
+# Minimum value: 1000
+# Maximum value: 86400000
+#max_exec_timeout_ms = 3600000
+
+# Execs one project may have running at once in one API process (uWSGI
+# process); one more waits up to exec_slot_wait_ms for a slot, then gets 429.
+# Keeps one project's long commands from holding every worker thread. 0: no
+# limit. (integer value)
+# Minimum value: 0
+#max_execs_per_project = 4
+
+# Milliseconds an exec waits for a slot when its project has
+# max_execs_per_project running in this API process, before 429. Lets a burst
+# of short commands queue instead of failing. At most half of
+# max_execs_per_project (at least 1) wait per project; more get 429 at once.
+# (integer value)
+# Minimum value: 0
+# Maximum value: 60000
+#exec_slot_wait_ms = 2000
+
+# How the API reaches agents for claim, exec, files, actions and events.
+# (string value)
+# Possible values:
+# rpc - oslo.messaging only
+# direct - HMAC-signed HTTP to the agent's data path ([data_path] secret), and
+# RPC when the agent has no data path or cannot be reached
+#data_path = rpc
+
+# A create on a network of the owner's (network_id other than [neutron]
+# sandbox_network_id), with no volumes and not from a snapshot, takes a warm VM
+# of its template and size and moves it onto a port of that network at the
+# claim, on hosts whose agent reports that it can (docs/warm-networks.md); off:
+# such creates take the cold path. Read by the API and, for the warm sets'
+# demand, the conductor: set the same value for both. Turn it on once every
+# agent runs a release that has it (older agents report nothing, and their
+# hosts are skipped). (boolean value)
+#warm_network_attach = false
+
+# Seconds an API process keeps what Neutron answered a project about a network
+# and a security group (by id) that a create named, instead of asking again
+# with the caller's token on every create (about a round trip each; docs/warm-
+# networks.md section 11). Only answers that found the network or group are
+# kept, per project. A network or group deleted, unshared or made unusable
+# since still passes this check in that process for up to this long (the port
+# create fails for one that is gone). 0: asked on every create. Read by the
+# API. (integer value)
+# Minimum value: 0
+# Maximum value: 300
+#caller_check_cache_s = 0
+
+# Direct pause and resume (docs/direct-pause-resume.md): a create that asks for
+# its direct endpoint may ask its token to carry pause and resume too
+# (direct_ops), and POST /v1/direct/leases, the front service's leases that let
+# an owner process answer them, is served. Off: no new token gets them, and
+# that route is refused (403 direct_state_off), so within 7 s every lease
+# lapses and every token loses pause, resume and the wake of an idle-paused
+# sandbox, while exec on running sandboxes goes on. The revoke of a token (the
+# action direct_revoke) and the events reads are served either way. Read by the
+# API. (boolean value)
+#direct_state_ops = false
+
+# Seconds a create waits for the agent to move a claimed warm VM onto a port of
+# the owner's network ([api] warm_network_attach): Neutron's port create and
+# OVN's install, up to 30 s, a call of its own before the claim, which
+# warm_claim_timeout_s bounds. A move refused with nothing changed gives the VM
+# back; one with no answer in time deletes it; either way the create takes the
+# cold path (docs/warm-networks.md, section 5a). Read by the API. (floating
+# point value)
+# Minimum value: 1.0
+#warm_network_attach_timeout_s = 35.0
+
+
+[cinder]
+
+#
+# From sandredu
+#
+
+# This host's address in the connector os-brick gives Cinder for an attachment
+# (Nova's my_ip; the Kolla role sets the host's API interface address). (string
+# value)
+#my_ip = 127.0.0.1
+
+# PEM encoded Certificate Authority to use when verifying HTTPs connections.
+# (string value)
+#cafile = <None>
+
+# PEM encoded client certificate cert file (string value)
+#certfile = <None>
+
+# PEM encoded client certificate key file (string value)
+#keyfile = <None>
+
+# Verify HTTPS connections. (boolean value)
+#insecure = false
+
+# Timeout value for http requests (floating point value)
+#timeout = 60
+
+# Collect per-API call timing information. (boolean value)
+#collect_timing = false
+
+# Log requests to multiple loggers. (boolean value)
+#split_loggers = false
+
+# An OpenSSL cipher string to set the allowed ciphers for TLS connections. If
+# not specified, the default ciphers from the underlying OpenSSL library are
+# used. (string value)
+#tls_ciphers = <None>
+
+# The minimum TLS version to require for TLS connections. When not specified,
+# the behavior is undefined and defers to the system cryptographic policy.
+# (string value)
+# Possible values:
+# <None> - None - the absence of a setting, defers to the system cryptographic
+# policy
+# 1.2 - TLS 1.2 - enforce minimum TLS version 1.2
+# 1.3 - TLS 1.3 - enforce minimum TLS version 1.3
+#tls_min_version = <None>
+
+# Authentication type to load (string value)
+# Deprecated group/name - [cinder]/auth_plugin
+#auth_type = <None>
+
+# Config Section from which to load plugin specific options (string value)
+#auth_section = <None>
+
+# Authentication URL (string value)
+#auth_url = <None>
+
+# Scope for system operations (string value)
+#system_scope = <None>
+
+# Domain ID to scope to (string value)
+#domain_id = <None>
+
+# Domain name to scope to (string value)
+#domain_name = <None>
+
+# Project ID to scope to (string value)
+# Deprecated group/name - [cinder]/tenant_id
+#project_id = <None>
+
+# Project name to scope to (string value)
+# Deprecated group/name - [cinder]/tenant_name
+#project_name = <None>
+
+# Domain ID containing project (string value)
+#project_domain_id = <None>
+
+# Domain name containing project (string value)
+#project_domain_name = <None>
+
+# ID of the trust to use as a trustee use (string value)
+#trust_id = <None>
+
+# Optional domain ID to use with v3 and v2 parameters. It will be used for both
+# the user and project domain in v3 and ignored in v2 authentication. (string
+# value)
+#default_domain_id = <None>
+
+# Optional domain name to use with v3 API and v2 parameters. It will be used
+# for both the user and project domain in v3 and ignored in v2 authentication.
+# (string value)
+#default_domain_name = <None>
+
+# User id (string value)
+#user_id = <None>
+
+# Username (string value)
+# Deprecated group/name - [cinder]/user_name
+#username = <None>
+
+# User's domain id (string value)
+#user_domain_id = <None>
+
+# User's domain name (string value)
+#user_domain_name = <None>
+
+# User's password (string value)
+#password = <None>
+
+# The default service_type for endpoint URL discovery. (string value)
+#service_type = <None>
+
+# The default service_name for endpoint URL discovery. (string value)
+#service_name = <None>
+
+# List of interfaces, in order of preference, for endpoint URL. (list value)
+#valid_interfaces = <None>
+
+# The default region_name for endpoint URL discovery. (string value)
+#region_name = <None>
+
+# Always use this endpoint URL for requests for this client. NOTE: The
+# unversioned endpoint should be specified here; to request a particular API
+# version, use the `version`, `min-version`, and/or `max-version` options.
+# (string value)
+#endpoint_override = <None>
+
+# Minimum Major API version within a given Major API version for endpoint URL
+# discovery. Mutually exclusive with min_version and max_version (string value)
+#version = <None>
+
+# The minimum major version of a given API, intended to be used as the lower
+# bound of a range with max_version. Mutually exclusive with version. If
+# min_version is given with no max_version it is as if max version is "latest".
+# (string value)
+#min_version = <None>
+
+# The maximum major version of a given API, intended to be used as the upper
+# bound of a range with min_version. Mutually exclusive with version. (string
+# value)
+#max_version = <None>
+
+# The maximum number of retries that should be attempted for connection errors.
+# (integer value)
+#connect_retries = <None>
+
+# Delay (in seconds) between two retries for connection errors. If not set,
+# exponential retry starting with 0.5 seconds up to a maximum of 60 seconds is
+# used. (floating point value)
+#connect_retry_delay = <None>
+
+# The maximum number of retries that should be attempted for retriable HTTP
+# status codes. (integer value)
+#status_code_retries = <None>
+
+# Delay (in seconds) between two retries for retriable status codes. If not
+# set, exponential retry starting with 0.5 seconds up to a maximum of 60
+# seconds is used. (floating point value)
+#status_code_retry_delay = <None>
+
+# List of retriable HTTP status codes that should be retried. If not set
+# default to  [503] (list value)
+#retriable_status_codes = <None>
+
+
+[cloud_hypervisor]
+
+#
+# From sandredu
+#
+
+# Cloud Hypervisor binary (the static release from github.com/cloud-
+# hypervisor). (string value)
+# Deprecated group/name - [engine_cloud_hypervisor]/ch_bin
+#ch_bin = /usr/local/bin/cloud-hypervisor
+
+# How a clone gets its memory from the template snapshot (Cloud Hypervisor's
+# memory_restore_mode). (string value)
+# Possible values:
+# Copy - copy all snapshot memory into the VM before it runs
+# OnDemand - fault snapshot pages in on first access (userfaultfd)
+# CopyOnWrite - map the snapshot memory file copy-on-write: clones of one
+# template share its page cache
+# Deprecated group/name - [engine_cloud_hypervisor]/memory_restore_mode
+#memory_restore_mode = CopyOnWrite
+
+# Landlock: the VMM can reach only its VM config's paths and its sandbox
+# directory. (boolean value)
+# Deprecated group/name - [engine_cloud_hypervisor]/landlock
+#landlock = false
+
+# Per-VM cgroup v2 with cpu.max = vCPUs and memory.max = guest +
+# memory_overhead_mb (needs the controllers delegated, as sandredu_vmm does).
+# (boolean value)
+# Deprecated group/name - [engine_cloud_hypervisor]/cgroup_limits
+#cgroup_limits = false
+
+# Memory allowed on top of guest memory per VM process. (integer value)
+# Deprecated group/name - [engine_cloud_hypervisor]/memory_overhead_mb
+#memory_overhead_mb = 128
+
+# Run the VMM as [firecracker] jailer_uid/jailer_gid plus /dev/kvm's group,
+# without capabilities (setpriv). The sandbox TAP is then owned by that uid.
+# (boolean value)
+# Deprecated group/name - [engine_cloud_hypervisor]/unprivileged
+#unprivileged = false
+
+
+[conductor]
+
+#
+# From sandredu
+#
+
+# Seconds between asking the seam for warm-set targets. (integer value)
+#warm_plan_interval = 10
+
+# Claims and deletes wake the warm planning early (warm VMs are refilled at
+# once, not at the next warm_plan_interval); passes stay at least this many
+# seconds apart. (floating point value)
+# Minimum value: 0
+#warm_plan_min_gap_s = 0.5
+
+# A host whose agent has not reported for this long gets no new sandboxes and
+# no new warm VMs (its running ones stay; agents report every [agent]
+# report_interval), and calls to its sandboxes answer 503 at once when its
+# agent does not answer a status call either. Read by the conductor and the
+# API: set the same value for both. 0: never. (integer value)
+# Minimum value: 0
+#host_down_after_s = 60
+
+# Longest pause before building warm VMs again for a host, template and size
+# whose last builds failed. The pause starts at warm_plan_interval and doubles
+# with each failure in a row; after failures one VM is built at a time, and the
+# first success ends the pause. (integer value)
+# Minimum value: 0
+#warm_retry_max_s = 300
+
+# Seconds between DB/agent/Placement reconciliation runs. (integer value)
+#reconcile_interval = 60
+
+# About once an hour one conductor removes the usage rows (GET /v1/usage) of
+# sandboxes whose totals were final and last written more than this many days
+# ago. They outlive the sandbox rows' purge (purge_deleted_after_days) on
+# purpose: billing reads them after the sandbox is gone. 0: never. (integer
+# value)
+# Minimum value: 0
+#purge_usage_after_days = 90
+
+# About once an hour one conductor removes the rows of sandboxes deleted more
+# than this many days ago, and deleted templates no row refers to, in batches
+# (what sandredu-manage db purge does). Sandboxes are short-lived, so their
+# rows pile up fast. 0: never; purge with sandredu-manage db purge instead.
+# (integer value)
+# Minimum value: 0
+#purge_deleted_after_days = 30
+
+# Sandbox lifetime in seconds when the create gives no timeout_s, cut to [api]
+# max_lifetime_days (365 days by default; with no cap, kept as it is). Read by
+# the API, which passes the value on to the conductor. (integer value)
+#default_timeout_s = 3600
+
+# Seconds a sandbox may stay in building/claiming before the reconciler deletes
+# it (an agent that crashed mid-build never reports back). (integer value)
+#build_timeout = 600
+
+# Seconds a sandbox may stay in deleting before the reconciler finishes the
+# delete (a conductor that stopped in the middle of one never does, and the row
+# keeps its Placement allocation). (integer value)
+# Minimum value: 30
+#delete_timeout = 300
+
+
+[data_path]
+
+#
+# From sandredu
+#
+
+# Shared secret for HMAC-signed requests between sandredu-api and sandredu-
+# agent (P14). Empty turns the direct data path off (the API then uses RPC).
+# (string value)
+#secret =
+
+# Agent: this host's own key, derived from the secret for this host's name
+# (sandredu-manage data-path host-key <host>; Kolla writes it). Requests are
+# verified and reports signed with it, so the host never holds the shared
+# secret (issue #11). Empty with [data_path] secret set: the agent derives its
+# key itself, and also accepts requests signed with the secret (APIs older than
+# per-host keys); sandredu-status warns about that. (string value)
+#host_key =
+
+# Agent: keys also accepted while the secret is rotated (this host's key
+# derived from the previous secret). (list value)
+#previous_host_keys =
+
+# Agents also accept requests signed with these secrets, so the secret can be
+# rotated without failed calls: set the new secret and the old one here on
+# every agent, then the new secret on the API hosts, then remove the old one.
+# (list value)
+#previous_secrets =
+
+# Largest accepted clock difference between API and agent. (integer value)
+# Minimum value: 1
+#max_skew_s = 60
+
+# Agent: most connections its data path listener keeps open at once (one thread
+# each); more are closed at once. The API keeps up to one connection per worker
+# thread per agent. (integer value)
+# Minimum value: 8
+#max_connections = 512
+
+# Seconds to connect to an agent before falling back to RPC. (floating point
+# value)
+#connect_timeout = 2.0
+
+# Agent: TLS certificate of the data path listener (Kolla backend TLS). (string
+# value)
+#cert_file =
+
+# Agent: TLS key of the data path listener. (string value)
+#key_file =
+
+# API: CA bundle to verify agents' data path certificates (https URLs). (string
+# value)
+#ca_file =
+
+
+[database]
+
+#
+# From oslo.db
+#
+
+# If True, SQLite uses synchronous mode. (boolean value)
+#sqlite_synchronous = true
+
+# The back end to use for the database. (string value)
+#backend = sqlalchemy
+
+# The SQLAlchemy connection string to use to connect to the database. (string
+# value)
+#connection = <None>
+
+# The SQLAlchemy connection string to use to connect to the slave database.
+# (string value)
+#slave_connection = <None>
+
+# The SQLAlchemy asyncio connection string to use to connect to the database.
+# (string value)
+#asyncio_connection = <None>
+
+# The SQLAlchemy asyncio connection string to use to connect to the slave
+# database. (string value)
+#asyncio_slave_connection = <None>
+
+# Whether or not to assume a reader context needs to guarantee it can read data
+# committed by a writer assuming replication lag is present; defaults to True.
+# When False, a reader context works the same as async_reader and will select
+# the slave database if present. When using a galera cluster, this can be set
+# to False only if you set mysql_wsrep_sync_wait to 1 (this will guarantee that
+# the reader will wait until writesets are committed).Note that this may incur
+# a performance degradation within the galera cluster. Note also that this
+# parameter has no effect if you do not set any slave_connection. (boolean
+# value)
+#synchronous_reader = true
+
+# The SQL mode to be used for MySQL sessions. This option, including the
+# default, overrides any server-set SQL mode. To use whatever SQL mode is set
+# by the server configuration, set this to no value. Example: mysql_sql_mode=
+# (string value)
+#mysql_sql_mode = TRADITIONAL
+
+# For Galera only, configure wsrep_sync_wait causality checks on new
+# connections.  Default is None, meaning don't configure any setting. (integer
+# value)
+#mysql_wsrep_sync_wait = <None>
+
+# Connections which have been present in the connection pool longer than this
+# number of seconds will be replaced with a new one the next time they are
+# checked out from the pool. (integer value)
+#connection_recycle_time = 3600
+
+# Maximum number of SQL connections to keep open in a pool. Setting a value of
+# 0 indicates no limit. (integer value)
+#max_pool_size = 5
+
+# Maximum number of database connection retries during startup. Set to -1 to
+# specify an infinite retry count. (integer value)
+#max_retries = 10
+
+# Interval between retries of opening a SQL connection. (integer value)
+#retry_interval = 10
+
+# If set, use this value for max_overflow with SQLAlchemy. (integer value)
+#max_overflow = 50
+
+# Verbosity of SQL debugging information: 0=None, 100=Everything. (integer
+# value)
+# Minimum value: 0
+# Maximum value: 100
+#connection_debug = 0
+
+# Add Python stack traces to SQL as comment strings. (boolean value)
+#connection_trace = false
+
+# If set, use this value for pool_timeout with SQLAlchemy. (integer value)
+#pool_timeout = <None>
+
+# Enable the experimental use of database reconnect on connection lost.
+# (boolean value)
+#use_db_reconnect = false
+
+# Seconds between retries of a database transaction. (integer value)
+#db_retry_interval = 1
+
+# If True, increases the interval between retries of a database operation up to
+# db_max_retry_interval. (boolean value)
+#db_inc_retry_interval = true
+
+# If db_inc_retry_interval is set, the maximum seconds between retries of a
+# database operation. (integer value)
+#db_max_retry_interval = 10
+
+# Maximum retries in case of connection error or deadlock error before error is
+# raised. Set to -1 to specify an infinite retry count. (integer value)
+#db_max_retries = 20
+
+# Optional URL parameters to append onto the connection URL at connect time;
+# specify as param1=value1&param2=value2&... (string value)
+#connection_parameters =
+
+
+[firecracker]
+
+#
+# From sandredu
+#
+
+# Firecracker binary (a release from github.com/firecracker-
+# microvm/firecracker). (string value)
+# Deprecated group/name - [engine_firecracker]/firecracker_bin
+#firecracker_bin = /usr/local/bin/firecracker
+
+# Cinder volumes one sandbox can have (docs/volumes.md): every snapshot carries
+# this many empty placeholder drives that an attached volume takes over
+# (Firecracker has no block hotplug). 0: no volumes. A change builds new
+# snapshots on first use; warm VMs from older ones take no volumes. (integer
+# value)
+# Minimum value: 0
+# Maximum value: 8
+# Deprecated group/name - [engine_firecracker]/volume_slots
+#volume_slots = 0
+
+# Firecracker's jailer binary (same release). (string value)
+# Deprecated group/name - [engine_firecracker]/jailer_bin
+#jailer_bin = /usr/local/bin/jailer
+
+# Run each VM under the Firecracker jailer (needs root). (boolean value)
+# Deprecated group/name - [engine_firecracker]/use_jailer
+#use_jailer = false
+
+# Unprivileged uid VMMs run as (jailer, unprivileged Cloud Hypervisor).
+# (integer value)
+# Deprecated group/name - [engine_firecracker]/jailer_uid
+#jailer_uid = 42500
+
+# Group of that uid; it also gets traverse rights to the state directory.
+# (integer value)
+# Deprecated group/name - [engine_firecracker]/jailer_gid
+#jailer_gid = 42500
+
+# Where the jailer builds one chroot per VM. (string value)
+# Deprecated group/name - [engine_firecracker]/chroot_base
+#chroot_base = $state_path/jail
+
+# Firecracker's own log level (Error, Warning, Info, Debug). (string value)
+# Deprecated group/name - [engine_firecracker]/log_level
+#log_level = Warning
+
+# With the jailer: per-VM cgroup v2 with cpu.max = vCPUs and memory.max = guest
+# + overhead. (boolean value)
+# Deprecated group/name - [engine_firecracker]/cgroup_limits
+#cgroup_limits = true
+
+# Memory allowed on top of guest memory per VM process. (integer value)
+# Deprecated group/name - [engine_firecracker]/memory_overhead_mb
+#memory_overhead_mb = 128
+
+
+[glance]
+
+#
+# From sandredu
+#
+
+# PEM encoded Certificate Authority to use when verifying HTTPs connections.
+# (string value)
+#cafile = <None>
+
+# PEM encoded client certificate cert file (string value)
+#certfile = <None>
+
+# PEM encoded client certificate key file (string value)
+#keyfile = <None>
+
+# Verify HTTPS connections. (boolean value)
+#insecure = false
+
+# Timeout value for http requests (floating point value)
+#timeout = 60
+
+# Collect per-API call timing information. (boolean value)
+#collect_timing = false
+
+# Log requests to multiple loggers. (boolean value)
+#split_loggers = false
+
+# An OpenSSL cipher string to set the allowed ciphers for TLS connections. If
+# not specified, the default ciphers from the underlying OpenSSL library are
+# used. (string value)
+#tls_ciphers = <None>
+
+# The minimum TLS version to require for TLS connections. When not specified,
+# the behavior is undefined and defers to the system cryptographic policy.
+# (string value)
+# Possible values:
+# <None> - None - the absence of a setting, defers to the system cryptographic
+# policy
+# 1.2 - TLS 1.2 - enforce minimum TLS version 1.2
+# 1.3 - TLS 1.3 - enforce minimum TLS version 1.3
+#tls_min_version = <None>
+
+# Authentication type to load (string value)
+# Deprecated group/name - [glance]/auth_plugin
+#auth_type = <None>
+
+# Config Section from which to load plugin specific options (string value)
+#auth_section = <None>
+
+# Authentication URL (string value)
+#auth_url = <None>
+
+# Scope for system operations (string value)
+#system_scope = <None>
+
+# Domain ID to scope to (string value)
+#domain_id = <None>
+
+# Domain name to scope to (string value)
+#domain_name = <None>
+
+# Project ID to scope to (string value)
+# Deprecated group/name - [glance]/tenant_id
+#project_id = <None>
+
+# Project name to scope to (string value)
+# Deprecated group/name - [glance]/tenant_name
+#project_name = <None>
+
+# Domain ID containing project (string value)
+#project_domain_id = <None>
+
+# Domain name containing project (string value)
+#project_domain_name = <None>
+
+# ID of the trust to use as a trustee use (string value)
+#trust_id = <None>
+
+# Optional domain ID to use with v3 and v2 parameters. It will be used for both
+# the user and project domain in v3 and ignored in v2 authentication. (string
+# value)
+#default_domain_id = <None>
+
+# Optional domain name to use with v3 API and v2 parameters. It will be used
+# for both the user and project domain in v3 and ignored in v2 authentication.
+# (string value)
+#default_domain_name = <None>
+
+# User id (string value)
+#user_id = <None>
+
+# Username (string value)
+# Deprecated group/name - [glance]/user_name
+#username = <None>
+
+# User's domain id (string value)
+#user_domain_id = <None>
+
+# User's domain name (string value)
+#user_domain_name = <None>
+
+# User's password (string value)
+#password = <None>
+
+# The default service_type for endpoint URL discovery. (string value)
+#service_type = <None>
+
+# The default service_name for endpoint URL discovery. (string value)
+#service_name = <None>
+
+# List of interfaces, in order of preference, for endpoint URL. (list value)
+#valid_interfaces = <None>
+
+# The default region_name for endpoint URL discovery. (string value)
+#region_name = <None>
+
+# Always use this endpoint URL for requests for this client. NOTE: The
+# unversioned endpoint should be specified here; to request a particular API
+# version, use the `version`, `min-version`, and/or `max-version` options.
+# (string value)
+#endpoint_override = <None>
+
+# Minimum Major API version within a given Major API version for endpoint URL
+# discovery. Mutually exclusive with min_version and max_version (string value)
+#version = <None>
+
+# The minimum major version of a given API, intended to be used as the lower
+# bound of a range with max_version. Mutually exclusive with version. If
+# min_version is given with no max_version it is as if max version is "latest".
+# (string value)
+#min_version = <None>
+
+# The maximum major version of a given API, intended to be used as the upper
+# bound of a range with min_version. Mutually exclusive with version. (string
+# value)
+#max_version = <None>
+
+# The maximum number of retries that should be attempted for connection errors.
+# (integer value)
+#connect_retries = <None>
+
+# Delay (in seconds) between two retries for connection errors. If not set,
+# exponential retry starting with 0.5 seconds up to a maximum of 60 seconds is
+# used. (floating point value)
+#connect_retry_delay = <None>
+
+# The maximum number of retries that should be attempted for retriable HTTP
+# status codes. (integer value)
+#status_code_retries = <None>
+
+# Delay (in seconds) between two retries for retriable status codes. If not
+# set, exponential retry starting with 0.5 seconds up to a maximum of 60
+# seconds is used. (floating point value)
+#status_code_retry_delay = <None>
+
+# List of retriable HTTP status codes that should be retried. If not set
+# default to  [503] (list value)
+#retriable_status_codes = <None>
+
+
+[healthcheck]
+
+#
+# From oslo.middleware.healthcheck
+#
+
+# Show more detailed information as part of the response. Security note:
+# Enabling this option may expose sensitive details about the service being
+# monitored. Be sure to verify that it will not violate your security policies.
+# (boolean value)
+#detailed = false
+
+# Additional backends that can perform health checks and report that
+# information back as part of a request. (list value)
+#backends =
+
+# A list of network addresses to limit source ip allowed to access healthcheck
+# information. Any request from ip outside of these network addresses are
+# ignored. (list value)
+#allowed_source_ranges =
+
+# Ignore requests with proxy headers. (boolean value)
+#ignore_proxied_requests = false
+
+# Check the presence of a file to determine if an application is running on a
+# port. Used by DisableByFileHealthcheck plugin. (string value)
+#disable_by_file_path = <None>
+
+# Check the presence of a file based on a port to determine if an application
+# is running on a port. Expects a "port:path" list of strings. Used by
+# DisableByFilesPortsHealthcheck plugin. (list value)
+#disable_by_file_paths =
+
+# Check the presence of files. Used by EnableByFilesHealthcheck plugin. (list
+# value)
+#enable_by_file_paths =
+
+
+[keystone_authtoken]
+
+#
+# From keystonemiddleware.auth_token
+#
+
+# Complete "public" Identity API endpoint. This endpoint should not be an
+# "admin" endpoint, as it should be accessible by all end users.
+# Unauthenticated clients are redirected to this endpoint to authenticate.
+# Although this endpoint should ideally be unversioned, client support in the
+# wild varies. (string value)
+#www_authenticate_uri = <None>
+
+# API version of the Identity API endpoint. (string value)
+#auth_version = <None>
+
+# Interface to use for the Identity API endpoint. Valid values are "public",
+# "internal" (default) or "admin". (string value)
+#interface = internal
+
+# Do not handle authorization requests within the middleware, but delegate the
+# authorization decision to downstream WSGI components. (boolean value)
+#delay_auth_decision = false
+
+# Request timeout value for communicating with Identity API server. (integer
+# value)
+#http_connect_timeout = <None>
+
+# How many times are we trying to reconnect when communicating with Identity
+# API Server. (integer value)
+#http_request_max_retries = 3
+
+# Request environment key where the Swift cache object is stored. When
+# auth_token middleware is deployed with a Swift cache, use this option to have
+# the middleware share a caching backend with swift. Otherwise, use the
+# ``memcached_servers`` option instead. (string value)
+#cache = <None>
+
+# Required if identity server requires client certificate (string value)
+#certfile = <None>
+
+# Required if identity server requires client certificate (string value)
+#keyfile = <None>
+
+# A PEM encoded Certificate Authority to use when verifying HTTPs connections.
+# Defaults to system CAs. (string value)
+#cafile = <None>
+
+# Verify HTTPS connections. (boolean value)
+#insecure = false
+
+# The region in which the identity server can be found. (string value)
+#region_name = <None>
+
+# Optionally specify a list of memcached server(s) to use for caching. If left
+# undefined, tokens will instead be cached in-process. (list value)
+# Deprecated group/name - [keystone_authtoken]/memcache_servers
+#memcached_servers = <None>
+
+# In order to prevent excessive effort spent validating tokens, the middleware
+# caches previously-seen tokens for a configurable duration (in seconds). Set
+# to -1 to disable caching completely. (integer value)
+#token_cache_time = 300
+
+# (Optional) If defined, indicate whether token data should be authenticated or
+# authenticated and encrypted. If MAC, token data is authenticated (with HMAC)
+# in the cache. If ENCRYPT, token data is encrypted and authenticated in the
+# cache. If the value is not one of these options or empty, auth_token will
+# raise an exception on initialization. (string value)
+# Possible values:
+# None - <No description provided>
+# MAC - <No description provided>
+# ENCRYPT - <No description provided>
+#memcache_security_strategy = None
+
+# (Optional, mandatory if memcache_security_strategy is defined) This string is
+# used for key derivation. (string value)
+#memcache_secret_key = <None>
+
+# (Optional) Global toggle for TLS usage when comunicating with the caching
+# servers. (boolean value)
+#memcache_tls_enabled = false
+
+# (Optional) Path to a file of concatenated CA certificates in PEM format
+# necessary to establish the caching server's authenticity. If tls_enabled is
+# False, this option is ignored. (string value)
+#memcache_tls_cafile = <None>
+
+# (Optional) Path to a single file in PEM format containing the client's
+# certificate as well as any number of CA certificates needed to establish the
+# certificate's authenticity. This file is only required when client side
+# authentication is necessary. If tls_enabled is False, this option is ignored.
+# (string value)
+#memcache_tls_certfile = <None>
+
+# (Optional) Path to a single file containing the client's private key in.
+# Otherwhise the private key will be taken from the file specified in
+# tls_certfile. If tls_enabled is False, this option is ignored. (string value)
+#memcache_tls_keyfile = <None>
+
+# (Optional) Set the available ciphers for sockets created with the TLS
+# context. It should be a string in the OpenSSL cipher list format. If not
+# specified, all OpenSSL enabled ciphers will be available. (string value)
+#memcache_tls_allowed_ciphers = <None>
+
+# (Optional) Number of seconds memcached server is considered dead before it is
+# tried again. (integer value)
+#memcache_pool_dead_retry = 300
+
+# (Optional) Maximum total number of open connections to every memcached
+# server. (integer value)
+#memcache_pool_maxsize = 10
+
+# (Optional) Socket timeout in seconds for communicating with a memcached
+# server. (integer value)
+#memcache_pool_socket_timeout = 3
+
+# (Optional) Number of seconds a connection to memcached is held unused in the
+# pool before it is closed. (integer value)
+#memcache_pool_unused_timeout = 60
+
+# (Optional) Number of seconds that an operation will wait to get a memcached
+# client connection from the pool. (integer value)
+#memcache_pool_conn_get_timeout = 10
+
+# (Optional) Use the advanced (eventlet safe) memcached client pool. (boolean
+# value)
+#memcache_use_advanced_pool = true
+
+# (Optional) Indicate whether to set the X-Service-Catalog header. If False,
+# middleware will not ask for service catalog on token validation and will not
+# set the X-Service-Catalog header. (boolean value)
+#include_service_catalog = true
+
+# Used to control the use and type of token binding. Can be set to: "disabled"
+# to not check token binding. "permissive" (default) to validate binding
+# information if the bind type is of a form known to the server and ignore it
+# if not. "strict" like "permissive" but if the bind type is unknown the token
+# will be rejected. "required" any form of token binding is needed to be
+# allowed. Finally the name of a binding method that must be present in tokens.
+# (string value)
+#enforce_token_bind = permissive
+
+# A choice of roles that must be present in a service token. Service tokens are
+# allowed to request that an expired token can be used and so this check should
+# tightly control that only actual services should be sending this token. Roles
+# here are applied as an ANY check so any role in this list must be present.
+# For backwards compatibility reasons this currently only affects the
+# allow_expired check. (list value)
+#service_token_roles = service
+
+# When set to True, service tokens must contain a role from the
+# service_token_roles list to be considered valid. This prevents end-user
+# tokens from being used as service tokens and ensures proper service-to-
+# service authentication. Setting this to False is NOT RECOMMENDED as it allows
+# any valid token to be used as a service token, which can bypass access-rule
+# checks and weaken composite-auth protections. (boolean value)
+#service_token_roles_required = true
+
+# The name or type of the service as it appears in the service catalog. This is
+# used to validate tokens that have restricted access rules. (string value)
+#service_type = <None>
+
+# Enable the SASL(Simple Authentication and Security Layer) if the SASL_enable
+# is true, else disable. (boolean value)
+#memcache_sasl_enabled = false
+
+# the user name for the SASL (string value)
+#memcache_username = <None>
+
+# the username password for SASL (string value)
+#memcache_password = <None>
+
+# Authentication type to load (string value)
+# Deprecated group/name - [keystone_authtoken]/auth_plugin
+#auth_type = <None>
+
+# Config Section from which to load plugin specific options (string value)
+#auth_section = <None>
+
+
+[neutron]
+
+#
+# From sandredu
+#
+
+# Default network for sandboxes (operator-created). (string value)
+#sandbox_network_id =
+
+# The external network floating IPs come from when POST
+# /v1/sandboxes/{id}/floating_ip names none (decision D14). Empty: the caller
+# must name one. (string value)
+#floating_network_id =
+
+# device_owner of the Neutron ports of sandboxes (the agent's garbage
+# collection matches on it). (string value)
+#device_owner = sandredu:sandbox
+
+# Security groups (names or IDs, in sandredu's service project) for the ports
+# sandredu creates on the sandbox network: warm VMs, the port pool and cold
+# creates. Required with sandbox_network_id: the agent refuses to start without
+# it, since Neutron's default group of the service project lets every member
+# reach every other member, so sandboxes of different projects could reach each
+# other. A group with egress rules and no ingress rules isolates them. Ports on
+# a tenant's own network get that tenant's groups (security_groups at create,
+# else the project's default group). (list value)
+#security_groups =
+
+# PEM encoded Certificate Authority to use when verifying HTTPs connections.
+# (string value)
+#cafile = <None>
+
+# PEM encoded client certificate cert file (string value)
+#certfile = <None>
+
+# PEM encoded client certificate key file (string value)
+#keyfile = <None>
+
+# Verify HTTPS connections. (boolean value)
+#insecure = false
+
+# Timeout value for http requests (floating point value)
+#timeout = 30
+
+# Collect per-API call timing information. (boolean value)
+#collect_timing = false
+
+# Log requests to multiple loggers. (boolean value)
+#split_loggers = false
+
+# An OpenSSL cipher string to set the allowed ciphers for TLS connections. If
+# not specified, the default ciphers from the underlying OpenSSL library are
+# used. (string value)
+#tls_ciphers = <None>
+
+# The minimum TLS version to require for TLS connections. When not specified,
+# the behavior is undefined and defers to the system cryptographic policy.
+# (string value)
+# Possible values:
+# <None> - None - the absence of a setting, defers to the system cryptographic
+# policy
+# 1.2 - TLS 1.2 - enforce minimum TLS version 1.2
+# 1.3 - TLS 1.3 - enforce minimum TLS version 1.3
+#tls_min_version = <None>
+
+# Authentication type to load (string value)
+# Deprecated group/name - [neutron]/auth_plugin
+#auth_type = <None>
+
+# Config Section from which to load plugin specific options (string value)
+#auth_section = <None>
+
+# Authentication URL (string value)
+#auth_url = <None>
+
+# Scope for system operations (string value)
+#system_scope = <None>
+
+# Domain ID to scope to (string value)
+#domain_id = <None>
+
+# Domain name to scope to (string value)
+#domain_name = <None>
+
+# Project ID to scope to (string value)
+# Deprecated group/name - [neutron]/tenant_id
+#project_id = <None>
+
+# Project name to scope to (string value)
+# Deprecated group/name - [neutron]/tenant_name
+#project_name = <None>
+
+# Domain ID containing project (string value)
+#project_domain_id = <None>
+
+# Domain name containing project (string value)
+#project_domain_name = <None>
+
+# ID of the trust to use as a trustee use (string value)
+#trust_id = <None>
+
+# Optional domain ID to use with v3 and v2 parameters. It will be used for both
+# the user and project domain in v3 and ignored in v2 authentication. (string
+# value)
+#default_domain_id = <None>
+
+# Optional domain name to use with v3 API and v2 parameters. It will be used
+# for both the user and project domain in v3 and ignored in v2 authentication.
+# (string value)
+#default_domain_name = <None>
+
+# User id (string value)
+#user_id = <None>
+
+# Username (string value)
+# Deprecated group/name - [neutron]/user_name
+#username = <None>
+
+# User's domain id (string value)
+#user_domain_id = <None>
+
+# User's domain name (string value)
+#user_domain_name = <None>
+
+# User's password (string value)
+#password = <None>
+
+# The default service_type for endpoint URL discovery. (string value)
+#service_type = <None>
+
+# The default service_name for endpoint URL discovery. (string value)
+#service_name = <None>
+
+# List of interfaces, in order of preference, for endpoint URL. (list value)
+#valid_interfaces = <None>
+
+# The default region_name for endpoint URL discovery. (string value)
+#region_name = <None>
+
+# Always use this endpoint URL for requests for this client. NOTE: The
+# unversioned endpoint should be specified here; to request a particular API
+# version, use the `version`, `min-version`, and/or `max-version` options.
+# (string value)
+#endpoint_override = <None>
+
+# Minimum Major API version within a given Major API version for endpoint URL
+# discovery. Mutually exclusive with min_version and max_version (string value)
+#version = <None>
+
+# The minimum major version of a given API, intended to be used as the lower
+# bound of a range with max_version. Mutually exclusive with version. If
+# min_version is given with no max_version it is as if max version is "latest".
+# (string value)
+#min_version = <None>
+
+# The maximum major version of a given API, intended to be used as the upper
+# bound of a range with min_version. Mutually exclusive with version. (string
+# value)
+#max_version = <None>
+
+# The maximum number of retries that should be attempted for connection errors.
+# (integer value)
+#connect_retries = <None>
+
+# Delay (in seconds) between two retries for connection errors. If not set,
+# exponential retry starting with 0.5 seconds up to a maximum of 60 seconds is
+# used. (floating point value)
+#connect_retry_delay = <None>
+
+# The maximum number of retries that should be attempted for retriable HTTP
+# status codes. (integer value)
+#status_code_retries = <None>
+
+# Delay (in seconds) between two retries for retriable status codes. If not
+# set, exponential retry starting with 0.5 seconds up to a maximum of 60
+# seconds is used. (floating point value)
+#status_code_retry_delay = <None>
+
+# List of retriable HTTP status codes that should be retried. If not set
+# default to  [503] (list value)
+#retriable_status_codes = <None>
+
+
+[oslo_concurrency]
+
+#
+# From oslo.concurrency
+#
+
+# Enables or disables inter-process locks. (boolean value)
+#disable_process_locking = false
+
+# Directory to use for lock files.  For security, the specified directory
+# should only be writable by the user running the processes that need locking.
+# Defaults to environment variable OSLO_LOCK_PATH. If external locks are used,
+# a lock path must be set. (string value)
+#lock_path = <None>
+
+
+[oslo_limit]
+
+#
+# From oslo.limit
+#
+
+# The service's endpoint id which is registered in Keystone. (string value)
+#endpoint_id = <None>
+
+# Service name for endpoint discovery (string value)
+#endpoint_service_name = <None>
+
+# Service type for endpoint discovery (string value)
+#endpoint_service_type = <None>
+
+# Region to which the endpoint belongs (string value)
+#endpoint_region_name = <None>
+
+# The interface for endpoint discovery (string value)
+# Possible values:
+# public - <No description provided>
+# publicURL - <No description provided>
+# internal - <No description provided>
+# internalURL - <No description provided>
+# admin - <No description provided>
+# adminURL - <No description provided>
+#endpoint_interface = public
+
+# PEM encoded Certificate Authority to use when verifying HTTPs connections.
+# (string value)
+#cafile = <None>
+
+# PEM encoded client certificate cert file (string value)
+#certfile = <None>
+
+# PEM encoded client certificate key file (string value)
+#keyfile = <None>
+
+# Verify HTTPS connections. (boolean value)
+#insecure = false
+
+# Timeout value for http requests (floating point value)
+#timeout = <None>
+
+# Collect per-API call timing information. (boolean value)
+#collect_timing = false
+
+# Log requests to multiple loggers. (boolean value)
+#split_loggers = false
+
+# An OpenSSL cipher string to set the allowed ciphers for TLS connections. If
+# not specified, the default ciphers from the underlying OpenSSL library are
+# used. (string value)
+#tls_ciphers = <None>
+
+# The minimum TLS version to require for TLS connections. When not specified,
+# the behavior is undefined and defers to the system cryptographic policy.
+# (string value)
+# Possible values:
+# <None> - None - the absence of a setting, defers to the system cryptographic
+# policy
+# 1.2 - TLS 1.2 - enforce minimum TLS version 1.2
+# 1.3 - TLS 1.3 - enforce minimum TLS version 1.3
+#tls_min_version = <None>
+
+# Authentication URL (string value)
+#auth_url = <None>
+
+# Scope for system operations (string value)
+#system_scope = <None>
+
+# Domain ID to scope to (string value)
+#domain_id = <None>
+
+# Domain name to scope to (string value)
+#domain_name = <None>
+
+# Project ID to scope to (string value)
+#project_id = <None>
+
+# Project name to scope to (string value)
+#project_name = <None>
+
+# Domain ID containing project (string value)
+#project_domain_id = <None>
+
+# Domain name containing project (string value)
+#project_domain_name = <None>
+
+# ID of the trust to use as a trustee use (string value)
+#trust_id = <None>
+
+# Optional domain ID to use with v3 and v2 parameters. It will be used for both
+# the user and project domain in v3 and ignored in v2 authentication. (string
+# value)
+#default_domain_id = <None>
+
+# Optional domain name to use with v3 API and v2 parameters. It will be used
+# for both the user and project domain in v3 and ignored in v2 authentication.
+# (string value)
+#default_domain_name = <None>
+
+# User's user ID (string value)
+#user_id = <None>
+
+# User's username (string value)
+# Deprecated group/name - [oslo_limit]/user_name
+#username = <None>
+
+# User's domain ID (string value)
+#user_domain_id = <None>
+
+# User's domain name (string value)
+#user_domain_name = <None>
+
+# User's password (string value)
+#password = <None>
+
+# Tenant ID (string value)
+#tenant_id = <None>
+
+# Tenant Name (string value)
+#tenant_name = <None>
+
+# The default service_type for endpoint URL discovery. (string value)
+#service_type = <None>
+
+# The default service_name for endpoint URL discovery. (string value)
+#service_name = <None>
+
+# List of interfaces, in order of preference, for endpoint URL. (list value)
+#valid_interfaces = <None>
+
+# The default region_name for endpoint URL discovery. (string value)
+#region_name = <None>
+
+# Always use this endpoint URL for requests for this client. NOTE: The
+# unversioned endpoint should be specified here; to request a particular API
+# version, use the `version`, `min-version`, and/or `max-version` options.
+# (string value)
+#endpoint_override = <None>
+
+# Minimum Major API version within a given Major API version for endpoint URL
+# discovery. Mutually exclusive with min_version and max_version (string value)
+#version = <None>
+
+# The minimum major version of a given API, intended to be used as the lower
+# bound of a range with max_version. Mutually exclusive with version. If
+# min_version is given with no max_version it is as if max version is "latest".
+# (string value)
+#min_version = <None>
+
+# The maximum major version of a given API, intended to be used as the upper
+# bound of a range with min_version. Mutually exclusive with version. (string
+# value)
+#max_version = <None>
+
+# The maximum number of retries that should be attempted for connection errors.
+# (integer value)
+#connect_retries = <None>
+
+# Delay (in seconds) between two retries for connection errors. If not set,
+# exponential retry starting with 0.5 seconds up to a maximum of 60 seconds is
+# used. (floating point value)
+#connect_retry_delay = <None>
+
+# The maximum number of retries that should be attempted for retriable HTTP
+# status codes. (integer value)
+#status_code_retries = <None>
+
+# Delay (in seconds) between two retries for retriable status codes. If not
+# set, exponential retry starting with 0.5 seconds up to a maximum of 60
+# seconds is used. (floating point value)
+#status_code_retry_delay = <None>
+
+# List of retriable HTTP status codes that should be retried. If not set
+# default to  [503] (list value)
+#retriable_status_codes = <None>
+
+
+[oslo_messaging_kafka]
+
+#
+# From oslo.messaging
+#
+
+# Max fetch bytes of Kafka consumer (integer value)
+#kafka_max_fetch_bytes = 1048576
+
+# Default timeout(s) for Kafka consumers (floating point value)
+#kafka_consumer_timeout = 1.0
+
+# Group id for Kafka consumer. Consumers in one group will coordinate message
+# consumption (string value)
+#consumer_group = oslo_messaging_consumer
+
+# Upper bound on the delay for KafkaProducer batching in seconds (floating
+# point value)
+#producer_batch_timeout = 0.0
+
+# Size of batch for the producer async send (integer value)
+#producer_batch_size = 16384
+
+# The compression codec for all data generated by the producer. If not set,
+# compression will not be used. Note that the allowed values of this depend on
+# the kafka version (string value)
+# Possible values:
+# none - <No description provided>
+# gzip - <No description provided>
+# snappy - <No description provided>
+# lz4 - <No description provided>
+# zstd - <No description provided>
+#compression_codec = none
+
+# Enable asynchronous consumer commits (boolean value)
+#enable_auto_commit = false
+
+# The maximum number of records returned in a poll call (integer value)
+#max_poll_records = 500
+
+# Protocol used to communicate with brokers (string value)
+# Possible values:
+# PLAINTEXT - <No description provided>
+# SASL_PLAINTEXT - <No description provided>
+# SSL - <No description provided>
+# SASL_SSL - <No description provided>
+#security_protocol = PLAINTEXT
+
+# Mechanism when security protocol is SASL (string value)
+#sasl_mechanism = PLAIN
+
+# CA certificate PEM file used to verify the server certificate (string value)
+#ssl_cafile =
+
+# Client certificate PEM file used for authentication. (string value)
+#ssl_client_cert_file =
+
+# Client key PEM file used for authentication. (string value)
+#ssl_client_key_file =
+
+# Client key password file used for authentication. (string value)
+#ssl_client_key_password =
+
+
+[oslo_messaging_notifications]
+
+#
+# From oslo.messaging
+#
+
+# The Drivers(s) to handle sending notifications. Possible values are
+# messaging, messagingv2, routing, log, test, noop (multi valued)
+#driver =
+
+# A URL representing the messaging driver to use for notifications. If not set,
+# we fall back to the same configuration used for RPC. (string value)
+#transport_url = <None>
+
+# AMQP topic used for OpenStack notifications. (list value)
+#topics = notifications
+
+# The maximum number of attempts to re-send a notification message which failed
+# to be delivered due to a recoverable error. 0 - No retry, -1 - indefinite
+# (integer value)
+#retry = -1
+
+
+[oslo_messaging_rabbit]
+
+#
+# From oslo.messaging
+#
+
+# Use durable queues in AMQP. If rabbit_quorum_queue is enabled, queues will be
+# durable and this value will be ignored. (boolean value)
+#amqp_durable_queues = false
+
+# Auto-delete queues in AMQP. (boolean value)
+#amqp_auto_delete = false
+
+# Size of RPC connection pool. (integer value)
+# Minimum value: 1
+#rpc_conn_pool_size = 30
+
+# The pool size limit for connections expiration policy (integer value)
+#conn_pool_min_size = 2
+
+# The time-to-live in sec of idle connections in the pool (integer value)
+#conn_pool_ttl = 1200
+
+# Connect over SSL. (boolean value)
+#ssl = false
+
+# SSL version to use (valid only if SSL enabled). Valid values are TLSv1 and
+# SSLv23. SSLv2, SSLv3, TLSv1_1, and TLSv1_2 may be available on some
+# distributions. (string value)
+#ssl_version =
+
+# SSL key file (valid only if SSL enabled). (string value)
+#ssl_key_file =
+
+# SSL cert file (valid only if SSL enabled). (string value)
+#ssl_cert_file =
+
+# SSL certification authority file (valid only if SSL enabled). (string value)
+#ssl_ca_file =
+
+# DEPRECATED: When true, verify the broker hostname against the certificate
+# when ``ssl_ca_file`` is set. When false, ``ssl`` with ``ssl_ca_file`` still
+# validates the certificate chain but does not verify the broker hostname.
+# ``ssl=true`` without ``ssl_ca_file`` never enables hostname verification.
+# (boolean value)
+# This option is deprecated for removal.
+# Its value may be silently ignored in the future.
+# Reason: Verification is always enabled now
+#ssl_enforce_hostname_verification = true
+
+# DEPRECATED: Global toggle for enforcing the OpenSSL FIPS mode. This feature
+# requires Python support. This is available in Python 3.9 in all environments
+# and may have been backported to older Python versions on select environments.
+# If the Python executable used does not support OpenSSL FIPS mode, an
+# exception will be raised. (boolean value)
+# This option is deprecated for removal.
+# Its value may be silently ignored in the future.
+# Reason: FIPS_mode_set API was removed in OpenSSL 3.0.0. This option has no
+# effect now.
+#ssl_enforce_fips_mode = false
+
+# How long to wait (in seconds) before reconnecting in response to an AMQP
+# consumer cancel notification. (floating point value)
+# Minimum value: 0.0
+# Maximum value: 4.5
+#kombu_reconnect_delay = 1.0
+
+# Random time to wait for when reconnecting in response to an AMQP consumer
+# cancel notification. (floating point value)
+# Minimum value: 0.0
+#kombu_reconnect_splay = 0.0
+
+# EXPERIMENTAL: Possible values are: gzip, bz2. If not set compression will not
+# be used. This option may not be available in future versions. (string value)
+#kombu_compression = <None>
+
+# How long to wait a missing client before abandoning to send it its replies.
+# This value should not be longer than rpc_response_timeout. (integer value)
+# Deprecated group/name - [oslo_messaging_rabbit]/kombu_reconnect_timeout
+#kombu_missing_consumer_retry_timeout = 60
+
+# Determines how the next RabbitMQ node is chosen in case the one we are
+# currently connected to becomes unavailable. Takes effect only if more than
+# one RabbitMQ node is provided in config. (string value)
+# Possible values:
+# round-robin - <No description provided>
+# shuffle - <No description provided>
+#kombu_failover_strategy = round-robin
+
+# The RabbitMQ login method. (string value)
+# Possible values:
+# PLAIN - <No description provided>
+# AMQPLAIN - <No description provided>
+# EXTERNAL - <No description provided>
+# RABBIT-CR-DEMO - <No description provided>
+#rabbit_login_method = AMQPLAIN
+
+# How frequently to retry connecting with RabbitMQ. (integer value)
+# Minimum value: 1
+#rabbit_retry_interval = 1
+
+# How long to backoff for between retries when connecting to RabbitMQ. (integer
+# value)
+# Minimum value: 0
+#rabbit_retry_backoff = 2
+
+# Maximum interval of RabbitMQ connection retries. (integer value)
+# Minimum value: 1
+#rabbit_interval_max = 30
+
+# Try to use HA queues in RabbitMQ (x-ha-policy: all). If you change this
+# option, you must wipe the RabbitMQ database. In RabbitMQ 3.0, queue mirroring
+# is no longer controlled by the x-ha-policy argument when declaring a queue.
+# If you just want to make sure that all queues (except those with auto-
+# generated names) are mirrored across all nodes, run: "rabbitmqctl set_policy
+# HA '^(?!amq\.).*' '{"ha-mode": "all"}' " (boolean value)
+#rabbit_ha_queues = false
+
+# Use quorum queues in RabbitMQ (x-queue-type: quorum). The quorum queue is a
+# modern queue type for RabbitMQ implementing a durable, replicated FIFO queue
+# based on the Raft consensus algorithm. It is available as of RabbitMQ 3.8.0.
+# If set this option will conflict with the HA queues (``rabbit_ha_queues``)
+# aka mirrored queues, in other words the HA queues should be disabled. Quorum
+# queues are also durable by default so the amqp_durable_queues option is
+# ignored when this option is enabled. (boolean value)
+#rabbit_quorum_queue = false
+
+# Use quorum queues for transients queues in RabbitMQ. Enabling this option
+# will then make sure those queues are also using quorum kind of rabbit queues,
+# which are HA by default. (boolean value)
+#rabbit_transient_quorum_queue = false
+
+# Each time a message is redelivered to a consumer, a counter is incremented.
+# Once the redelivery count exceeds the delivery limit the message gets dropped
+# or dead-lettered (if a DLX exchange has been configured) Used only when
+# rabbit_quorum_queue is enabled, Default 0 which means dont set a limit.
+# (integer value)
+#rabbit_quorum_delivery_limit = 0
+
+# By default all messages are maintained in memory if a quorum queue grows in
+# length it can put memory pressure on a cluster. This option can limit the
+# number of messages in the quorum queue. Used only when rabbit_quorum_queue is
+# enabled, Default 0 which means dont set a limit. (integer value)
+#rabbit_quorum_max_memory_length = 0
+
+# By default all messages are maintained in memory if a quorum queue grows in
+# length it can put memory pressure on a cluster. This option can limit the
+# number of memory bytes used by the quorum queue. Used only when
+# rabbit_quorum_queue is enabled, Default 0 which means dont set a limit.
+# (integer value)
+#rabbit_quorum_max_memory_bytes = 0
+
+# Positive integer representing duration in seconds for queue TTL (x-expires).
+# Queues which are unused for the duration of the TTL are automatically
+# deleted. The parameter affects only reply and fanout queues. Setting 0 as
+# value will disable the x-expires. If doing so, make sure you have a rabbitmq
+# policy to delete the queues or you deployment will create an infinite number
+# of queue over time.In case rabbit_stream_fanout is set to True, this option
+# will control data retention policy (x-max-age) for messages in the fanout
+# queue rather then the queue duration itself. So the oldest data in the stream
+# queue will be discarded from it once reaching TTL Setting to 0 will disable
+# x-max-age for stream which make stream grow indefinitely filling up the
+# diskspace (integer value)
+# Minimum value: 0
+#rabbit_transient_queues_ttl = 1800
+
+# Specifies the number of messages to prefetch. Setting to zero allows
+# unlimited messages. (integer value)
+#rabbit_qos_prefetch_count = 0
+
+# Number of seconds after which the Rabbit broker is considered down if
+# heartbeat's keep-alive fails (0 disables heartbeat). (integer value)
+#heartbeat_timeout_threshold = 60
+
+# How often times during the heartbeat_timeout_threshold we check the
+# heartbeat. (integer value)
+#heartbeat_rate = 3
+
+# DEPRECATED: (DEPRECATED) Enable/Disable the RabbitMQ mandatory flag for
+# direct send. The direct send is used as reply, so the MessageUndeliverable
+# exception is raised in case the client queue does not
+# exist.MessageUndeliverable exception will be used to loop for a timeout to
+# lets a chance to sender to recover.This flag is deprecated and it will not be
+# possible to deactivate this functionality anymore (boolean value)
+# This option is deprecated for removal.
+# Its value may be silently ignored in the future.
+# Reason: Mandatory flag no longer deactivable.
+#direct_mandatory_flag = true
+
+# Enable x-cancel-on-ha-failover flag so that rabbitmq server will cancel and
+# notify consumerswhen queue is down (boolean value)
+#enable_cancel_on_failover = false
+
+# Should we use consistant queue names or random ones (boolean value)
+#use_queue_manager = false
+
+# Hostname used by queue manager. Defaults to the value returned by
+# socket.gethostname(). (string value)
+#
+# This option has a sample default set, which means that
+# its actual default value may vary from the one documented
+# below.
+#hostname = node1.example.com
+
+# Process name used by queue manager (string value)
+#
+# This option has a sample default set, which means that
+# its actual default value may vary from the one documented
+# below.
+#processname = nova-api
+
+# Use stream queues in RabbitMQ (x-queue-type: stream). Streams are a new
+# persistent and replicated data structure ("queue type") in RabbitMQ which
+# models an append-only log with non-destructive consumer semantics. It is
+# available as of RabbitMQ 3.9.0. If set this option will replace all fanout
+# queues with only one stream queue. (boolean value)
+#rabbit_stream_fanout = false
+
+
+[oslo_middleware]
+
+#
+# From oslo.middleware.http_proxy_to_wsgi
+#
+
+# Whether the application is behind a proxy or not. This determines if the
+# middleware should parse the headers or not. (boolean value)
+#enable_proxy_headers_parsing = false
+
+
+[oslo_policy]
+
+#
+# From oslo.policy
+#
+
+# This option controls whether or not to use old deprecated defaults when
+# evaluating policies. If ``True``, the old deprecated defaults are not going
+# to be evaluated. This means if any existing token is allowed for old defaults
+# but is disallowed for new defaults, it will be disallowed. If ``False``, the
+# deprecated policy check string is logically OR'd with the new policy check
+# string, allowing for a graceful upgrade experience between releases with new
+# policies, which is the default behavior. (boolean value)
+#enforce_new_defaults = true
+
+# The relative or absolute path of a file that maps roles to permissions for a
+# given service. Relative paths must be specified in relation to the
+# configuration file setting this option. (string value)
+#policy_file = policy.yaml
+
+# Default rule. Enforced when a requested rule is not found. (string value)
+#policy_default_rule = default
+
+# Directories where policy configuration files are stored. They can be relative
+# to any directory in the search path defined by the config_dir option, or
+# absolute paths. The file defined by policy_file must exist for these
+# directories to be searched.  Missing or empty directories are ignored. (multi
+# valued)
+#policy_dirs = policy.d
+
+# Content Type to send and receive data for REST based policy check (string
+# value)
+# Possible values:
+# application/x-www-form-urlencoded - <No description provided>
+# application/json - <No description provided>
+#remote_content_type = application/x-www-form-urlencoded
+
+# server identity verification for REST based policy check (boolean value)
+#remote_ssl_verify_server_crt = false
+
+# Absolute path to ca cert file for REST based policy check (string value)
+#remote_ssl_ca_crt_file = <None>
+
+# Absolute path to client cert for REST based policy check (string value)
+#remote_ssl_client_crt_file = <None>
+
+# Absolute path client key file REST based policy check (string value)
+#remote_ssl_client_key_file = <None>
+
+# Timeout in seconds for REST based policy check (floating point value)
+# Minimum value: 0
+#remote_timeout = 60
+
+
+[placement]
+
+#
+# From sandredu
+#
+
+# Where a host's sandbox capacity comes from in Placement (docs/placement.md).
+# Each agent reports its own, and hosts may use different modes; the
+# conductor's value counts for agents that report none (from before
+# 2026-11-08). (string value)
+# Possible values:
+# shared - sandboxes take VCPU (while book_vcpus is on) and MEMORY_MB from
+# Nova's compute node provider, so sandboxes and Nova VMs share the host
+# without double booking
+# partition - a fixed slice reserved from Nova (nova.conf reserved_host_*),
+# reported as CUSTOM_SANDREDU_VCPU and CUSTOM_SANDREDU_MEMORY_MB on sandredu's
+# child provider
+# dedicated - no nova-compute on the host: the same custom classes on a root
+# provider sandredu:<host>
+#capacity_mode = shared
+
+# shared mode: each sandbox books its vCPUs as VCPU on Nova's compute node
+# provider, beside its MEMORY_MB. False: sandboxes book memory, disk and a
+# slot, and no VCPU, so they leave the compute node's vCPUs to Nova's VMs;
+# their CPU is held by each VM's cgroup and, with [agent] sandboxes_cpu_share,
+# by a cap on all of a host's sandboxes together. Read by the conductors
+# (creates, warm VMs, resizes, suspends and resumes), whose reconcile rewrites
+# allocations made before a change in the new shape. Set it alike on every
+# conductor, and only once all of them run a release that has it
+# (docs/placement.md). partition and dedicated modes always book
+# CUSTOM_SANDREDU_VCPU. (boolean value)
+#book_vcpus = true
+
+# Project that owns sandbox allocations in Placement (docs/placement.md I4).
+# (string value)
+# Possible values:
+# owner - the sandbox's project (its Nova unified-limits quota counts
+# sandboxes)
+# service - the sandredu service user's project
+#allocation_project = owner
+
+# Seconds between re-asserting this host's provider, inventory and traits in
+# Placement: a deleted provider comes back and configuration changes apply
+# without an agent restart. (integer value)
+# Minimum value: 10
+#heal_interval = 60
+
+# partition and dedicated modes: vCPUs this host gives sandboxes
+# (CUSTOM_SANDREDU_VCPU, allocation ratio 4). dedicated with 0: every CPU of
+# the host. (integer value)
+# Minimum value: 0
+#partition_vcpus = 0
+
+# partition and dedicated modes: MiB this host gives sandboxes
+# (CUSTOM_SANDREDU_MEMORY_MB). dedicated with 0: the host's memory minus
+# reserved_host_memory_mb. (integer value)
+# Minimum value: 0
+#partition_memory_mb = 0
+
+# dedicated mode with partition_memory_mb = 0: memory kept for the host itself.
+# (integer value)
+# Minimum value: 0
+#reserved_host_memory_mb = 4096
+
+# Nova compute node RP name; empty = [DEFAULT] host. (string value)
+#compute_node_name =
+
+# PEM encoded Certificate Authority to use when verifying HTTPs connections.
+# (string value)
+#cafile = <None>
+
+# PEM encoded client certificate cert file (string value)
+#certfile = <None>
+
+# PEM encoded client certificate key file (string value)
+#keyfile = <None>
+
+# Verify HTTPS connections. (boolean value)
+#insecure = false
+
+# Timeout value for http requests (floating point value)
+#timeout = 30
+
+# Collect per-API call timing information. (boolean value)
+#collect_timing = false
+
+# Log requests to multiple loggers. (boolean value)
+#split_loggers = false
+
+# An OpenSSL cipher string to set the allowed ciphers for TLS connections. If
+# not specified, the default ciphers from the underlying OpenSSL library are
+# used. (string value)
+#tls_ciphers = <None>
+
+# The minimum TLS version to require for TLS connections. When not specified,
+# the behavior is undefined and defers to the system cryptographic policy.
+# (string value)
+# Possible values:
+# <None> - None - the absence of a setting, defers to the system cryptographic
+# policy
+# 1.2 - TLS 1.2 - enforce minimum TLS version 1.2
+# 1.3 - TLS 1.3 - enforce minimum TLS version 1.3
+#tls_min_version = <None>
+
+# Authentication type to load (string value)
+# Deprecated group/name - [placement]/auth_plugin
+#auth_type = <None>
+
+# Config Section from which to load plugin specific options (string value)
+#auth_section = <None>
+
+# Authentication URL (string value)
+#auth_url = <None>
+
+# Scope for system operations (string value)
+#system_scope = <None>
+
+# Domain ID to scope to (string value)
+#domain_id = <None>
+
+# Domain name to scope to (string value)
+#domain_name = <None>
+
+# Project ID to scope to (string value)
+# Deprecated group/name - [placement]/tenant_id
+#project_id = <None>
+
+# Project name to scope to (string value)
+# Deprecated group/name - [placement]/tenant_name
+#project_name = <None>
+
+# Domain ID containing project (string value)
+#project_domain_id = <None>
+
+# Domain name containing project (string value)
+#project_domain_name = <None>
+
+# ID of the trust to use as a trustee use (string value)
+#trust_id = <None>
+
+# Optional domain ID to use with v3 and v2 parameters. It will be used for both
+# the user and project domain in v3 and ignored in v2 authentication. (string
+# value)
+#default_domain_id = <None>
+
+# Optional domain name to use with v3 API and v2 parameters. It will be used
+# for both the user and project domain in v3 and ignored in v2 authentication.
+# (string value)
+#default_domain_name = <None>
+
+# User id (string value)
+#user_id = <None>
+
+# Username (string value)
+# Deprecated group/name - [placement]/user_name
+#username = <None>
+
+# User's domain id (string value)
+#user_domain_id = <None>
+
+# User's domain name (string value)
+#user_domain_name = <None>
+
+# User's password (string value)
+#password = <None>
+
+# The default service_type for endpoint URL discovery. (string value)
+#service_type = <None>
+
+# The default service_name for endpoint URL discovery. (string value)
+#service_name = <None>
+
+# List of interfaces, in order of preference, for endpoint URL. (list value)
+#valid_interfaces = <None>
+
+# The default region_name for endpoint URL discovery. (string value)
+#region_name = <None>
+
+# Always use this endpoint URL for requests for this client. NOTE: The
+# unversioned endpoint should be specified here; to request a particular API
+# version, use the `version`, `min-version`, and/or `max-version` options.
+# (string value)
+#endpoint_override = <None>
+
+# Minimum Major API version within a given Major API version for endpoint URL
+# discovery. Mutually exclusive with min_version and max_version (string value)
+#version = <None>
+
+# The minimum major version of a given API, intended to be used as the lower
+# bound of a range with max_version. Mutually exclusive with version. If
+# min_version is given with no max_version it is as if max version is "latest".
+# (string value)
+#min_version = <None>
+
+# The maximum major version of a given API, intended to be used as the upper
+# bound of a range with min_version. Mutually exclusive with version. (string
+# value)
+#max_version = <None>
+
+# The maximum number of retries that should be attempted for connection errors.
+# (integer value)
+#connect_retries = <None>
+
+# Delay (in seconds) between two retries for connection errors. If not set,
+# exponential retry starting with 0.5 seconds up to a maximum of 60 seconds is
+# used. (floating point value)
+#connect_retry_delay = <None>
+
+# The maximum number of retries that should be attempted for retriable HTTP
+# status codes. (integer value)
+#status_code_retries = <None>
+
+# Delay (in seconds) between two retries for retriable status codes. If not
+# set, exponential retry starting with 0.5 seconds up to a maximum of 60
+# seconds is used. (floating point value)
+#status_code_retry_delay = <None>
+
+# List of retriable HTTP status codes that should be retried. If not set
+# default to  [503] (list value)
+#retriable_status_codes = <None>
+
+
+[qemu]
+
+#
+# From sandredu
+#
+
+# QEMU's x86_64 system emulator (Ubuntu's qemu-system-x86 package). (string
+# value)
+#qemu_bin = qemu-system-x86_64
+
+# How QEMU runs the guest. tcg is the reason for this engine: hosts without
+# /dev/kvm, such as VMs without nested virtualization. (string value)
+# Possible values:
+# tcg - software emulation: needs no KVM, much slower
+# kvm - hardware virtualization through /dev/kvm
+# auto - KVM when /dev/kvm can be opened, else TCG
+#accel = tcg
+
+# QEMU machine type: q35 (virtio over PCI) or microvm (virtio over MMIO); both
+# boot the template's kernel directly (PVH). microvm crashed the template's
+# 6.18 kernel early in about four boots of five under TCG with QEMU 8.2.2; q35
+# booted every time (measured on 2026-11-12). (string value)
+#machine = q35
+
+# Seconds a VM may take from its start until its guest agent answers. Every VM
+# of this engine boots (there is no memory snapshot); under TCG a boot took 1
+# to 4 s on a desktop, more with several at once. (integer value)
+# Minimum value: 5
+#boot_timeout = 120
+
+# TCG's translation cache per VM in MiB, kept small so each VM costs little
+# host memory. (integer value)
+# Minimum value: 8
+#tcg_tb_size_mb = 64
+
+# QEMU's seccomp sandbox (-sandbox on with obsolete, elevateprivileges, spawn
+# and resourcecontrol denied). (boolean value)
+#seccomp = true
+
+# Per-VM cgroup v2 with cpu.max = vCPUs and memory.max = guest +
+# memory_overhead_mb + tcg_tb_size_mb (needs the controllers delegated, as
+# sandredu_vmm does). (boolean value)
+#cgroup_limits = false
+
+# Memory allowed on top of guest memory per QEMU process. (integer value)
+#memory_overhead_mb = 256
+
+# Run QEMU as [firecracker] jailer_uid/jailer_gid plus the groups of
+# /dev/vhost-vsock and /dev/kvm, without capabilities (setpriv). The sandbox
+# TAP is then owned by that uid. (boolean value)
+#unprivileged = false
+
+
+[quota]
+
+#
+# From sandredu
+#
+
+# How sandbox creates are checked against quotas. (string value)
+# Possible values:
+# noop - no quota checks
+# unified_limits - oslo.limit against Keystone registered and project limits
+#driver = noop
+
+# Count the project's usage again after a create and undo the create when it is
+# over a limit (two creates that pass the check at the same moment can overrun
+# it together), as Nova's [quota] recheck_quota does. Costs one usage count,
+# 2.4 ms per create measured in the test cloud, so it runs only near the limit
+# (recheck_headroom). (boolean value)
+#recheck = true
+
+# Recheck only when, at the check, fewer than this many more creates of the
+# same size would still fit. More concurrent creates than this for one project
+# can overrun its limit by the difference. 0: always recheck. (integer value)
+# Minimum value: 0
+#recheck_headroom = 10
+
+# Seconds an API process uses a project's cached limits before refreshing them
+# in the background. 0 asks Keystone on every create. Usage is always counted
+# live. (integer value)
+# Minimum value: 0
+#limits_cache_s = 60
+
+
+[seam]
+
+#
+# From sandredu
+#
+
+# Decision seam plugin (stevedore namespace sandredu.seam). Every size,
+# placement and warm-set decision goes through it. (string value)
+#driver = default
+
+# default seam: vCPUs when neither the request nor the template says. (integer
+# value)
+#default_vcpus = 1
+
+# default seam: memory (MiB) likewise. (integer value)
+#default_memory_mb = 512
+
+# The cloud's smallest sandbox, in MiB, whatever the seam driver: a create that
+# asks less, or names no size and has a template that is smaller, gets this
+# much; the seam sees each template at least this size, so warm VMs are built
+# at it and such creates are warm hits; warm targets a driver names below it
+# are raised to it; a resize cannot shrink a sandbox below it (one already
+# below may grow). A create from a snapshot (a fork too) keeps the snapshot's
+# size. 0 = none. Set it alike on the APIs and the conductors (redu's
+# production uses 1024). (integer value)
+# Minimum value: 0
+# Maximum value: 262144
+#min_memory_mb = 0
+
+# default seam: scratch disk (GiB) likewise. (integer value)
+#default_disk_gb = 4
+
+# default seam: warm VMs per (template, host). (integer value)
+#warm_per_template = 2
+
+# default seam: grow a template's warm sets with demand, up to this many VMs
+# per host (proposal P21); 0 keeps them at warm_per_template or the template's
+# own count. The load is the template's creates per second over the last
+# warm_window_s (warm claims and cold creates of its own size on the default
+# network, counted in the database) times warm_refill_s; the sets are the
+# fewest warm VMs in all, over the hosts that are up and hold the template,
+# whose Erlang loss at that load is within warm_cold_share, shared out over
+# those hosts and never fewer than the fixed count on each. A set grows to at
+# most two VMs more than are ready; one above its target stays while demand
+# lasts, and the extra VMs go when demand stops. (integer value)
+# Minimum value: 0
+#warm_max_per_template = 0
+
+# default seam with warm_max_per_template: the share of creates allowed to find
+# no warm VM and take the cold path. (floating point value)
+# Minimum value: 0.001
+# Maximum value: 0.5
+#warm_cold_share = 0.05
+
+# Seconds of creates warm planning counts per template for the seam (the view's
+# recent_claims and recent_misses, from the database, with
+# warm_max_per_template set or a seam driver other than default), and over
+# which the default seam measures demand. (integer value)
+# Minimum value: 10
+#warm_window_s = 300
+
+# default seam with warm_max_per_template: about how long a claimed warm VM
+# takes to be rebuilt (1 to 3 s under churn in the test cloud). (floating point
+# value)
+# Minimum value: 0.1
+#warm_refill_s = 2.0
+
+# Warm VMs already plugged into a project's own network (docs/warm-networks.md,
+# section 11): while a project has a live sandbox on a network that is not the
+# sandbox network and created there within warm_window_s, the warm planning
+# keeps warm VMs of the template, size and security groups it created there
+# most often in that time (the most recent among equals) on that network, with
+# their ports in that project, and a create there with that template, size and
+# groups claims one with no move and no port create. Read by the conductors
+# (planning, release), the APIs (the claim) and the default seam. Upgrade every
+# agent, API and conductor before turning it on: an agent hands such a VM only
+# to a claim of its project that asks for it, and older APIs know nothing of
+# them. (boolean value)
+#warm_on_networks = false
+
+# With warm_on_networks: warm VMs per (project, network, template, size,
+# groups), in all, over up to that many hosts. (integer value)
+# Minimum value: 0
+#warm_per_network = 2
+
+# With warm_on_networks: at most this many warm VMs on projects' networks on
+# one host, whatever the project or network. (integer value)
+# Minimum value: 0
+#warm_network_max_per_host = 4
+
+# With warm_on_networks: at most this many warm VMs on one project's networks
+# in all, whatever the number of its networks (they are never billed and never
+# count against its quota). (integer value)
+# Minimum value: 0
+#warm_network_max_per_project = 4
+
+
+[seam_remote]
+
+#
+# From sandredu
+#
+
+# Base URL of the model service. (string value)
+#url =
+
+# HMAC secret shared with the model service (optional). (string value)
+#secret =
+
+# How often the size policy is fetched in the background. (integer value)
+#policy_refresh_s = 30
+
+# Timeout for place(); the default seam answers after it. (integer value)
+#place_timeout_ms = 200
+
+# Timeout for warm_targets(); the default answers after it. (integer value)
+#warm_timeout_ms = 2000
+
+# observe(): events per POST. (integer value)
+#events_batch = 200
+
+# observe(): queued events kept at most (oldest dropped). (integer value)
+#events_queue = 10000
+
+
+[template_builds]
+
+#
+# From sandredu
+#
+
+# Whether projects may build templates from container images (POST
+# /v1/templates/builds); off: 501. Needs guest_agent_path and kernel_image_id,
+# and e2fsprogs and fakeroot on the conductors. (boolean value)
+#enabled = false
+
+# Conductor: where builds unpack (a build's directory goes when it ends); give
+# it room for the largest image twice over. (string value)
+#work_dir = $state_path/template-builds
+
+# Conductor: the guest agent binary (static, x86_64 musl; guest/ in sandredu's
+# tree) every built template gets as /sbin/sandredu-guest. (string value)
+#guest_agent_path = /var/lib/sandredu/sandredu-guest
+
+# The Glance image of the guest kernel built templates use (a public image, as
+# the cloud's own templates have). (string value)
+#kernel_image_id =
+
+# The engine of built templates. (string value)
+#engine = firecracker
+
+# Conductor: builds it runs at once. (integer value)
+# Minimum value: 1
+#max_concurrent = 1
+
+# Most layers an image may have. (integer value)
+# Minimum value: 1
+#max_layers = 64
+
+# Most MiB of layers a build downloads. (integer value)
+# Minimum value: 1
+#max_download_mb = 4096
+
+# Most MiB of files an image's final tree may hold. (integer value)
+# Minimum value: 1
+#max_unpacked_mb = 8192
+
+# Most MiB a build reads out of an image's layers (against decompression
+# bombs). (integer value)
+# Minimum value: 1
+#max_read_mb = 16384
+
+# Most files and directories an image may hold. (integer value)
+# Minimum value: 100
+#max_files = 500000
+
+# Largest root filesystem a build makes. (integer value)
+# Minimum value: 1
+#max_rootfs_gb = 20
+
+# Longest a build may take, and the CPU seconds its child process may use; it
+# is killed after. (integer value)
+# Minimum value: 60
+#max_build_s = 3600
+
+# Address space of a build's child process (it pulls and converts the image):
+# an image that needs more fails, the conductor goes on. (integer value)
+# Minimum value: 512
+#max_memory_mb = 3072
+
+# Templates built from images a project may have at once (their root
+# filesystems are in Glance as the project's images, uploaded by sandredu's
+# service user, outside Glance's quotas). (integer value)
+# Minimum value: 1
+#max_templates_per_project = 10
+
+# Gigabytes of root filesystems built from images a project may have at once.
+# (integer value)
+# Minimum value: 1
+#max_gb_per_project = 50
+
+# Registries builds may pull from (host[:port], docker.io for Docker Hub);
+# empty: any registry on a public address. (list value)
+#allowed_registries =
+
+# Networks a build never connects to, besides every address that is not public
+# (the cloud's own public ranges, for example). (list value)
+#deny_cidrs =
+
+# Login hosts a registry may send builds to besides its own host, as
+# registry=login-host pairs, host names without ports (a few public registries
+# are known already: Docker Hub's auth.docker.io, GitLab's gitlab.com, NVIDIA's
+# authn.nvidia.com, Elastic's docker-auth.elastic.co). A registry naming
+# another login host fails its build: the login URL comes from the registry, so
+# any host would let a tenant make the control plane fetch it. (list value)
+#auth_hosts =
+
+# Finished builds kept per project (their log and error); older ones are
+# forgotten. (integer value)
+# Minimum value: 1
+#keep_per_project = 20
+
+
+[terminal]
+
+#
+# From sandredu
+#
+
+# Seconds without a byte either way after which a terminal closes, when its
+# request names none. (integer value)
+# Minimum value: 60
+#idle_timeout_s = 900
+
+# Longest idle timeout a terminal request may ask for. (integer value)
+# Minimum value: 60
+# Maximum value: 86400
+#max_idle_timeout_s = 14400
+
+
+[wsproxy]
+
+#
+# From sandredu
+#
+
+# Address sandredu-wsproxy listens on. (host address value)
+#bind_host = 0.0.0.0
+
+# Port sandredu-wsproxy listens on (the agent data path is on 9071). (port
+# value)
+# Minimum value: 0
+# Maximum value: 65535
+#bind_port = 9072
+
+# API: the proxy's URL as clients reach it, for example
+# wss://sandbox.example.com:9072 (Kolla's external endpoint). A terminal
+# request answers this URL with its path; empty: the cloud offers no terminals
+# (501). (string value)
+#base_url =
+
+# Seconds a terminal's token may wait before its websocket is opened, at most
+# [data_path] max_skew_s less 15 (the agent checks the signed request inside it
+# against that). A token opens one session. (integer value)
+# Minimum value: 10
+# Maximum value: 600
+#token_ttl_s = 60
+
+# sandredu-wsproxy: the token key, HMAC-SHA256([data_path] secret, "sandredu-
+# wsproxy-token") in hex (sandredu-manage data-path token-key; Kolla writes
+# it). The proxy needs nothing else of the cloud's secrets: the API signs each
+# stream request and seals it in the token. Empty: derived from [data_path]
+# secret when the proxy has it (development). (string value)
+#token_key =
+
+# sandredu-wsproxy: token keys also accepted while [data_path] secret is
+# rotated. (list value)
+#previous_token_keys =
+
+# Let terminals go to agents whose data path is plain HTTP. After the upgrade a
+# terminal's bytes carry no signature, so anyone on the path between the proxy
+# and the agent could read and type into it: leave off unless that network is
+# trusted (Kolla: sandredu_enable_tls_backend). (boolean value)
+#allow_plain_agents = false
+
+# sandredu-wsproxy: TLS certificate of its listener (empty: plain). (string
+# value)
+#cert_file =
+
+# sandredu-wsproxy: TLS key of its listener. (string value)
+#key_file =
+
+# Sessions one proxy process carries at once. (integer value)
+# Minimum value: 1
+#max_sessions = 1000
+
+# Sessions of one project one proxy process carries at once. (integer value)
+# Minimum value: 1
+#max_sessions_per_project = 50
+
+# Seconds between websocket pings to a client; one that answers none of two is
+# closed. (integer value)
+# Minimum value: 5
+#ping_interval_s = 30

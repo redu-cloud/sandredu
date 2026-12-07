@@ -1,0 +1,243 @@
+== traits before 10:07:29
+CUSTOM_SANDREDU_MODE_SHARED
+CUSTOM_SANDREDU_MODE_DEDICATED
+== setup, second host dedicated 10:07:30
+Running as unit: sandredu-agent2.service; invocation ID: c72cbcc253d44232b6da7302bfe7bc3d
+== 10:07:36Z started; journalctl -u sandredu-agent2 for its log
+sandredu-aio
+sandredu-aio-2
+== 4 cold creates with 2 vCPUs 10:08:07
+68b81dd2-06c0-4bcb-ad1c-e9c0b552589a sandredu-aio running vcpus 2
+68ab39b8-4cf3-4d39-bd43-20916409ac92 sandredu-aio running vcpus 2
+d44f054b-ffbe-4776-94b0-d5eee3a82e75 sandredu-aio running vcpus 2
+4894c750-75cb-402e-88c9-b8cd64dc5a05 sandredu-aio running vcpus 2
+== traits after 10:08:18
+CUSTOM_SANDREDU_MODE_SHARED
+CUSTOM_SANDREDU_MODE_DEDICATED
+CUSTOM_SANDREDU_MODE_PARTITION
+== delete the creates 10:08:19
+== drain, delete and tear down the second host 10:08:24
+True
+host sandredu-aio-2 deleted
+== 10:08:30Z stopped and removed /var/lib/sandredu-2 and /etc/sandredu-2
+sandredu-aio
+sandredu-aio:sandredu
+== all done 10:08:32
+== deployed: f74ac4c923255491b986c7e8181d8ee3277e2c30 10:08:32
+rename_pool_ports = false
+park_pool_ports = True
+port_pool_size = 6
+== zone check before 10:09:38
+{"summary": {"rounds": 3, "with_entries_before": 3, "no_zone_key_while_running": 0, "entries_left_after_key_gone": 0, "key_gone_after_s": [0.557, 0.308, 0.29]}}
+zone check exit 0
+== soak 4 h 10:09:43
+== deployed: f74ac4c923255491b986c7e8181d8ee3277e2c30 10:09:43
+10:09:43 11
+memory reports asked 10:09:44
+== soak 4 h from 2026-11-08 10:09:43 10:09:44
+soak 4 h, concurrency 2, out /home/sandredu/soak-20261108T1009, sampler pid 1804508, start 10:09:44
+memory reports asked 10:24:44
+memory reports asked 12:24:45
+soak exit 0 at 14:09:46
+sandredu_sandboxes{status="warm",engine="cloud-hypervisor"} 2
+sandredu_sandboxes{status="warm",engine="firecracker"} 2
+sandredu_warm_vms{host="sandredu-aio",template="f317de25-42d3-4c08-8bf0-b4d5a4ce8c78",vcpus="1",memory_mb="512"} 2
+sandredu_warm_vms{host="sandredu-aio",template="f6e28ac4-0f04-4df9-801e-d4ea9e9051e7",vcpus="1",memory_mb="512"} 2
+sandboxes listed: 0 set()
+host sandredu-aio warm 4 allocations on sandredu's provider: 4
+neutron ports sandredu:sandbox 2
+neutron ports sandredu:pool 10
+sandbox directories on the host: 4 with an owner process answering: 4
+firecracker processes: 2, owner processes: 0, with --standby (some of them handed a sandbox): 6
+done 14:11:18
+memory reports asked 14:11:18
+copied /home/sandredu/soak-20261108T1009
+14:11:18 11
+164 memory report lines
+== delete timings 14:11:24
+{
+ "agent_api_network": {
+  "n": 42212,
+  "median": 33.7,
+  "p90": 47.4,
+  "p99": 66.6
+ },
+ "agent_api_owner_and_vm": {
+  "n": 42212,
+  "median": 46.5,
+  "p90": 64.6,
+  "p99": 96.8
+ },
+ "agent_api_total": {
+  "n": 42212,
+  "median": 80.9,
+  "p90": 108.7,
+  "p99": 143.6
+ },
+ "call_to_destroy_start": {
+  "n": 42212,
+  "median": 9.1,
+  "p90": 15.0,
+  "p99": 25.7
+ },
+ "conductor_agent_destroy": {
+  "n": 42212,
+  "median": 102.5,
+  "p90": 133.1,
+  "p99": 174.7
+ },
+ "conductor_database": {
+  "n": 42212,
+  "median": 7.2,
+  "p90": 33.5,
+  "p99": 66.9
+ },
+ "conductor_placement": {
+  "n": 42212,
+  "median": 26.6,
+  "p90": 62.7,
+  "p99": 118.3
+ },
+ "conductor_total": {
+  "n": 42212,
+  "median": 145.0,
+  "p90": 199.8,
+  "p99": 273.3
+ },
+ "destroy_end_to_reply": {
+  "n": 42212,
+  "median": 10.9,
+  "p90": 17.6,
+  "p99": 28.6
+ },
+ "agent_destroys_by_reason": {
+  "api": 42212
+ },
+ "sandboxes_destroyed_more_than_once": 0,
+ "sandboxes_in_agent_log": 42212
+}
+== create timings 14:11:25
+{
+ "rows": 42209,
+ "warm": 21590,
+ "cold": 20619,
+ "warm_parts": {
+  "checks_ms": {
+   "n": 21590,
+   "median": 6.6,
+   "p90": 36.0,
+   "max": 204.2
+  },
+  "warm_db_claim_ms": {
+   "n": 21590,
+   "median": 8.0,
+   "p90": 30.5,
+   "max": 157.2
+  },
+  "agent_claim_ms": {
+   "n": 21590,
+   "median": 6.9,
+   "p90": 14.0,
+   "max": 83.1
+  },
+  "db_running_ms": {
+   "n": 0
+  }
+ },
+ "cold_conductor_total_ms": {
+  "n": 20619,
+  "median": 498.5,
+  "p90": 655.8,
+  "max": 1373.8
+ },
+ "cold_agent_shim_start_ms": {
+  "n": 20619,
+  "median": 267.0,
+  "p90": 379.5,
+  "max": 1161.8
+ },
+ "cold_parts": {
+  "port_create_ms": {
+   "n": 20619,
+   "median": 0.6,
+   "p90": 2.5,
+   "max": 61.4
+  },
+  "plug_ms": {
+   "n": 20619,
+   "median": 60.0,
+   "p90": 82.8,
+   "max": 982.7
+  },
+  "ovn_installed_ms": {
+   "n": 20619,
+   "median": 7.8,
+   "p90": 13.7,
+   "max": 202.6
+  },
+  "restore_ms": {
+   "n": 20619,
+   "median": 55.6,
+   "p90": 88.8,
+   "max": 301.8
+  },
+  "prefault_ms": {
+   "n": 0
+  },
+  "start_total_ms": {
+   "n": 20619,
+   "median": 182.2,
+   "p90": 276.2,
+   "max": 592.5
+  },
+  "spawn_ms": {
+   "n": 20619,
+   "median": 3.4,
+   "p90": 9.9,
+   "max": 49.0
+  },
+  "socket_ready_ms": {
+   "n": 20619,
+   "median": 5.2,
+   "p90": 12.4,
+   "max": 313.6
+  },
+  "status_wait_ms": {
+   "n": 20619,
+   "median": 180.7,
+   "p90": 274.6,
+   "max": 590.7
+  }
+ },
+ "cold_port_from_pool": 20619,
+ "cold_ovn_not_installed": 0
+}
+== log warnings 14:11:27
+{
+ "/var/log/kolla/sandredu/sandredu-agent.log": {
+  "total": 0,
+  "kinds": []
+ },
+ "/var/log/kolla/sandredu/sandredu-conductor.log": {
+  "total": 0,
+  "kinds": []
+ },
+ "/var/log/kolla/sandredu/sandredu-api.log": {
+  "total": 0,
+  "kinds": []
+ }
+}
+== all done 14:11:27
+== zone check after 14:11:27
+{"summary": {"rounds": 3, "with_entries_before": 3, "no_zone_key_while_running": 0, "entries_left_after_key_gone": 0, "key_gone_after_s": [0.406, 0.382, 0.761]}}
+zone check exit 0
+== end state 14:11:35
+OVN conntrack zone keys on br-int: 5
+OVS interfaces of sandredu: 12
+parked interfaces: 8
+warnings about zones: 0
+== restore the agent configuration 14:11:36
+park_pool_ports = True
+port_pool_size = 6
+== all done 14:12:09
+== all done 14:12:09

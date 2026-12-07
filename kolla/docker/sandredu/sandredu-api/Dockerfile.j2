@@ -1,0 +1,19 @@
+FROM {{ namespace }}/{{ image_prefix }}sandredu-base:{{ tag }}
+{% block labels %}
+LABEL maintainer="{{ maintainer }}" name="{{ image_name }}"
+{% endblock %}
+
+{% block sandredu_api_header %}{% endblock %}
+{% import "macros.j2" as macros with context %}
+
+{# 2026.1+ kolla disables the base repos in child images; 2025.1 has neither macro #}
+{% if macros.kolla_enable_base_repos is defined %}{{ macros.kolla_enable_base_repos() }}{% endif %}
+
+COPY extend_start.sh /usr/local/bin/kolla_sandredu_extend_start
+RUN chmod 644 /usr/local/bin/kolla_sandredu_extend_start
+
+{{ macros.kolla_patch_sources() }}
+
+{% block sandredu_api_footer %}{% endblock %}
+{% block footer %}{% endblock %}
+{% if macros.kolla_cleanup_repos is defined %}{{ macros.kolla_cleanup_repos() }}{% endif %}

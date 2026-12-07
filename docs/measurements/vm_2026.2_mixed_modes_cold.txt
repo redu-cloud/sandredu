@@ -1,0 +1,18 @@
+## traits-before.txt
+CUSTOM_SANDREDU_MODE_SHARED
+CUSTOM_SANDREDU_MODE_DEDICATED
+## hosts.txt
+sandredu-aio
+sandredu-aio-2
+## creates.txt
+68b81dd2-06c0-4bcb-ad1c-e9c0b552589a sandredu-aio running vcpus 2
+68ab39b8-4cf3-4d39-bd43-20916409ac92 sandredu-aio running vcpus 2
+d44f054b-ffbe-4776-94b0-d5eee3a82e75 sandredu-aio running vcpus 2
+4894c750-75cb-402e-88c9-b8cd64dc5a05 sandredu-aio running vcpus 2
+## traits-after.txt
+CUSTOM_SANDREDU_MODE_SHARED
+CUSTOM_SANDREDU_MODE_DEDICATED
+CUSTOM_SANDREDU_MODE_PARTITION
+## providers-after.txt
+sandredu-aio
+sandredu-aio:sandredu

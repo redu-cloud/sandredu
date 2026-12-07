@@ -1,0 +1,1 @@
+network 63269f87-8ccd-4903-abaf-82127a472210 subnet 0b1358ca-c297-4aac-8934-d27fd15a9247 template ubuntu-node-v2 copy 57416f47-346a-40ca-9396-0db1f9c85787 (warm 9) iterations 7

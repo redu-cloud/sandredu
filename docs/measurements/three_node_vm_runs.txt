@@ -1,0 +1,45 @@
+== bootstrap (exit 0)
+3n-1 : ok=25 changed=6 unreachable=0 failed=0 skipped=30 rescued=0 ignored=0 
+3n-2 : ok=25 changed=7 unreachable=0 failed=0 skipped=30 rescued=0 ignored=0 
+3n-3 : ok=25 changed=7 unreachable=0 failed=0 skipped=30 rescued=0 ignored=0 
+localhost : ok=2 changed=0 unreachable=0 failed=0 skipped=0 rescued=0 ignored=0 
+== prechecks-1 (exit 2)
+3n-1 : ok=62 changed=0 unreachable=0 failed=1 skipped=110 rescued=0 ignored=0 
+3n-2 : ok=23 changed=0 unreachable=0 failed=0 skipped=17 rescued=0 ignored=0 
+3n-3 : ok=21 changed=0 unreachable=0 failed=0 skipped=15 rescued=0 ignored=0 
+localhost : ok=14 changed=0 unreachable=0 failed=0 skipped=13 rescued=0 ignored=0 
+fatal: [3n-1]: FAILED! => {"changed": false, "elapsed": 1, "msg": "Timeout when waiting for 192.168.122.221:5000 to stop."}
+== prechecks (exit 0)
+3n-1 : ok=94 changed=0 unreachable=0 failed=0 skipped=138 rescued=0 ignored=0 
+3n-2 : ok=36 changed=0 unreachable=0 failed=0 skipped=30 rescued=0 ignored=0 
+3n-3 : ok=34 changed=0 unreachable=0 failed=0 skipped=28 rescued=0 ignored=0 
+localhost : ok=14 changed=0 unreachable=0 failed=0 skipped=13 rescued=0 ignored=0 
+== pull (exit 0)
+3n-1 : ok=33 changed=14 unreachable=0 failed=0 skipped=52 rescued=0 ignored=0 
+3n-2 : ok=14 changed=5 unreachable=0 failed=0 skipped=1 rescued=0 ignored=0 
+3n-3 : ok=14 changed=5 unreachable=0 failed=0 skipped=1 rescued=0 ignored=0 
+localhost : ok=4 changed=0 unreachable=0 failed=0 skipped=0 rescued=0 ignored=0 
+== deploy (exit 0)
+3n-1 : ok=387 changed=238 unreachable=0 failed=0 skipped=274 rescued=0 ignored=1 
+3n-2 : ok=87 changed=62 unreachable=0 failed=0 skipped=69 rescued=0 ignored=0 
+3n-3 : ok=84 changed=60 unreachable=0 failed=0 skipped=64 rescued=0 ignored=0 
+localhost : ok=4 changed=0 unreachable=0 failed=0 skipped=0 rescued=0 ignored=0 
+fatal: [3n-1]: FAILED! => {"changed": false, "elapsed": 10, "msg": "Timeout when waiting for search string MariaDB in 192.168.122.221:3306"}
+== sandredu-1 (exit 2)
+3n-1 : ok=7 changed=2 unreachable=0 failed=1 skipped=2 rescued=0 ignored=0 
+3n-2 : ok=4 changed=0 unreachable=0 failed=0 skipped=0 rescued=0 ignored=0 
+3n-3 : ok=4 changed=0 unreachable=0 failed=0 skipped=0 rescued=0 ignored=0 
+localhost : ok=4 changed=0 unreachable=0 failed=0 skipped=0 rescued=0 ignored=0 
+fatal: [3n-1]: FAILED! => {"changed": false, "msg": "AnsibleUndefinedVariable: 'dict object' has no attribute 'schema'"}
+== sandredu (exit 0)
+3n-1 : ok=49 changed=29 unreachable=0 failed=0 skipped=19 rescued=0 ignored=0 
+3n-2 : ok=18 changed=11 unreachable=0 failed=0 skipped=6 rescued=0 ignored=0 
+3n-3 : ok=18 changed=11 unreachable=0 failed=0 skipped=6 rescued=0 ignored=0 
+localhost : ok=4 changed=0 unreachable=0 failed=0 skipped=0 rescued=0 ignored=0 
+== build-ci-mirror (exit 0)
+{"built": [{"name": "base"}, {"name": "sandredu-agent"}, {"name": "sandredu-api"}, {"name": "sandredu-base"}, {"name": "sandredu-conductor"}], "failed": [], "not_matched": [{"name": "aodh-api"}, {"nam
+== build-local-base (exit 0)
+{"built": [{"name": "base"}, {"name": "openstack-base"}, {"name": "sandredu-agent"}, {"name": "sandredu-api"}, {"name": "sandredu-base"}, {"name": "sandredu-conductor"}], "failed": [], "not_matched": 
+== build (exit 0)
+{"built": [{"name": "sandredu-agent"}, {"name": "sandredu-api"}, {"name": "sandredu-base"}, {"name": "sandredu-conductor"}], "failed": [], "not_matched": [{"name": "aodh-api"}, {"name": "aodh-base"}, 
+== template (exit 0)

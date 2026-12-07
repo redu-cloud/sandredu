@@ -1,0 +1,15 @@
+[Unit]
+Description=sandredu VMM supervisor (parent of every owner process and VMM on this host)
+After=network-online.target
+
+[Service]
+User=root
+ExecStart=/opt/sandredu/bin/sandredu-vmm --socket /var/lib/sandredu/vmm.sock --log-dir /var/lib/sandredu/sandboxes
+Restart=on-failure
+# the vmm creates one cgroup per VM below its own (cpu.max, memory.max): it needs the subtree delegated
+Delegate=yes
+# stopping this unit ends every sandbox on the host (drain the host first: sandredu-manage host disable <host>)
+KillMode=control-group
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,14 @@
+== 3n-1 2026-11-13T13:44:22Z
+ls: cannot access '/dev/kvm': No such file or directory
+crw-rw---- 1 root 993 10, 241 Nov 13 13:43 /dev/vhost-vsock
+Could not access KVM kernel module: No such file or directory
+qemu -accel kvm exit 0
+# Note added 2026-11-13 15:33 UTC: the 0 above is the exit status of `head -1`, the last command of the pipe
+# `qemu-system-x86_64 -machine none -accel kvm ... 2>&1 < /dev/null | head -1` (no pipefail), not QEMU's. QEMU's
+# refusal is the line above it ("Could not access KVM kernel module"); its own exit status was not recorded in
+# this run. The single-node record vm_qemu_tcg_no-kvm-containers.txt has QEMU's real exit 1.
+engines = qemu
+accel = tcg
+vhost_vsock            24576  
+# Ansible managed
+vhost_vsock 

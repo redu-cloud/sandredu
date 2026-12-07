@@ -1,0 +1,54 @@
+{
+    "command": "sandredu-conductor --config-file /etc/sandredu/sandredu.conf",
+    "config_files": [
+        {
+            "source": "{{ container_config_directory }}/sandredu.conf",
+            "dest": "/etc/sandredu/sandredu.conf",
+            "owner": "sandredu",
+            "perm": "0600"
+        }{% if sandredu_policy_file is defined %},
+        {
+            "source": "{{ container_config_directory }}/{{ sandredu_policy_file }}",
+            "dest": "/etc/sandredu/{{ sandredu_policy_file }}",
+            "owner": "sandredu",
+            "perm": "0600"
+        }{% endif %}{% if sandredu_template_builds | bool %},
+        {
+            "source": "{{ container_config_directory }}/sandredu-guest",
+            "dest": "/var/lib/sandredu/sandredu-guest",
+            "owner": "root",
+            "perm": "0755"
+        }{% endif %}{% if kolla_copy_ca_into_containers | bool %},
+        {
+            "source": "{{ container_config_directory }}/ca-certificates",
+            "dest": "/var/lib/kolla/share/ca-certificates",
+            "owner": "root",
+            "perm": "0644"
+        }{% endif %}
+    ],
+    {# "0o2775": Kolla 2026.1 turns "2775" into "2o775" and stops; tests/unit/test_kolla_role_configs.py #}
+    "directories": [
+        {
+            "path": "/var/log/kolla",
+            "owner": "fluentd:kolla",
+            "perm": "0o2775"
+        },{% if sandredu_template_builds | bool %}
+        {
+            "path": "/var/lib/sandredu/template-builds",
+            "owner": "sandredu:sandredu",
+            "perm": "0o700"
+        },{% endif %}
+        {
+            "path": "/var/log/kolla/sandredu",
+            "owner": "sandredu:kolla",
+            "perm": "0o2775"
+        }
+    ],
+    "permissions": [
+        {
+            "path": "/var/log/kolla/sandredu/*.log",
+            "owner": "sandredu:kolla",
+            "perm": "0664"
+        }
+    ]
+}

@@ -1,0 +1,221 @@
+# Mount behaviour behind the ninth review's findings (of e381d64), measured 2026-11-13 20:48:25 UTC on this host
+# (kernel 7.0.0-42-generic) in an unprivileged user and mount namespace, on tmpfs mounts in a scratch directory
+# (<scratch>); a tmpfs stands for the volume's filesystem. Scripts: the review's kernel.sh, ids.sh,
+# kernel_deleted.sh (written by the reviewer) and order.sh (mine), each printed before its output.
+
+## kernel.sh
+```sh
+#!/bin/sh
+# Kernel behaviour behind the remount's commands (VOLUME_UNMOUNT restore() at e381d64), in a private user and mount
+# namespace, on a tmpfs in the scratch directory only. Run: unshare -Urm sh kernel.sh <scratch dir>
+set -u
+# refuse to run outside a new user namespace (root here must be the unprivileged user outside)
+[ "$(awk '{ print $2 }' /proc/self/uid_map)" != 0 ] || { echo "not in a user namespace" >&2; exit 1; }
+case "$1" in /tmp/claude-1000/*/scratchpad/review-running-9) ;; *) echo "bad dir" >&2; exit 1 ;; esac
+B=$1/k
+mkdir -p "$B"
+mount -t tmpfs base "$B" || exit 1          # everything below lives in this tmpfs, in this namespace only
+mi() { grep -F "$B" /proc/self/mountinfo | sed "s#$B#B#g"; }
+fresh() {  # a "root filesystem" and a "volume" (a tmpfs standing for the volume's filesystem)
+  umount -R "$B/root" 2>/dev/null; umount -R "$B/vol" 2>/dev/null; rm -rf "$B/root" "$B/vol"
+  mkdir -p "$B/root/tmp" "$B/root/work" "$B/root/data/n" "$B/root/b" "$B/vol"
+  mount -t tmpfs root "$B/root"; mkdir -p "$B/root/tmp" "$B/root/work" "$B/root/data/n" "$B/root/b"
+  mount -t tmpfs vol "$B/vol"; mkdir -p "$B/vol/sub" "$B/vol/tmp"; echo v > "$B/vol/sub/f"
+}
+# restore()'s commands for one part: $1 TMPDIR, $2 root, $3 mount point; the device mount is a bind of the volume
+# (for a live superblock, mount -t ext4 /dev/vdc gives a new mount of the same superblock, as this bind does)
+put_back() {
+  if t=$(mktemp -d "$1/sandredu-volume.XXXXXX") && mount --bind "$B/vol" "$t"; then
+    if mount --bind "$t$2" "$3"; then echo "ok $3"; else echo "no $3"; fi
+    umount "$t" 2>/dev/null || umount -l "$t" 2>/dev/null || echo "  the temporary mount stays: $t"
+  else echo "no $3 (mktemp or the device mount failed)"; fi
+  [ -z "$t" ] || rmdir "$t" 2>/dev/null || echo "  the temporary directory stays: $t"
+}
+
+echo "== 1. TMPDIR is the mount point put back (or /tmp with a part bound on /tmp): the bind covers the temporary mount"
+fresh
+put_back "$B/root/work" / "$B/root/work"
+mi | grep -c sandredu-volume | sed 's/^/  mounts named sandredu-volume left: /'
+mi | grep sandredu-volume
+fresh
+put_back "$B/root/tmp" /sub "$B/root/tmp"
+mi | grep sandredu-volume
+
+echo "== 2. TMPDIR on the volume, under a mount point that is out (TMPDIR=/work/tmp, /work unmounted)"
+fresh
+put_back "$B/root/work/tmp" / "$B/root/work"
+
+echo "== 3. a bind of a file on the volume, the file replaced by a rename (an editor's save): its root"
+fresh
+echo old > "$B/vol/cfg"; touch "$B/root/cfg"
+mount --bind "$B/vol/cfg" "$B/root/cfg"
+echo new > "$B/vol/cfg.new"; mv "$B/vol/cfg.new" "$B/vol/cfg"
+mi | grep ' /root/cfg ' | awk '{ print "  root:", $4, "mount point:", $5 }'
+umount "$B/root/cfg"
+put_back "$B/root/tmp" "/cfg//deleted" "$B/root/cfg"
+
+echo "== 4. siblings: /data/n bound first, /data over it (both children of the root filesystem's mount)"
+fresh
+mount --bind "$B/vol/sub" "$B/root/data/n"; mount --bind "$B/vol" "$B/root/data"
+mi | awk '$5 ~ /\/root\/data/ { print "  ", $1, $2, $4, $5 }'
+echo "  the root filesystem's mount id: $(mi | awk '$5 == "B/root" { print $1 }')"
+umount "$B/root/data"; umount "$B/root/data/n"
+echo "  put back /data first (a lower, reused id), then /data/n:"
+put_back "$B/root/tmp" / "$B/root/data"
+put_back "$B/root/tmp" /sub "$B/root/data/n"
+echo "  the same with an n directory on the volume:"
+umount "$B/root/data"; mkdir "$B/vol/n"
+put_back "$B/root/tmp" / "$B/root/data"
+put_back "$B/root/tmp" /sub "$B/root/data/n"
+mi | awk '$5 ~ /\/root\/data/ { print "  ", $1, $2, $4, $5 }'
+echo "  /data/n shows: $(ls "$B/root/data/n")"
+
+echo "== 5. tmpfs full: mkdir with its pages used up, and with its inodes used up"
+mkdir -p "$B/full1" "$B/full2"
+mount -t tmpfs -o size=16k full1 "$B/full1"; mount -t tmpfs -o nr_inodes=3 full2 "$B/full2"
+head -c 65536 /dev/zero > "$B/full1/big" 2>/dev/null; df -k "$B/full1" | tail -1 | awk '{ print "  full1 used", $3, "of", $2, "KiB" }'
+mkdir "$B/full1/d" && echo "  full1 (pages used up): mkdir works"
+for i in 1 2 3 4; do touch "$B/full2/f$i" 2>/dev/null; done
+mkdir "$B/full2/d" 2>&1 | sed 's/^/  full2 (inodes used up): /'
+
+echo "== 6. a shared parent: the bind of a shared temporary mount joins its peer group; after the temporary unmount"
+fresh
+mount --make-rshared "$B/root"
+t=$(mktemp -d "$B/root/tmp/sandredu-volume.XXXXXX"); mount --bind "$B/vol" "$t"; mount --bind "$t/sub" "$B/root/b"
+mi | awk '$5 ~ /sandredu-volume|\/root\/b$/ { print "  ", $5, $7 }'
+umount "$t" && rmdir "$t" && echo "  temporary unmount and rmdir: ok"
+mi | awk '$5 ~ /\/root\/b$/ { print "  ", $5, $7 }'
+umount -R "$B/root" "$B/vol" "$B/full1" "$B/full2" 2>/dev/null
+umount "$B"
+```
+```
+== 1. TMPDIR is the mount point put back (or /tmp with a part bound on /tmp): the bind covers the temporary mount
+ok <scratch>/k/root/work
+  the temporary mount stays: <scratch>/k/root/work/sandredu-volume.TZ9bHT
+  the temporary directory stays: <scratch>/k/root/work/sandredu-volume.TZ9bHT
+  mounts named sandredu-volume left: 1
+21338 21336 0:493 / B/root/work/sandredu-volume.TZ9bHT rw,relatime - tmpfs vol rw,uid=1000,gid=1000,inode64
+ok <scratch>/k/root/tmp
+  the temporary mount stays: <scratch>/k/root/tmp/sandredu-volume.lS9SgW
+  the temporary directory stays: <scratch>/k/root/tmp/sandredu-volume.lS9SgW
+21338 21336 0:493 / B/root/tmp/sandredu-volume.lS9SgW rw,relatime - tmpfs vol rw,uid=1000,gid=1000,inode64
+== 2. TMPDIR on the volume, under a mount point that is out (TMPDIR=/work/tmp, /work unmounted)
+mktemp: failed to create directory via template ‘<scratch>/k/root/work/tmp/sandredu-volume.XXXXXX’: No such file or directory
+no <scratch>/k/root/work (mktemp or the device mount failed)
+== 3. a bind of a file on the volume, the file replaced by a rename (an editor's save): its root
+mount: <scratch>/k/root/cfg: mount point is not a directory.
+       dmesg(1) may have more information after failed mount system call.
+no <scratch>/k/root/cfg
+== 4. siblings: /data/n bound first, /data over it (both children of the root filesystem's mount)
+   21338 21336 /sub B/root/data/n
+   21339 21336 / B/root/data
+  the root filesystem's mount id: 21336
+  put back /data first (a lower, reused id), then /data/n:
+ok <scratch>/k/root/data
+mount: <scratch>/k/root/data/n: mount point does not exist.
+       dmesg(1) may have more information after failed mount system call.
+no <scratch>/k/root/data/n
+  the same with an n directory on the volume:
+ok <scratch>/k/root/data
+ok <scratch>/k/root/data/n
+   21339 21336 / B/root/data
+   21340 21339 /sub B/root/data/n
+  /data/n shows: f
+== 5. tmpfs full: mkdir with its pages used up, and with its inodes used up
+  full1 used 16 of 16 KiB
+  full1 (pages used up): mkdir works
+  full2 (inodes used up): mkdir: cannot create directory ‘<scratch>/k/full2/d’: No space left on device
+== 6. a shared parent: the bind of a shared temporary mount joins its peer group; after the temporary unmount
+   B/root/tmp/sandredu-volume.Pvhy0g shared:1684
+   B/root/b shared:1684
+  temporary unmount and rmdir: ok
+   B/root/b shared:1684
+exit 0
+```
+
+## ids.sh
+```sh
+#!/bin/sh
+# Mount ids in mountinfo: is a freed id given to a later mount? Run: unshare -Urm sh ids.sh <scratch dir>
+set -u
+[ "$(awk '{ print $2 }' /proc/self/uid_map)" != 0 ] || { echo "not in a user namespace" >&2; exit 1; }
+case "$1" in /tmp/claude-1000/*/scratchpad/review-running-9) ;; *) echo "bad dir" >&2; exit 1 ;; esac
+B=$1/k3; mkdir -p "$B"; mount -t tmpfs base "$B" || exit 1
+mkdir -p "$B/root/data/n" "$B/vol/sub" "$B/x"
+mount -t tmpfs vol "$B/vol"; mkdir -p "$B/vol/sub"
+id() { grep -F " $1 " /proc/self/mountinfo | tail -1 | awk '{ print $1, $2 }'; }
+mount -t tmpfs scratch "$B/x"                      # some other mount, older
+mount --bind "$B/vol/sub" "$B/root/data/n"         # /data/n first
+echo "x: $(id "$B/x")  data/n: $(id "$B/root/data/n")"
+umount "$B/x"                                      # an older id is freed
+mount --bind "$B/vol" "$B/root/data"               # /data over /data/n, later
+echo "data: $(id "$B/root/data")  (data/n: $(grep -F " $B/root/data/n " /proc/self/mountinfo | awk '{ print $1, $2 }'))"
+umount -R "$B/root/data" "$B/vol" 2>/dev/null; umount "$B/root/data/n" 2>/dev/null; umount "$B"
+```
+```
+x: 21337 21335  data/n: 21338 21335
+data: 21337 21335  (data/n: 21338 21335)
+exit 0
+```
+
+## kernel_deleted.sh
+```sh
+#!/bin/sh
+# mountinfo's root for a bind whose source was replaced or removed, and what a bind of "$t<root>" then does.
+# Run: unshare -Urm sh kernel_deleted.sh <scratch dir>
+set -u
+[ "$(awk '{ print $2 }' /proc/self/uid_map)" != 0 ] || { echo "not in a user namespace" >&2; exit 1; }
+case "$1" in /tmp/claude-1000/*/scratchpad/review-running-9) ;; *) echo "bad dir" >&2; exit 1 ;; esac
+B=$1/k2
+mkdir -p "$B"
+mount -t tmpfs base "$B" || exit 1
+mkdir -p "$B/root" "$B/vol" "$B/t"
+mount -t tmpfs vol "$B/vol"
+echo old > "$B/vol/cfg"; touch "$B/root/cfg"; mkdir -p "$B/vol/d" "$B/root/dd"
+mount --bind "$B/vol/cfg" "$B/root/cfg"
+mount --bind "$B/vol/d" "$B/root/dd"
+echo new > "$B/vol/cfg.new"; mv "$B/vol/cfg.new" "$B/vol/cfg"   # an editor's save: a new file renamed over the old
+rmdir "$B/vol/d" && echo "rmdir of a bind's source directory: allowed"
+grep -F "$B/root/" /proc/self/mountinfo | awk '{ print "root:", $4, "  mount point:", $5 }' | sed "s#$B#B#g"
+umount "$B/root/cfg" "$B/root/dd"
+mount --bind "$B/vol" "$B/t"                      # the temporary mount of the device
+mount --bind "$B/t/cfg//deleted" "$B/root/cfg" 2>&1 | head -1 | sed "s#$B#B#g"
+mount --bind "$B/t/d//deleted" "$B/root/dd" 2>&1 | head -1 | sed "s#$B#B#g"
+umount "$B/t" "$B/vol"; umount "$B"
+```
+```
+rmdir of a bind's source directory: allowed
+root: /cfg//deleted   mount point: B/root/cfg
+root: /d//deleted   mount point: B/root/dd
+mount: B/root/cfg: mount point is not a directory.
+mount: B/root/dd: special device B/t/d//deleted does not exist.
+exit 0
+```
+
+## order.sh
+```sh
+#!/bin/sh
+# mountinfo's line order when a mount reuses a freed id: creation order or id order? Run: unshare -Urm sh order.sh <dir>
+set -u
+[ "$(awk '{ print $2 }' /proc/self/uid_map)" != 0 ] || { echo "not in a user namespace" >&2; exit 1; }
+case "$1" in /tmp/claude-1000/*/scratchpad/review-9-mine) ;; *) echo "bad dir" >&2; exit 1 ;; esac
+B=$1/o; mkdir -p "$B"; mount -t tmpfs base "$B" || exit 1
+mkdir -p "$B/x" "$B/y" "$B/vol" "$B/root/data/n" "$B/root/m"
+mount -t tmpfs vol "$B/vol"; mkdir -p "$B/vol/sub"
+mount -t tmpfs x "$B/x"; mount -t tmpfs y "$B/y"
+mount --bind "$B/vol/sub" "$B/root/data/n"     # created third
+umount "$B/x"                                  # frees an older id
+mount --bind "$B/vol" "$B/root/data"           # created fourth, takes the freed id
+mount --move "$B/y" "$B/root/m"                # a moved mount (created second)
+grep -F "$B" /proc/self/mountinfo | awk '{ print $1, $2, $4, $5 }' | sed "s#$B#B#g"
+umount -R "$B/root/data" "$B/root/m" "$B/vol" 2>/dev/null; umount "$B/root/data/n" 2>/dev/null; umount "$B"
+```
+```
+mount: <scratch>/o/root/m: filesystem was mounted, but any subsequent operation failed: Permission denied.
+21335 17587 / B
+21336 21335 / B/vol
+21338 21335 / B/root/m
+21339 21335 /sub B/root/data/n
+21337 21335 / B/root/data
+exit 0
+```

@@ -1,0 +1,1616 @@
+{
+ "started": "2026-11-21T13:04:19Z",
+ "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet",
+ "firecracker": "v1.17.0",
+ "variants": {
+  "movable": {
+   "boot_mb": 512,
+   "top_mb": 8192,
+   "region_mib": 7680,
+   "build_ms": 2982.1,
+   "restore_ms": 36.4,
+   "at_boot": {
+    "meminfo": {
+     "MemTotal": 481,
+     "MemFree": 454,
+     "MemAvailable": 452,
+     "Shmem": 0,
+     "Slab": 9,
+     "SUnreclaim": 8,
+     "KernelStack": 1,
+     "PageTables": 0
+    },
+    "zones": {
+     "DMA": {
+      "present_mb": 15,
+      "managed_mb": 15,
+      "free_mb": 15
+     },
+     "DMA32": {
+      "present_mb": 496,
+      "managed_mb": 466,
+      "free_mb": 437
+     }
+    },
+    "vmstat": {
+     "nr_memmap_pages_mb": 0,
+     "nr_memmap_boot_pages_mb": 8
+    },
+    "blocks": {
+     "online DMA32": 3,
+     "online none": 1
+    },
+    "params": {
+     "auto_movable_numa_aware": "Y",
+     "auto_movable_ratio": "301",
+     "memmap_on_memory": "N",
+     "online_policy": "contig-zones"
+    },
+    "block_mib": 128,
+    "procs": 79,
+    "uid": 0,
+    "dmesg_lines": 301,
+    "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memhp_default_state=online_movable pci=off root=/dev/vda ro virtio_mmio.device=4K@0xc0001000:5 virtio_mmio.device=4K@0xc0002000:6 virtio_mmio.device=4K@0xc0003000:7 virtio_mmio.device=4K@0xc0004000:8 virtio_mmio.device=4K@0xc0005000:9"
+   },
+   "rss_at_boot_mb": 36,
+   "grow": {
+    "asked_mb": 8192,
+    "reached_mb": 8192,
+    "ms": 1385.0,
+    "device": {
+     "block_size_mib": 2,
+     "total_size_mib": 7680,
+     "slot_size_mib": 128,
+     "plugged_size_mib": 7680,
+     "requested_size_mib": 7680
+    }
+   },
+   "at_top": {
+    "meminfo": {
+     "MemTotal": 8161,
+     "MemFree": 8007,
+     "MemAvailable": 7942,
+     "Shmem": 0,
+     "Slab": 9,
+     "SUnreclaim": 8,
+     "KernelStack": 1,
+     "PageTables": 0
+    },
+    "zones": {
+     "Movable": {
+      "present_mb": 7680,
+      "managed_mb": 7680,
+      "free_mb": 7679
+     },
+     "DMA": {
+      "present_mb": 15,
+      "managed_mb": 15,
+      "free_mb": 15
+     },
+     "DMA32": {
+      "present_mb": 496,
+      "managed_mb": 466,
+      "free_mb": 313
+     }
+    },
+    "vmstat": {
+     "nr_memmap_pages_mb": 120,
+     "nr_memmap_boot_pages_mb": 8
+    },
+    "blocks": {
+     "online DMA32": 3,
+     "online Movable": 60,
+     "online none": 1
+    },
+    "params": {
+     "auto_movable_numa_aware": "Y",
+     "auto_movable_ratio": "301",
+     "memmap_on_memory": "N",
+     "online_policy": "contig-zones"
+    },
+    "block_mib": 128,
+    "procs": 79,
+    "uid": 0,
+    "dmesg_lines": 306,
+    "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memhp_default_state=online_movable pci=off root=/dev/vda ro virtio_mmio.device=4K@0xc0001000:5 virtio_mmio.device=4K@0xc0002000:6 virtio_mmio.device=4K@0xc0003000:7 virtio_mmio.device=4K@0xc0004000:8 virtio_mmio.device=4K@0xc0005000:9"
+   },
+   "load_asked": {
+    "vm_available_mb": 2885,
+    "procs": 1000,
+    "files": 100000,
+    "shm_mb": 899,
+    "anon_mb": 450
+   },
+   "load": {
+    "exit": 0,
+    "out": "anon_rss_mb 458\nprocs 1001 files 100000 shm_mb 899\n",
+    "err": "",
+    "ms": 57186.2
+   },
+   "under_load": {
+    "meminfo": {
+     "MemTotal": 8161,
+     "MemFree": 6213,
+     "MemAvailable": 6310,
+     "Shmem": 899,
+     "Slab": 175,
+     "SUnreclaim": 50,
+     "KernelStack": 17,
+     "PageTables": 54
+    },
+    "zones": {
+     "Movable": {
+      "present_mb": 7680,
+      "managed_mb": 7680,
+      "free_mb": 6142
+     },
+     "DMA": {
+      "present_mb": 15,
+      "managed_mb": 15,
+      "free_mb": 5
+     },
+     "DMA32": {
+      "present_mb": 496,
+      "managed_mb": 466,
+      "free_mb": 65
+     }
+    },
+    "vmstat": {
+     "nr_memmap_pages_mb": 120,
+     "nr_memmap_boot_pages_mb": 8
+    },
+    "blocks": {
+     "online DMA32": 3,
+     "online Movable": 60,
+     "online none": 1
+    },
+    "params": {
+     "auto_movable_numa_aware": "Y",
+     "auto_movable_ratio": "301",
+     "memmap_on_memory": "N",
+     "online_policy": "contig-zones"
+    },
+    "block_mib": 128,
+    "procs": 1081,
+    "uid": 0,
+    "dmesg_lines": 306,
+    "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memhp_default_state=online_movable pci=off root=/dev/vda ro virtio_mmio.device=4K@0xc0001000:5 virtio_mmio.device=4K@0xc0002000:6 virtio_mmio.device=4K@0xc0003000:7 virtio_mmio.device=4K@0xc0004000:8 virtio_mmio.device=4K@0xc0005000:9"
+   },
+   "rss_under_load_mb": 2024,
+   "shrink_under_load": {
+    "asked_mb": 512,
+    "reached_mb": 1920,
+    "ms": 20049.2,
+    "device": {
+     "block_size_mib": 2,
+     "total_size_mib": 7680,
+     "slot_size_mib": 128,
+     "plugged_size_mib": 1408,
+     "requested_size_mib": 1408
+    }
+   },
+   "after_shrink_under_load": {
+    "meminfo": {
+     "MemTotal": 1889,
+     "MemFree": 19,
+     "MemAvailable": 154,
+     "Shmem": 899,
+     "Slab": 167,
+     "SUnreclaim": 50,
+     "KernelStack": 17,
+     "PageTables": 54
+    },
+    "zones": {
+     "Movable": {
+      "present_mb": 1408,
+      "managed_mb": 1408,
+      "free_mb": 0
+     },
+     "DMA": {
+      "present_mb": 15,
+      "managed_mb": 15,
+      "free_mb": 5
+     },
+     "DMA32": {
+      "present_mb": 496,
+      "managed_mb": 466,
+      "free_mb": 16
+     }
+    },
+    "vmstat": {
+     "nr_memmap_pages_mb": 22,
+     "nr_memmap_boot_pages_mb": 8
+    },
+    "blocks": {
+     "online DMA32": 3,
+     "online Movable": 11,
+     "online none": 1
+    },
+    "params": {
+     "auto_movable_numa_aware": "Y",
+     "auto_movable_ratio": "301",
+     "memmap_on_memory": "N",
+     "online_policy": "contig-zones"
+    },
+    "block_mib": 128,
+    "procs": 1081,
+    "uid": 0,
+    "dmesg_lines": 309,
+    "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memhp_default_state=online_movable pci=off root=/dev/vda ro virtio_mmio.device=4K@0xc0001000:5 virtio_mmio.device=4K@0xc0002000:6 virtio_mmio.device=4K@0xc0003000:7 virtio_mmio.device=4K@0xc0004000:8 virtio_mmio.device=4K@0xc0005000:9"
+   },
+   "unload": {
+    "exit": 0,
+    "out": "unloaded\n",
+    "err": ""
+   },
+   "shrink_after_load": {
+    "asked_mb": 512,
+    "reached_mb": 512,
+    "ms": 1586.4,
+    "device": {
+     "block_size_mib": 2,
+     "total_size_mib": 7680,
+     "slot_size_mib": 128,
+     "plugged_size_mib": 0,
+     "requested_size_mib": 0
+    }
+   },
+   "after_shrink": {
+    "meminfo": {
+     "MemTotal": 481,
+     "MemFree": 419,
+     "MemAvailable": 446,
+     "Shmem": 0,
+     "Slab": 14,
+     "SUnreclaim": 10,
+     "KernelStack": 1,
+     "PageTables": 0
+    },
+    "zones": {
+     "DMA": {
+      "present_mb": 15,
+      "managed_mb": 15,
+      "free_mb": 13
+     },
+     "DMA32": {
+      "present_mb": 496,
+      "managed_mb": 466,
+      "free_mb": 405
+     }
+    },
+    "vmstat": {
+     "nr_memmap_pages_mb": 0,
+     "nr_memmap_boot_pages_mb": 8
+    },
+    "blocks": {
+     "online DMA32": 3,
+     "online none": 1
+    },
+    "params": {
+     "auto_movable_numa_aware": "Y",
+     "auto_movable_ratio": "301",
+     "memmap_on_memory": "N",
+     "online_policy": "contig-zones"
+    },
+    "block_mib": 128,
+    "procs": 80,
+    "uid": 0,
+    "dmesg_lines": 316,
+    "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memhp_default_state=online_movable pci=off root=/dev/vda ro virtio_mmio.device=4K@0xc0001000:5 virtio_mmio.device=4K@0xc0002000:6 virtio_mmio.device=4K@0xc0003000:7 virtio_mmio.device=4K@0xc0004000:8 virtio_mmio.device=4K@0xc0005000:9"
+   },
+   "rss_after_shrink_mb": 493,
+   "grow_idle": {
+    "asked_mb": 8192,
+    "reached_mb": 8192,
+    "ms": 1262.4,
+    "device": {
+     "block_size_mib": 2,
+     "total_size_mib": 7680,
+     "slot_size_mib": 128,
+     "plugged_size_mib": 7680,
+     "requested_size_mib": 7680
+    }
+   },
+   "shrink_idle": {
+    "asked_mb": 512,
+    "reached_mb": 512,
+    "ms": 12163.6,
+    "device": {
+     "block_size_mib": 2,
+     "total_size_mib": 7680,
+     "slot_size_mib": 128,
+     "plugged_size_mib": 0,
+     "requested_size_mib": 0
+    }
+   },
+   "end": {
+    "meminfo": {
+     "MemTotal": 481,
+     "MemFree": 421,
+     "MemAvailable": 448,
+     "Shmem": 0,
+     "Slab": 13,
+     "SUnreclaim": 9,
+     "KernelStack": 1,
+     "PageTables": 0
+    },
+    "zones": {
+     "DMA": {
+      "present_mb": 15,
+      "managed_mb": 15,
+      "free_mb": 13
+     },
+     "DMA32": {
+      "present_mb": 496,
+      "managed_mb": 466,
+      "free_mb": 407
+     }
+    },
+    "vmstat": {
+     "nr_memmap_pages_mb": 0,
+     "nr_memmap_boot_pages_mb": 8
+    },
+    "blocks": {
+     "online DMA32": 3,
+     "online none": 1
+    },
+    "params": {
+     "auto_movable_numa_aware": "Y",
+     "auto_movable_ratio": "301",
+     "memmap_on_memory": "N",
+     "online_policy": "contig-zones"
+    },
+    "block_mib": 128,
+    "procs": 80,
+    "uid": 0,
+    "dmesg_lines": 326,
+    "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memhp_default_state=online_movable pci=off root=/dev/vda ro virtio_mmio.device=4K@0xc0001000:5 virtio_mmio.device=4K@0xc0002000:6 virtio_mmio.device=4K@0xc0003000:7 virtio_mmio.device=4K@0xc0004000:8 virtio_mmio.device=4K@0xc0005000:9"
+   },
+   "guest_answers": true,
+   "dmesg_since_restore": [
+    "[    2.447398] virtio_mem virtio4: plugged size: 0x0",
+    "[    2.447402] virtio_mem virtio4: requested size: 0x1e0000000",
+    "[    2.548618] Fallback order for Node 0: 0 ",
+    "[    2.548642] Built 1 zonelists, mobility grouping on.  Total pages: 154898",
+    "[    2.548645] Policy zone: DMA32",
+    "[   61.706727] virtio_mem virtio4: plugged size: 0x1e0000000",
+    "[   61.706737] virtio_mem virtio4: requested size: 0x0",
+    "[   76.993941] mmap: vm.user_reserve_kbytes reset to 1974",
+    "[   95.591983] virtio_mem virtio4: plugged size: 0x58000000",
+    "[   95.591991] virtio_mem virtio4: requested size: 0x58000000",
+    "[   99.690939] virtio_mem virtio4: plugged size: 0x58000000",
+    "[   99.690944] virtio_mem virtio4: requested size: 0x0",
+    "[  101.590925] Fallback order for Node 0: 0 ",
+    "[  101.591736] Built 1 zonelists, mobility grouping on.  Total pages: 122162",
+    "[  101.599275] Policy zone: DMA32",
+    "[  101.913359] virtio_mem virtio4: plugged size: 0x0",
+    "[  101.913363] virtio_mem virtio4: requested size: 0x1e0000000",
+    "[  101.927486] Fallback order for Node 0: 0 ",
+    "[  101.930054] Built 1 zonelists, mobility grouping on.  Total pages: 154898",
+    "[  101.930057] Policy zone: DMA32",
+    "[  103.175885] virtio_mem virtio4: plugged size: 0x1e0000000",
+    "[  103.175891] virtio_mem virtio4: requested size: 0x0",
+    "[  115.335066] Fallback order for Node 0: 0 ",
+    "[  115.335369] Built 1 zonelists, mobility grouping on.  Total pages: 122162",
+    "[  115.335491] Policy zone: DMA32"
+   ],
+   "dmesg_failures": []
+  },
+  "memmap": {
+   "boot_mb": 512,
+   "top_mb": 8192,
+   "region_mib": 7680,
+   "build_ms": 3484.7,
+   "restore_ms": 32.2,
+   "at_boot": {
+    "meminfo": {
+     "MemTotal": 481,
+     "MemFree": 455,
+     "MemAvailable": 453,
+     "Shmem": 0,
+     "Slab": 9,
+     "SUnreclaim": 8,
+     "KernelStack": 1,
+     "PageTables": 0
+    },
+    "zones": {
+     "DMA": {
+      "present_mb": 15,
+      "managed_mb": 15,
+      "free_mb": 15
+     },
+     "DMA32": {
+      "present_mb": 496,
+      "managed_mb": 466,
+      "free_mb": 437
+     }
+    },
+    "vmstat": {
+     "nr_memmap_pages_mb": 0,
+     "nr_memmap_boot_pages_mb": 8
+    },
+    "blocks": {
+     "online DMA32": 3,
+     "online none": 1
+    },
+    "params": {
+     "auto_movable_numa_aware": "Y",
+     "auto_movable_ratio": "301",
+     "memmap_on_memory": "Y",
+     "online_policy": "contig-zones"
+    },
+    "block_mib": 128,
+    "procs": 79,
+    "uid": 0,
+    "dmesg_lines": 301,
+    "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memory_hotplug.memmap_on_memory=1 memhp_default_state=online_movable pci=off root=/dev/vda ro virtio_mmio.device=4K@0xc0001000:5 virtio_mmio.device=4K@0xc0002000:6 virtio_mmio.device=4K@0xc0003000:7 virtio_mmio.device=4K@0xc0004000:8 virtio_mmio.device=4K@0xc0005000:9"
+   },
+   "rss_at_boot_mb": 36,
+   "grow": {
+    "asked_mb": 8192,
+    "reached_mb": 8192,
+    "ms": 1578.5,
+    "device": {
+     "block_size_mib": 2,
+     "total_size_mib": 7680,
+     "slot_size_mib": 128,
+     "plugged_size_mib": 7680,
+     "requested_size_mib": 7680
+    }
+   },
+   "at_top": {
+    "meminfo": {
+     "MemTotal": 8161,
+     "MemFree": 8008,
+     "MemAvailable": 7943,
+     "Shmem": 0,
+     "Slab": 9,
+     "SUnreclaim": 8,
+     "KernelStack": 1,
+     "PageTables": 0
+    },
+    "zones": {
+     "Movable": {
+      "present_mb": 7680,
+      "managed_mb": 7680,
+      "free_mb": 7679
+     },
+     "DMA": {
+      "present_mb": 15,
+      "managed_mb": 15,
+      "free_mb": 15
+     },
+     "DMA32": {
+      "present_mb": 496,
+      "managed_mb": 466,
+      "free_mb": 313
+     }
+    },
+    "vmstat": {
+     "nr_memmap_pages_mb": 120,
+     "nr_memmap_boot_pages_mb": 8
+    },
+    "blocks": {
+     "online DMA32": 3,
+     "online Movable": 60,
+     "online none": 1
+    },
+    "params": {
+     "auto_movable_numa_aware": "Y",
+     "auto_movable_ratio": "301",
+     "memmap_on_memory": "Y",
+     "online_policy": "contig-zones"
+    },
+    "block_mib": 128,
+    "procs": 81,
+    "uid": 0,
+    "dmesg_lines": 306,
+    "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memory_hotplug.memmap_on_memory=1 memhp_default_state=online_movable pci=off root=/dev/vda ro virtio_mmio.device=4K@0xc0001000:5 virtio_mmio.device=4K@0xc0002000:6 virtio_mmio.device=4K@0xc0003000:7 virtio_mmio.device=4K@0xc0004000:8 virtio_mmio.device=4K@0xc0005000:9"
+   },
+   "load_asked": {
+    "vm_available_mb": 3767,
+    "procs": 1000,
+    "files": 100000,
+    "shm_mb": 1487,
+    "anon_mb": 744
+   },
+   "load": {
+    "exit": 0,
+    "out": "anon_rss_mb 752\nprocs 1001 files 100000 shm_mb 1487\n",
+    "err": "",
+    "ms": 71178.6
+   },
+   "under_load": {
+    "meminfo": {
+     "MemTotal": 8161,
+     "MemFree": 5266,
+     "MemAvailable": 5414,
+     "Shmem": 1487,
+     "Slab": 238,
+     "SUnreclaim": 50,
+     "KernelStack": 17,
+     "PageTables": 55
+    },
+    "zones": {
+     "Movable": {
+      "present_mb": 7680,
+      "managed_mb": 7680,
+      "free_mb": 5260
+     },
+     "DMA": {
+      "present_mb": 15,
+      "managed_mb": 15,
+      "free_mb": 1
+     },
+     "DMA32": {
+      "present_mb": 496,
+      "managed_mb": 466,
+      "free_mb": 3
+     }
+    },
+    "vmstat": {
+     "nr_memmap_pages_mb": 120,
+     "nr_memmap_boot_pages_mb": 8
+    },
+    "blocks": {
+     "online DMA32": 3,
+     "online Movable": 60,
+     "online none": 1
+    },
+    "params": {
+     "auto_movable_numa_aware": "Y",
+     "auto_movable_ratio": "301",
+     "memmap_on_memory": "Y",
+     "online_policy": "contig-zones"
+    },
+    "block_mib": 128,
+    "procs": 1081,
+    "uid": 0,
+    "dmesg_lines": 306,
+    "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memory_hotplug.memmap_on_memory=1 memhp_default_state=online_movable pci=off root=/dev/vda ro virtio_mmio.device=4K@0xc0001000:5 virtio_mmio.device=4K@0xc0002000:6 virtio_mmio.device=4K@0xc0003000:7 virtio_mmio.device=4K@0xc0004000:8 virtio_mmio.device=4K@0xc0005000:9"
+   },
+   "rss_under_load_mb": 2907,
+   "shrink_under_load": {
+    "asked_mb": 512,
+    "reached_mb": 2816,
+    "ms": 20045.8,
+    "device": {
+     "block_size_mib": 2,
+     "total_size_mib": 7680,
+     "slot_size_mib": 128,
+     "plugged_size_mib": 2304,
+     "requested_size_mib": 2304
+    }
+   },
+   "after_shrink_under_load": {
+    "meminfo": {
+     "MemTotal": 2785,
+     "MemFree": 20,
+     "MemAvailable": 189,
+     "Shmem": 1487,
+     "Slab": 211,
+     "SUnreclaim": 50,
+     "KernelStack": 17,
+     "PageTables": 55
+    },
+    "zones": {
+     "Movable": {
+      "present_mb": 2304,
+      "managed_mb": 2304,
+      "free_mb": 0
+     },
+     "DMA": {
+      "present_mb": 15,
+      "managed_mb": 15,
+      "free_mb": 2
+     },
+     "DMA32": {
+      "present_mb": 496,
+      "managed_mb": 466,
+      "free_mb": 18
+     }
+    },
+    "vmstat": {
+     "nr_memmap_pages_mb": 36,
+     "nr_memmap_boot_pages_mb": 8
+    },
+    "blocks": {
+     "online DMA32": 3,
+     "online Movable": 18,
+     "online none": 1
+    },
+    "params": {
+     "auto_movable_numa_aware": "Y",
+     "auto_movable_ratio": "301",
+     "memmap_on_memory": "Y",
+     "online_policy": "contig-zones"
+    },
+    "block_mib": 128,
+    "procs": 1081,
+    "uid": 0,
+    "dmesg_lines": 309,
+    "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memory_hotplug.memmap_on_memory=1 memhp_default_state=online_movable pci=off root=/dev/vda ro virtio_mmio.device=4K@0xc0001000:5 virtio_mmio.device=4K@0xc0002000:6 virtio_mmio.device=4K@0xc0003000:7 virtio_mmio.device=4K@0xc0004000:8 virtio_mmio.device=4K@0xc0005000:9"
+   },
+   "unload": {
+    "exit": 0,
+    "out": "unloaded\n",
+    "err": ""
+   },
+   "shrink_after_load": {
+    "asked_mb": 512,
+    "reached_mb": 512,
+    "ms": 2759.9,
+    "device": {
+     "block_size_mib": 2,
+     "total_size_mib": 7680,
+     "slot_size_mib": 128,
+     "plugged_size_mib": 0,
+     "requested_size_mib": 0
+    }
+   },
+   "after_shrink": {
+    "meminfo": {
+     "MemTotal": 481,
+     "MemFree": 419,
+     "MemAvailable": 447,
+     "Shmem": 0,
+     "Slab": 14,
+     "SUnreclaim": 10,
+     "KernelStack": 1,
+     "PageTables": 0
+    },
+    "zones": {
+     "DMA": {
+      "present_mb": 15,
+      "managed_mb": 15,
+      "free_mb": 13
+     },
+     "DMA32": {
+      "present_mb": 496,
+      "managed_mb": 466,
+      "free_mb": 405
+     }
+    },
+    "vmstat": {
+     "nr_memmap_pages_mb": 0,
+     "nr_memmap_boot_pages_mb": 8
+    },
+    "blocks": {
+     "online DMA32": 3,
+     "online none": 1
+    },
+    "params": {
+     "auto_movable_numa_aware": "Y",
+     "auto_movable_ratio": "301",
+     "memmap_on_memory": "Y",
+     "online_policy": "contig-zones"
+    },
+    "block_mib": 128,
+    "procs": 80,
+    "uid": 0,
+    "dmesg_lines": 316,
+    "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memory_hotplug.memmap_on_memory=1 memhp_default_state=online_movable pci=off root=/dev/vda ro virtio_mmio.device=4K@0xc0001000:5 virtio_mmio.device=4K@0xc0002000:6 virtio_mmio.device=4K@0xc0003000:7 virtio_mmio.device=4K@0xc0004000:8 virtio_mmio.device=4K@0xc0005000:9"
+   },
+   "rss_after_shrink_mb": 493,
+   "grow_idle": {
+    "asked_mb": 8192,
+    "reached_mb": 8192,
+    "ms": 1588.9,
+    "device": {
+     "block_size_mib": 2,
+     "total_size_mib": 7680,
+     "slot_size_mib": 128,
+     "plugged_size_mib": 7680,
+     "requested_size_mib": 7680
+    }
+   },
+   "shrink_idle": {
+    "asked_mb": 512,
+    "reached_mb": 512,
+    "ms": 12955.1,
+    "device": {
+     "block_size_mib": 2,
+     "total_size_mib": 7680,
+     "slot_size_mib": 128,
+     "plugged_size_mib": 0,
+     "requested_size_mib": 0
+    }
+   },
+   "end": {
+    "meminfo": {
+     "MemTotal": 481,
+     "MemFree": 420,
+     "MemAvailable": 449,
+     "Shmem": 0,
+     "Slab": 14,
+     "SUnreclaim": 10,
+     "KernelStack": 1,
+     "PageTables": 0
+    },
+    "zones": {
+     "DMA": {
+      "present_mb": 15,
+      "managed_mb": 15,
+      "free_mb": 13
+     },
+     "DMA32": {
+      "present_mb": 496,
+      "managed_mb": 466,
+      "free_mb": 407
+     }
+    },
+    "vmstat": {
+     "nr_memmap_pages_mb": 0,
+     "nr_memmap_boot_pages_mb": 8
+    },
+    "blocks": {
+     "online DMA32": 3,
+     "online none": 1
+    },
+    "params": {
+     "auto_movable_numa_aware": "Y",
+     "auto_movable_ratio": "301",
+     "memmap_on_memory": "Y",
+     "online_policy": "contig-zones"
+    },
+    "block_mib": 128,
+    "procs": 80,
+    "uid": 0,
+    "dmesg_lines": 326,
+    "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memory_hotplug.memmap_on_memory=1 memhp_default_state=online_movable pci=off root=/dev/vda ro virtio_mmio.device=4K@0xc0001000:5 virtio_mmio.device=4K@0xc0002000:6 virtio_mmio.device=4K@0xc0003000:7 virtio_mmio.device=4K@0xc0004000:8 virtio_mmio.device=4K@0xc0005000:9"
+   },
+   "guest_answers": true,
+   "dmesg_since_restore": [
+    "[    2.729899] virtio_mem virtio4: plugged size: 0x0",
+    "[    2.729903] virtio_mem virtio4: requested size: 0x1e0000000",
+    "[    2.785015] Fallback order for Node 0: 0 ",
+    "[    2.785108] Built 1 zonelists, mobility grouping on.  Total pages: 154898",
+    "[    2.785110] Policy zone: DMA32",
+    "[   76.273457] virtio_mem virtio4: plugged size: 0x1e0000000",
+    "[   76.273471] virtio_mem virtio4: requested size: 0x0",
+    "[   89.677038] mmap: vm.user_reserve_kbytes reset to 681",
+    "[  149.276021] virtio_mem virtio4: plugged size: 0x90000000",
+    "[  149.276032] virtio_mem virtio4: requested size: 0x90000000",
+    "[  152.832954] virtio_mem virtio4: plugged size: 0x90000000",
+    "[  152.832959] virtio_mem virtio4: requested size: 0x0",
+    "[  155.636910] Fallback order for Node 0: 0 ",
+    "[  155.638109] Built 1 zonelists, mobility grouping on.  Total pages: 122162",
+    "[  155.638268] Policy zone: DMA32",
+    "[  156.129353] virtio_mem virtio4: plugged size: 0x0",
+    "[  156.129356] virtio_mem virtio4: requested size: 0x1e0000000",
+    "[  156.142261] Fallback order for Node 0: 0 ",
+    "[  156.142623] Built 1 zonelists, mobility grouping on.  Total pages: 154898",
+    "[  156.142626] Policy zone: DMA32",
+    "[  157.742352] virtio_mem virtio4: plugged size: 0x1e0000000",
+    "[  157.742357] virtio_mem virtio4: requested size: 0x0",
+    "[  170.667147] Fallback order for Node 0: 0 ",
+    "[  170.667418] Built 1 zonelists, mobility grouping on.  Total pages: 122162",
+    "[  170.667530] Policy zone: DMA32"
+   ],
+   "dmesg_failures": []
+  },
+  "auto-movable": {
+   "boot_mb": 512,
+   "top_mb": 8192,
+   "region_mib": 7680,
+   "build_ms": 2588.1,
+   "restore_ms": 31.1,
+   "at_boot": {
+    "meminfo": {
+     "MemTotal": 481,
+     "MemFree": 454,
+     "MemAvailable": 452,
+     "Shmem": 0,
+     "Slab": 9,
+     "SUnreclaim": 8,
+     "KernelStack": 1,
+     "PageTables": 0
+    },
+    "zones": {
+     "DMA": {
+      "present_mb": 15,
+      "managed_mb": 15,
+      "free_mb": 15
+     },
+     "DMA32": {
+      "present_mb": 496,
+      "managed_mb": 466,
+      "free_mb": 437
+     }
+    },
+    "vmstat": {
+     "nr_memmap_pages_mb": 0,
+     "nr_memmap_boot_pages_mb": 8
+    },
+    "blocks": {
+     "online DMA32": 3,
+     "online none": 1
+    },
+    "params": {
+     "auto_movable_numa_aware": "Y",
+     "auto_movable_ratio": "301",
+     "memmap_on_memory": "N",
+     "online_policy": "auto-movable"
+    },
+    "block_mib": 128,
+    "procs": 77,
+    "uid": 0,
+    "dmesg_lines": 301,
+    "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memhp_default_state=online memory_hotplug.online_policy=auto-movable pci=off root=/dev/vda ro virtio_mmio.device=4K@0xc0001000:5 virtio_mmio.device=4K@0xc0002000:6 virtio_mmio.device=4K@0xc0003000:7 virtio_mmio.device=4K@0xc0004000:8 virtio_mmio.device=4K@0xc0005000:9"
+   },
+   "rss_at_boot_mb": 36,
+   "grow": {
+    "asked_mb": 8192,
+    "reached_mb": 8192,
+    "ms": 1467.3,
+    "device": {
+     "block_size_mib": 2,
+     "total_size_mib": 7680,
+     "slot_size_mib": 128,
+     "plugged_size_mib": 7680,
+     "requested_size_mib": 7680
+    }
+   },
+   "at_top": {
+    "meminfo": {
+     "MemTotal": 8161,
+     "MemFree": 8003,
+     "MemAvailable": 7750,
+     "Shmem": 0,
+     "Slab": 9,
+     "SUnreclaim": 8,
+     "KernelStack": 1,
+     "PageTables": 0
+    },
+    "zones": {
+     "Normal": {
+      "present_mb": 1536,
+      "managed_mb": 1536,
+      "free_mb": 1439
+     },
+     "Movable": {
+      "present_mb": 6144,
+      "managed_mb": 6144,
+      "free_mb": 6142
+     },
+     "DMA": {
+      "present_mb": 15,
+      "managed_mb": 15,
+      "free_mb": 15
+     },
+     "DMA32": {
+      "present_mb": 496,
+      "managed_mb": 466,
+      "free_mb": 405
+     }
+    },
+    "vmstat": {
+     "nr_memmap_pages_mb": 120,
+     "nr_memmap_boot_pages_mb": 8
+    },
+    "blocks": {
+     "online DMA32": 3,
+     "online Movable": 48,
+     "online Normal": 12,
+     "online none": 1
+    },
+    "params": {
+     "auto_movable_numa_aware": "Y",
+     "auto_movable_ratio": "301",
+     "memmap_on_memory": "N",
+     "online_policy": "auto-movable"
+    },
+    "block_mib": 128,
+    "procs": 78,
+    "uid": 0,
+    "dmesg_lines": 309,
+    "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memhp_default_state=online memory_hotplug.online_policy=auto-movable pci=off root=/dev/vda ro virtio_mmio.device=4K@0xc0001000:5 virtio_mmio.device=4K@0xc0002000:6 virtio_mmio.device=4K@0xc0003000:7 virtio_mmio.device=4K@0xc0004000:8 virtio_mmio.device=4K@0xc0005000:9"
+   },
+   "load_asked": {
+    "vm_available_mb": 5961,
+    "procs": 1000,
+    "files": 100000,
+    "shm_mb": 2048,
+    "anon_mb": 1024
+   },
+   "load": {
+    "exit": 0,
+    "out": "anon_rss_mb 1028\nprocs 1001 files 100000 shm_mb 2048\n",
+    "err": "",
+    "ms": 139262.3
+   },
+   "under_load": {
+    "meminfo": {
+     "MemTotal": 8161,
+     "MemFree": 4389,
+     "MemAvailable": 4400,
+     "Shmem": 2048,
+     "Slab": 277,
+     "SUnreclaim": 52,
+     "KernelStack": 16,
+     "PageTables": 55
+    },
+    "zones": {
+     "Normal": {
+      "present_mb": 1536,
+      "managed_mb": 1536,
+      "free_mb": 1071
+     },
+     "Movable": {
+      "present_mb": 6144,
+      "managed_mb": 6144,
+      "free_mb": 2891
+     },
+     "DMA": {
+      "present_mb": 15,
+      "managed_mb": 15,
+      "free_mb": 15
+     },
+     "DMA32": {
+      "present_mb": 496,
+      "managed_mb": 466,
+      "free_mb": 411
+     }
+    },
+    "vmstat": {
+     "nr_memmap_pages_mb": 120,
+     "nr_memmap_boot_pages_mb": 8
+    },
+    "blocks": {
+     "online DMA32": 3,
+     "online Movable": 48,
+     "online Normal": 12,
+     "online none": 1
+    },
+    "params": {
+     "auto_movable_numa_aware": "Y",
+     "auto_movable_ratio": "301",
+     "memmap_on_memory": "N",
+     "online_policy": "auto-movable"
+    },
+    "block_mib": 128,
+    "procs": 1079,
+    "uid": 0,
+    "dmesg_lines": 309,
+    "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memhp_default_state=online memory_hotplug.online_policy=auto-movable pci=off root=/dev/vda ro virtio_mmio.device=4K@0xc0001000:5 virtio_mmio.device=4K@0xc0002000:6 virtio_mmio.device=4K@0xc0003000:7 virtio_mmio.device=4K@0xc0004000:8 virtio_mmio.device=4K@0xc0005000:9"
+   },
+   "rss_under_load_mb": 3157,
+   "shrink_under_load": {
+    "asked_mb": 512,
+    "reached_mb": 4992,
+    "ms": 20027.6,
+    "device": {
+     "block_size_mib": 2,
+     "total_size_mib": 7680,
+     "slot_size_mib": 128,
+     "plugged_size_mib": 4480,
+     "requested_size_mib": 4480
+    }
+   },
+   "after_shrink_under_load": {
+    "meminfo": {
+     "MemTotal": 4961,
+     "MemFree": 1147,
+     "MemAvailable": 1285,
+     "Shmem": 2048,
+     "Slab": 278,
+     "SUnreclaim": 53,
+     "KernelStack": 16,
+     "PageTables": 55
+    },
+    "zones": {
+     "Normal": {
+      "present_mb": 1536,
+      "managed_mb": 1536,
+      "free_mb": 720
+     },
+     "Movable": {
+      "present_mb": 2944,
+      "managed_mb": 2944,
+      "free_mb": 1
+     },
+     "DMA": {
+      "present_mb": 15,
+      "managed_mb": 15,
+      "free_mb": 15
+     },
+     "DMA32": {
+      "present_mb": 496,
+      "managed_mb": 466,
+      "free_mb": 411
+     }
+    },
+    "vmstat": {
+     "nr_memmap_pages_mb": 70,
+     "nr_memmap_boot_pages_mb": 8
+    },
+    "blocks": {
+     "online DMA32": 3,
+     "online Movable": 23,
+     "online Normal": 12,
+     "online none": 1
+    },
+    "params": {
+     "auto_movable_numa_aware": "Y",
+     "auto_movable_ratio": "301",
+     "memmap_on_memory": "N",
+     "online_policy": "auto-movable"
+    },
+    "block_mib": 128,
+    "procs": 1079,
+    "uid": 0,
+    "dmesg_lines": 311,
+    "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memhp_default_state=online memory_hotplug.online_policy=auto-movable pci=off root=/dev/vda ro virtio_mmio.device=4K@0xc0001000:5 virtio_mmio.device=4K@0xc0002000:6 virtio_mmio.device=4K@0xc0003000:7 virtio_mmio.device=4K@0xc0004000:8 virtio_mmio.device=4K@0xc0005000:9"
+   },
+   "unload": {
+    "exit": 0,
+    "out": "unloaded\n",
+    "err": ""
+   },
+   "shrink_after_load": {
+    "asked_mb": 512,
+    "reached_mb": 804,
+    "ms": 60043.3,
+    "device": {
+     "block_size_mib": 2,
+     "total_size_mib": 7680,
+     "slot_size_mib": 128,
+     "plugged_size_mib": 292,
+     "requested_size_mib": 292
+    }
+   },
+   "after_shrink": {
+    "meminfo": {
+     "MemTotal": 773,
+     "MemFree": 703,
+     "MemAvailable": 727,
+     "Shmem": 0,
+     "Slab": 14,
+     "SUnreclaim": 10,
+     "KernelStack": 1,
+     "PageTables": 0
+    },
+    "zones": {
+     "Normal": {
+      "present_mb": 512,
+      "managed_mb": 292,
+      "free_mb": 253
+     },
+     "DMA": {
+      "present_mb": 15,
+      "managed_mb": 15,
+      "free_mb": 15
+     },
+     "DMA32": {
+      "present_mb": 496,
+      "managed_mb": 466,
+      "free_mb": 434
+     }
+    },
+    "vmstat": {
+     "nr_memmap_pages_mb": 8,
+     "nr_memmap_boot_pages_mb": 8
+    },
+    "blocks": {
+     "online DMA32": 3,
+     "online Normal": 4,
+     "online none": 1
+    },
+    "params": {
+     "auto_movable_numa_aware": "Y",
+     "auto_movable_ratio": "301",
+     "memmap_on_memory": "N",
+     "online_policy": "auto-movable"
+    },
+    "block_mib": 128,
+    "procs": 78,
+    "uid": 0,
+    "dmesg_lines": 321,
+    "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memhp_default_state=online memory_hotplug.online_policy=auto-movable pci=off root=/dev/vda ro virtio_mmio.device=4K@0xc0001000:5 virtio_mmio.device=4K@0xc0002000:6 virtio_mmio.device=4K@0xc0003000:7 virtio_mmio.device=4K@0xc0004000:8 virtio_mmio.device=4K@0xc0005000:9"
+   },
+   "rss_after_shrink_mb": 327,
+   "grow_idle": {
+    "asked_mb": 8192,
+    "reached_mb": 8192,
+    "ms": 1519.5,
+    "device": {
+     "block_size_mib": 2,
+     "total_size_mib": 7680,
+     "slot_size_mib": 128,
+     "plugged_size_mib": 7680,
+     "requested_size_mib": 7680
+    }
+   },
+   "shrink_idle": {
+    "asked_mb": 512,
+    "reached_mb": 800,
+    "ms": 60005.3,
+    "device": {
+     "block_size_mib": 2,
+     "total_size_mib": 7680,
+     "slot_size_mib": 128,
+     "plugged_size_mib": 288,
+     "requested_size_mib": 288
+    }
+   },
+   "end": {
+    "meminfo": {
+     "MemTotal": 769,
+     "MemFree": 699,
+     "MemAvailable": 723,
+     "Shmem": 0,
+     "Slab": 13,
+     "SUnreclaim": 9,
+     "KernelStack": 1,
+     "PageTables": 0
+    },
+    "zones": {
+     "Normal": {
+      "present_mb": 512,
+      "managed_mb": 288,
+      "free_mb": 249
+     },
+     "DMA": {
+      "present_mb": 15,
+      "managed_mb": 15,
+      "free_mb": 15
+     },
+     "DMA32": {
+      "present_mb": 496,
+      "managed_mb": 466,
+      "free_mb": 434
+     }
+    },
+    "vmstat": {
+     "nr_memmap_pages_mb": 8,
+     "nr_memmap_boot_pages_mb": 8
+    },
+    "blocks": {
+     "online DMA32": 3,
+     "online Normal": 4,
+     "online none": 1
+    },
+    "params": {
+     "auto_movable_numa_aware": "Y",
+     "auto_movable_ratio": "301",
+     "memmap_on_memory": "N",
+     "online_policy": "auto-movable"
+    },
+    "block_mib": 128,
+    "procs": 72,
+    "uid": 0,
+    "dmesg_lines": 333,
+    "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memhp_default_state=online memory_hotplug.online_policy=auto-movable pci=off root=/dev/vda ro virtio_mmio.device=4K@0xc0001000:5 virtio_mmio.device=4K@0xc0002000:6 virtio_mmio.device=4K@0xc0003000:7 virtio_mmio.device=4K@0xc0004000:8 virtio_mmio.device=4K@0xc0005000:9"
+   },
+   "guest_answers": true,
+   "dmesg_since_restore": [
+    "[    2.202007] virtio_mem virtio4: plugged size: 0x0",
+    "[    2.202012] virtio_mem virtio4: requested size: 0x1e0000000",
+    "[    2.246335] Fallback order for Node 0: 0 ",
+    "[    2.246417] Built 1 zonelists, mobility grouping on.  Total pages: 154898",
+    "[    2.246421] Policy zone: DMA32",
+    "[    2.542451] Fallback order for Node 0: 0 ",
+    "[    2.542456] Built 1 zonelists, mobility grouping on.  Total pages: 546904",
+    "[    2.542460] Policy zone: Normal",
+    "[  144.679242] virtio_mem virtio4: plugged size: 0x1e0000000",
+    "[  144.679482] virtio_mem virtio4: requested size: 0x0",
+    "[  172.596805] virtio_mem virtio4: plugged size: 0x118000000",
+    "[  172.596883] virtio_mem virtio4: requested size: 0x118000000",
+    "[  198.932464] hrtimer: interrupt took 35279505 ns",
+    "[  210.377664] virtio_mem virtio4: plugged size: 0x118000000",
+    "[  210.378116] virtio_mem virtio4: requested size: 0x0",
+    "[  214.336373] Fallback order for Node 0: 0 ",
+    "[  214.336799] Built 1 zonelists, mobility grouping on.  Total pages: 513962",
+    "[  214.337024] Policy zone: Normal",
+    "[  270.421421] virtio_mem virtio4: plugged size: 0x12400000",
+    "[  270.421821] virtio_mem virtio4: requested size: 0x12400000",
+    "[  270.770372] virtio_mem virtio4: plugged size: 0x12400000",
+    "[  270.770378] virtio_mem virtio4: requested size: 0x1e0000000",
+    "[  270.833940] Fallback order for Node 0: 0 ",
+    "[  270.833974] Built 1 zonelists, mobility grouping on.  Total pages: 285506",
+    "[  270.833978] Policy zone: Normal",
+    "[  272.292231] virtio_mem virtio4: plugged size: 0x1e0000000",
+    "[  272.292238] virtio_mem virtio4: requested size: 0x0",
+    "[  278.761972] Fallback order for Node 0: 0 ",
+    "[  278.762453] Built 1 zonelists, mobility grouping on.  Total pages: 513962",
+    "[  278.762547] Policy zone: Normal",
+    "[  332.294974] virtio_mem virtio4: plugged size: 0x12000000",
+    "[  332.295428] virtio_mem virtio4: requested size: 0x12000000"
+   ],
+   "dmesg_failures": []
+  },
+  "quarter": {
+   "boot_mb": 2048,
+   "top_mb": 8192,
+   "region_mib": 6144,
+   "build_ms": 7414.0,
+   "restore_ms": 39.9,
+   "at_boot": {
+    "meminfo": {
+     "MemTotal": 1991,
+     "MemFree": 1953,
+     "MemAvailable": 1883,
+     "Shmem": 0,
+     "Slab": 10,
+     "SUnreclaim": 8,
+     "KernelStack": 1,
+     "PageTables": 0
+    },
+    "zones": {
+     "DMA": {
+      "present_mb": 15,
+      "managed_mb": 15,
+      "free_mb": 15
+     },
+     "DMA32": {
+      "present_mb": 2032,
+      "managed_mb": 1976,
+      "free_mb": 1935
+     }
+    },
+    "vmstat": {
+     "nr_memmap_pages_mb": 0,
+     "nr_memmap_boot_pages_mb": 32
+    },
+    "blocks": {
+     "online DMA32": 15,
+     "online none": 1
+    },
+    "params": {
+     "auto_movable_numa_aware": "Y",
+     "auto_movable_ratio": "301",
+     "memmap_on_memory": "N",
+     "online_policy": "contig-zones"
+    },
+    "block_mib": 128,
+    "procs": 80,
+    "uid": 0,
+    "dmesg_lines": 301,
+    "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memhp_default_state=online_movable pci=off root=/dev/vda ro virtio_mmio.device=4K@0xc0001000:5 virtio_mmio.device=4K@0xc0002000:6 virtio_mmio.device=4K@0xc0003000:7 virtio_mmio.device=4K@0xc0004000:8 virtio_mmio.device=4K@0xc0005000:9"
+   },
+   "rss_at_boot_mb": 39,
+   "grow": {
+    "asked_mb": 8192,
+    "reached_mb": 8192,
+    "ms": 1297.0,
+    "device": {
+     "block_size_mib": 2,
+     "total_size_mib": 6144,
+     "slot_size_mib": 128,
+     "plugged_size_mib": 6144,
+     "requested_size_mib": 6144
+    }
+   },
+   "at_top": {
+    "meminfo": {
+     "MemTotal": 8007,
+     "MemFree": 7866,
+     "MemAvailable": 7702,
+     "Shmem": 0,
+     "Slab": 10,
+     "SUnreclaim": 9,
+     "KernelStack": 1,
+     "PageTables": 0
+    },
+    "zones": {
+     "Movable": {
+      "present_mb": 6016,
+      "managed_mb": 6016,
+      "free_mb": 6014
+     },
+     "DMA": {
+      "present_mb": 15,
+      "managed_mb": 15,
+      "free_mb": 15
+     },
+     "DMA32": {
+      "present_mb": 2032,
+      "managed_mb": 1976,
+      "free_mb": 1836
+     }
+    },
+    "vmstat": {
+     "nr_memmap_pages_mb": 96,
+     "nr_memmap_boot_pages_mb": 32
+    },
+    "blocks": {
+     "online DMA32": 15,
+     "online Movable": 48,
+     "online none": 1
+    },
+    "params": {
+     "auto_movable_numa_aware": "Y",
+     "auto_movable_ratio": "301",
+     "memmap_on_memory": "N",
+     "online_policy": "contig-zones"
+    },
+    "block_mib": 128,
+    "procs": 80,
+    "uid": 0,
+    "dmesg_lines": 306,
+    "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memhp_default_state=online_movable pci=off root=/dev/vda ro virtio_mmio.device=4K@0xc0001000:5 virtio_mmio.device=4K@0xc0002000:6 virtio_mmio.device=4K@0xc0003000:7 virtio_mmio.device=4K@0xc0004000:8 virtio_mmio.device=4K@0xc0005000:9"
+   },
+   "load_asked": {
+    "vm_available_mb": 6108,
+    "procs": 1000,
+    "files": 100000,
+    "shm_mb": 2048,
+    "anon_mb": 1024
+   },
+   "load": {
+    "exit": 0,
+    "out": "anon_rss_mb 1025\nprocs 1001 files 100000 shm_mb 2048\n",
+    "err": "",
+    "ms": 114285.3
+   },
+   "under_load": {
+    "meminfo": {
+     "MemTotal": 8135,
+     "MemFree": 4369,
+     "MemAvailable": 4369,
+     "Shmem": 2048,
+     "Slab": 278,
+     "SUnreclaim": 53,
+     "KernelStack": 17,
+     "PageTables": 55
+    },
+    "zones": {
+     "Movable": {
+      "present_mb": 6144,
+      "managed_mb": 6144,
+      "free_mb": 2883
+     },
+     "DMA": {
+      "present_mb": 15,
+      "managed_mb": 15,
+      "free_mb": 15
+     },
+     "DMA32": {
+      "present_mb": 2032,
+      "managed_mb": 1976,
+      "free_mb": 1470
+     }
+    },
+    "vmstat": {
+     "nr_memmap_pages_mb": 96,
+     "nr_memmap_boot_pages_mb": 32
+    },
+    "blocks": {
+     "online DMA32": 15,
+     "online Movable": 48,
+     "online none": 1
+    },
+    "params": {
+     "auto_movable_numa_aware": "Y",
+     "auto_movable_ratio": "301",
+     "memmap_on_memory": "N",
+     "online_policy": "contig-zones"
+    },
+    "block_mib": 128,
+    "procs": 1080,
+    "uid": 0,
+    "dmesg_lines": 306,
+    "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memhp_default_state=online_movable pci=off root=/dev/vda ro virtio_mmio.device=4K@0xc0001000:5 virtio_mmio.device=4K@0xc0002000:6 virtio_mmio.device=4K@0xc0003000:7 virtio_mmio.device=4K@0xc0004000:8 virtio_mmio.device=4K@0xc0005000:9"
+   },
+   "rss_under_load_mb": 3751,
+   "shrink_under_load": {
+    "asked_mb": 2048,
+    "reached_mb": 4864,
+    "ms": 20000.8,
+    "device": {
+     "block_size_mib": 2,
+     "total_size_mib": 6144,
+     "slot_size_mib": 128,
+     "plugged_size_mib": 2816,
+     "requested_size_mib": 2816
+    }
+   },
+   "after_shrink_under_load": {
+    "meminfo": {
+     "MemTotal": 4807,
+     "MemFree": 1054,
+     "MemAvailable": 1123,
+     "Shmem": 2048,
+     "Slab": 279,
+     "SUnreclaim": 53,
+     "KernelStack": 16,
+     "PageTables": 55
+    },
+    "zones": {
+     "Movable": {
+      "present_mb": 2816,
+      "managed_mb": 2816,
+      "free_mb": 1
+     },
+     "DMA": {
+      "present_mb": 15,
+      "managed_mb": 15,
+      "free_mb": 15
+     },
+     "DMA32": {
+      "present_mb": 2032,
+      "managed_mb": 1976,
+      "free_mb": 1038
+     }
+    },
+    "vmstat": {
+     "nr_memmap_pages_mb": 44,
+     "nr_memmap_boot_pages_mb": 32
+    },
+    "blocks": {
+     "online DMA32": 15,
+     "online Movable": 22,
+     "online none": 1
+    },
+    "params": {
+     "auto_movable_numa_aware": "Y",
+     "auto_movable_ratio": "301",
+     "memmap_on_memory": "N",
+     "online_policy": "contig-zones"
+    },
+    "block_mib": 128,
+    "procs": 1080,
+    "uid": 0,
+    "dmesg_lines": 308,
+    "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memhp_default_state=online_movable pci=off root=/dev/vda ro virtio_mmio.device=4K@0xc0001000:5 virtio_mmio.device=4K@0xc0002000:6 virtio_mmio.device=4K@0xc0003000:7 virtio_mmio.device=4K@0xc0004000:8 virtio_mmio.device=4K@0xc0005000:9"
+   },
+   "unload": {
+    "exit": 0,
+    "out": "unloaded\n",
+    "err": ""
+   },
+   "shrink_after_load": {
+    "asked_mb": 2048,
+    "reached_mb": 2048,
+    "ms": 3429.4,
+    "device": {
+     "block_size_mib": 2,
+     "total_size_mib": 6144,
+     "slot_size_mib": 128,
+     "plugged_size_mib": 0,
+     "requested_size_mib": 0
+    }
+   },
+   "after_shrink": {
+    "meminfo": {
+     "MemTotal": 1991,
+     "MemFree": 1878,
+     "MemAvailable": 1826,
+     "Shmem": 0,
+     "Slab": 15,
+     "SUnreclaim": 11,
+     "KernelStack": 1,
+     "PageTables": 0
+    },
+    "zones": {
+     "DMA": {
+      "present_mb": 15,
+      "managed_mb": 15,
+      "free_mb": 15
+     },
+     "DMA32": {
+      "present_mb": 2032,
+      "managed_mb": 1976,
+      "free_mb": 1863
+     }
+    },
+    "vmstat": {
+     "nr_memmap_pages_mb": 0,
+     "nr_memmap_boot_pages_mb": 32
+    },
+    "blocks": {
+     "online DMA32": 15,
+     "online none": 1
+    },
+    "params": {
+     "auto_movable_numa_aware": "Y",
+     "auto_movable_ratio": "301",
+     "memmap_on_memory": "N",
+     "online_policy": "contig-zones"
+    },
+    "block_mib": 128,
+    "procs": 80,
+    "uid": 0,
+    "dmesg_lines": 315,
+    "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memhp_default_state=online_movable pci=off root=/dev/vda ro virtio_mmio.device=4K@0xc0001000:5 virtio_mmio.device=4K@0xc0002000:6 virtio_mmio.device=4K@0xc0003000:7 virtio_mmio.device=4K@0xc0004000:8 virtio_mmio.device=4K@0xc0005000:9"
+   },
+   "rss_after_shrink_mb": 981,
+   "grow_idle": {
+    "asked_mb": 8192,
+    "reached_mb": 8192,
+    "ms": 1410.7,
+    "device": {
+     "block_size_mib": 2,
+     "total_size_mib": 6144,
+     "slot_size_mib": 128,
+     "plugged_size_mib": 6144,
+     "requested_size_mib": 6144
+    }
+   },
+   "shrink_idle": {
+    "asked_mb": 2048,
+    "reached_mb": 2048,
+    "ms": 9236.5,
+    "device": {
+     "block_size_mib": 2,
+     "total_size_mib": 6144,
+     "slot_size_mib": 128,
+     "plugged_size_mib": 0,
+     "requested_size_mib": 0
+    }
+   },
+   "end": {
+    "meminfo": {
+     "MemTotal": 1991,
+     "MemFree": 1876,
+     "MemAvailable": 1824,
+     "Shmem": 0,
+     "Slab": 15,
+     "SUnreclaim": 10,
+     "KernelStack": 1,
+     "PageTables": 0
+    },
+    "zones": {
+     "DMA": {
+      "present_mb": 15,
+      "managed_mb": 15,
+      "free_mb": 15
+     },
+     "DMA32": {
+      "present_mb": 2032,
+      "managed_mb": 1976,
+      "free_mb": 1861
+     }
+    },
+    "vmstat": {
+     "nr_memmap_pages_mb": 0,
+     "nr_memmap_boot_pages_mb": 32
+    },
+    "blocks": {
+     "online DMA32": 15,
+     "online none": 1
+    },
+    "params": {
+     "auto_movable_numa_aware": "Y",
+     "auto_movable_ratio": "301",
+     "memmap_on_memory": "N",
+     "online_policy": "contig-zones"
+    },
+    "block_mib": 128,
+    "procs": 80,
+    "uid": 0,
+    "dmesg_lines": 325,
+    "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memhp_default_state=online_movable pci=off root=/dev/vda ro virtio_mmio.device=4K@0xc0001000:5 virtio_mmio.device=4K@0xc0002000:6 virtio_mmio.device=4K@0xc0003000:7 virtio_mmio.device=4K@0xc0004000:8 virtio_mmio.device=4K@0xc0005000:9"
+   },
+   "guest_answers": true,
+   "dmesg_since_restore": [
+    "[    3.449065] virtio_mem virtio4: plugged size: 0x0",
+    "[    3.449073] virtio_mem virtio4: requested size: 0x180000000",
+    "[    3.491808] Fallback order for Node 0: 0 ",
+    "[    3.491837] Built 1 zonelists, mobility grouping on.  Total pages: 525547",
+    "[    3.491841] Policy zone: DMA32",
+    "[  120.380689] virtio_mem virtio4: plugged size: 0x180000000",
+    "[  120.380729] virtio_mem virtio4: requested size: 0x0",
+    "[  179.556309] virtio_mem virtio4: plugged size: 0xb0000000",
+    "[  179.566907] virtio_mem virtio4: requested size: 0xb0000000",
+    "[  190.909184] virtio_mem virtio4: plugged size: 0xb0000000",
+    "[  190.909217] virtio_mem virtio4: requested size: 0x0",
+    "[  194.398217] Fallback order for Node 0: 0 ",
+    "[  194.398620] Built 1 zonelists, mobility grouping on.  Total pages: 492811",
+    "[  194.398844] Policy zone: DMA32",
+    "[  194.743737] virtio_mem virtio4: plugged size: 0x0",
+    "[  194.743744] virtio_mem virtio4: requested size: 0x180000000",
+    "[  194.753094] Fallback order for Node 0: 0 ",
+    "[  194.753101] Built 1 zonelists, mobility grouping on.  Total pages: 525547",
+    "[  194.753157] Policy zone: DMA32",
+    "[  196.154213] virtio_mem virtio4: plugged size: 0x180000000",
+    "[  196.154221] virtio_mem virtio4: requested size: 0x0",
+    "[  205.461955] Fallback order for Node 0: 0 ",
+    "[  205.462291] Built 1 zonelists, mobility grouping on.  Total pages: 492811",
+    "[  205.462427] Policy zone: DMA32"
+   ],
+   "dmesg_failures": []
+  }
+ },
+ "ended": "2026-11-21T13:18:15Z"
+}

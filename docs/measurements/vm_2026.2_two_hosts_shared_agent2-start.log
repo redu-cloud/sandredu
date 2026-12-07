@@ -1,0 +1,15 @@
+Nov 07 23:59:41 sandredu-aio sandredu-agent[1820119]: framework.  For more detail see
+Nov 07 23:59:41 sandredu-aio sandredu-agent[1820119]: https://eventlet.readthedocs.io/en/latest/asyncio/migration.html
+Nov 07 23:59:41 sandredu-aio sandredu-agent[1820119]:   from eventlet import event
+Nov 08 00:05:10 sandredu-aio systemd[1]: Stopping sandredu-agent2.service - /opt/sandredu/bin/sandredu-agent --config-file /etc/sandredu-2/sandredu.conf...
+Nov 08 00:05:15 sandredu-aio systemd[1]: sandredu-agent2.service: Deactivated successfully.
+Nov 08 00:05:15 sandredu-aio systemd[1]: Stopped sandredu-agent2.service - /opt/sandredu/bin/sandredu-agent --config-file /etc/sandredu-2/sandredu.conf.
+Nov 08 00:05:15 sandredu-aio systemd[1]: sandredu-agent2.service: Consumed 1.060s CPU time.
+Nov 08 00:08:06 sandredu-aio systemd[1]: Started sandredu-agent2.service - /opt/sandredu/bin/sandredu-agent --config-file /etc/sandredu-2/sandredu.conf.
+Nov 08 00:08:06 sandredu-aio sandredu-agent[1838504]: /opt/sandredu/lib/python3.12/site-packages/oslo_service/backend/_eventlet/loopingcall.py:19: EventletDeprecationWarning:
+Nov 08 00:08:06 sandredu-aio sandredu-agent[1838504]: Eventlet is deprecated. It is currently being maintained in bugfix mode, and
+Nov 08 00:08:06 sandredu-aio sandredu-agent[1838504]: we strongly recommend against using it for new projects.
+Nov 08 00:08:06 sandredu-aio sandredu-agent[1838504]: If you are already using Eventlet, we recommend migrating to a different
+Nov 08 00:08:06 sandredu-aio sandredu-agent[1838504]: framework.  For more detail see
+Nov 08 00:08:06 sandredu-aio sandredu-agent[1838504]: https://eventlet.readthedocs.io/en/latest/asyncio/migration.html
+Nov 08 00:08:06 sandredu-aio sandredu-agent[1838504]:   from eventlet import event

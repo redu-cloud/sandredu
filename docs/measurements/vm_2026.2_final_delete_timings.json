@@ -1,0 +1,61 @@
+{
+ "agent_api_network": {
+  "n": 1216,
+  "median": 23.6,
+  "p90": 31.3,
+  "p99": 45.5
+ },
+ "agent_api_owner_and_vm": {
+  "n": 1216,
+  "median": 40.1,
+  "p90": 45.1,
+  "p99": 79.6
+ },
+ "agent_api_total": {
+  "n": 1216,
+  "median": 62.7,
+  "p90": 75.4,
+  "p99": 118.7
+ },
+ "call_to_destroy_start": {
+  "n": 1216,
+  "median": 5.5,
+  "p90": 8.5,
+  "p99": 15.2
+ },
+ "conductor_agent_destroy": {
+  "n": 1216,
+  "median": 75.7,
+  "p90": 91.8,
+  "p99": 143.5
+ },
+ "conductor_database": {
+  "n": 1216,
+  "median": 5.1,
+  "p90": 9.6,
+  "p99": 47.0
+ },
+ "conductor_placement": {
+  "n": 1216,
+  "median": 18.6,
+  "p90": 43.6,
+  "p99": 79.5
+ },
+ "conductor_total": {
+  "n": 1216,
+  "median": 101.1,
+  "p90": 136.9,
+  "p99": 233.5
+ },
+ "destroy_end_to_reply": {
+  "n": 1216,
+  "median": 7.4,
+  "p90": 10.9,
+  "p99": 17.9
+ },
+ "agent_destroys_by_reason": {
+  "api": 1216
+ },
+ "sandboxes_destroyed_more_than_once": 0,
+ "sandboxes_in_agent_log": 1216
+}

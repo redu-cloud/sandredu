@@ -1,0 +1,8 @@
+# Firefox from Mozilla's own apt repository: a .deb, not the snap that Ubuntu's "firefox" package installs (snapd
+# cannot run in a sandbox, whose init is sandredu-guest). Key fingerprint 35BAA0B33E9EB396F59CA838C0BA5CE6DC6315A3,
+# checked by build.sh before the build (Mozilla publishes it at https://support.mozilla.org/kb/install-firefox-linux).
+Types: deb
+URIs: https://packages.mozilla.org/apt
+Suites: mozilla
+Components: main
+Signed-By: /etc/apt/keyrings/packages.mozilla.org.asc

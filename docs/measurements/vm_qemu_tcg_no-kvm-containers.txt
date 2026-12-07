@@ -1,0 +1,11 @@
+deployed: c76f0240950a6d062010c5c9ae29fdd81dbaf274
+sandredu_agent /dev/kvm: ls: cannot access '/dev/kvm': No such file or directory
+sandredu_agent /dev/vhost-vsock: crw-rw---- 1 root 993 10, 241 Nov 12 16:54 /dev/vhost-vsock
+sandredu_agent qemu: QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)
+sandredu_vmm /dev/kvm: ls: cannot access '/dev/kvm': No such file or directory
+sandredu_vmm /dev/vhost-vsock: crw-rw---- 1 root 993 10, 241 Nov 12 16:54 /dev/vhost-vsock
+sandredu_vmm qemu: QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)
+qemu -accel kvm in sandredu_vmm: exit 1: Could not access KVM kernel module: No such file or directory qemu-system-x86_64: -accel kvm: failed to initialize kvm: No such file or directory 
+vhost_vsock: loaded, persisted: # Ansible managed
+vhost_vsock 
+agent configuration: engines = qemu; [qemu] qemu_bin = /usr/bin/qemu-system-x86_64 accel = tcg cgroup_limits = True unprivileged = True  

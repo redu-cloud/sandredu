@@ -1,0 +1,1247 @@
+{
+  "started_utc": "2026-11-07T08:29:30Z",
+  "finished_utc": "2026-11-07T08:30:14Z",
+  "endpoint": "http://192.168.122.211:9070",
+  "template": "burst-final",
+  "command": "node -v",
+  "wait_warm": false,
+  "burst": 10,
+  "summary": [
+    {
+      "name": "all",
+      "n": 50,
+      "ok": 29,
+      "failed": 21,
+      "median_ms": 253.9,
+      "p95_ms": 349.0,
+      "min_ms": 115.2,
+      "max_ms": 367.7,
+      "median_create_ms": 201.1,
+      "median_first_cmd_ms": 61.2
+    },
+    {
+      "name": "warm",
+      "n": 29,
+      "ok": 29,
+      "failed": 0,
+      "median_ms": 253.9,
+      "p95_ms": 349.0,
+      "min_ms": 115.2,
+      "max_ms": 367.7,
+      "median_create_ms": 201.1,
+      "median_first_cmd_ms": 61.2
+    },
+    {
+      "name": "cold",
+      "n": 0,
+      "ok": 0,
+      "failed": 0
+    }
+  ],
+  "records": [
+    {
+      "i": 0,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 217.39,
+      "first_cmd_ms": 77.01,
+      "total_ms": 294.4,
+      "id": "34469815-a828-428d-a4fc-17311ae83b48",
+      "server_create": {
+        "checks_ms": 107.06,
+        "checks_detail_ms": {
+          "policy": 1.09,
+          "template": 11.16,
+          "seam": 0.02,
+          "quota": 94.71
+        },
+        "warm_db_claim_ms": 43.67,
+        "agent_claim_ms": 10.19,
+        "shim": {
+          "resume_ms": 0.079,
+          "guest_claim_ms": 3.374,
+          "claim_total_ms": 3.461,
+          "guest_took_ms": 2.822
+        },
+        "path": "warm",
+        "db_running_ms": 32.71,
+        "quota_recheck_ms": 0.08,
+        "api_total_ms": 193.74
+      },
+      "server_exec": {
+        "api_total_ms": 50.38,
+        "shim_round_trip_ms": 25.442
+      },
+      "guest_cmd_ms": 21.952
+    },
+    {
+      "i": 1,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: Placement returned no host for SizeDecision(vcpus=1, memory_mb=512, disk_gb=4, engine='firecracker', reason='template default')\\nTraceback (most recent call last):\\n\\n  File \\\"",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 2,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 135.5,
+      "first_cmd_ms": 89.9,
+      "total_ms": 225.4,
+      "id": "0c95b7f0-769c-47a4-8ae9-db6ff5b67353",
+      "server_create": {
+        "checks_ms": 51.24,
+        "checks_detail_ms": {
+          "policy": 3.08,
+          "template": 39.06,
+          "seam": 0.04,
+          "quota": 9.01
+        },
+        "warm_db_claim_ms": 45.96,
+        "agent_claim_ms": 11.03,
+        "shim": {
+          "resume_ms": 0.075,
+          "guest_claim_ms": 4.993,
+          "claim_total_ms": 5.076,
+          "guest_took_ms": 1.19
+        },
+        "path": "warm",
+        "db_running_ms": 14.48,
+        "quota_recheck_ms": 0.08,
+        "api_total_ms": 122.83
+      },
+      "server_exec": {
+        "api_total_ms": 46.11,
+        "shim_round_trip_ms": 29.122
+      },
+      "guest_cmd_ms": 27.035
+    },
+    {
+      "i": 3,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: Placement returned no host for SizeDecision(vcpus=1, memory_mb=512, disk_gb=4, engine='firecracker', reason='template default')\\nTraceback (most recent call last):\\n\\n  File \\\"",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 4,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 136.54,
+      "first_cmd_ms": 74.3,
+      "total_ms": 210.84,
+      "id": "065b177f-297f-4070-80f9-50e07d17a5ca",
+      "server_create": {
+        "checks_ms": 45.39,
+        "checks_detail_ms": {
+          "policy": 4.86,
+          "template": 23.72,
+          "seam": 0.03,
+          "quota": 16.77
+        },
+        "warm_db_claim_ms": 15.56,
+        "agent_claim_ms": 26.21,
+        "shim": {
+          "resume_ms": 0.075,
+          "guest_claim_ms": 2.052,
+          "claim_total_ms": 2.135,
+          "guest_took_ms": 1.146
+        },
+        "path": "warm",
+        "db_running_ms": 40.93,
+        "quota_recheck_ms": 0.06,
+        "api_total_ms": 128.2
+      },
+      "server_exec": {
+        "api_total_ms": 66.59,
+        "shim_round_trip_ms": 16.9
+      },
+      "guest_cmd_ms": 14.873
+    },
+    {
+      "i": 5,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 252.17,
+      "first_cmd_ms": 46.17,
+      "total_ms": 298.34,
+      "id": "37e23fcc-539f-4284-9068-6c7bac3592c5",
+      "server_create": {
+        "checks_ms": 162.53,
+        "checks_detail_ms": {
+          "policy": 8.21,
+          "template": 16.89,
+          "seam": 0.02,
+          "quota": 137.36
+        },
+        "warm_db_claim_ms": 37.45,
+        "agent_claim_ms": 6.35,
+        "shim": {
+          "resume_ms": 0.105,
+          "guest_claim_ms": 5.206,
+          "claim_total_ms": 5.322,
+          "guest_took_ms": 2.396
+        },
+        "path": "warm",
+        "db_running_ms": 24.68,
+        "quota_recheck_ms": 0.07,
+        "api_total_ms": 231.11
+      },
+      "server_exec": {
+        "api_total_ms": 40.83,
+        "shim_round_trip_ms": 27.367
+      },
+      "guest_cmd_ms": 26.058
+    },
+    {
+      "i": 6,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 294.24,
+      "first_cmd_ms": 73.46,
+      "total_ms": 367.71,
+      "id": "41f36895-319b-4f2e-9919-ba3fb61ebab8",
+      "server_create": {
+        "checks_ms": 207.53,
+        "checks_detail_ms": {
+          "policy": 5.15,
+          "template": 12.49,
+          "seam": 0.01,
+          "quota": 189.86
+        },
+        "warm_db_claim_ms": 58.5,
+        "agent_claim_ms": 8.09,
+        "shim": {
+          "resume_ms": 0.076,
+          "guest_claim_ms": 2.533,
+          "claim_total_ms": 2.617,
+          "guest_took_ms": 1.28
+        },
+        "path": "warm",
+        "db_running_ms": 4.61,
+        "quota_recheck_ms": 0.07,
+        "api_total_ms": 278.85
+      },
+      "server_exec": {
+        "api_total_ms": 67.77,
+        "shim_round_trip_ms": 22.916
+      },
+      "guest_cmd_ms": 22.452
+    },
+    {
+      "i": 7,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 214.2,
+      "first_cmd_ms": 40.65,
+      "total_ms": 254.85,
+      "id": "36e1f4e7-46ef-4d23-a6ab-789df263180d",
+      "server_create": {
+        "checks_ms": 134.13,
+        "checks_detail_ms": {
+          "policy": 0.28,
+          "template": 37.64,
+          "seam": 0.02,
+          "quota": 96.01
+        },
+        "warm_db_claim_ms": 36.33,
+        "agent_claim_ms": 18.8,
+        "shim": {
+          "resume_ms": 0.073,
+          "guest_claim_ms": 13.441,
+          "claim_total_ms": 13.524,
+          "guest_took_ms": 3.28
+        },
+        "path": "warm",
+        "db_running_ms": 11.29,
+        "quota_recheck_ms": 0.55,
+        "api_total_ms": 201.13
+      },
+      "server_exec": {
+        "api_total_ms": 29.16,
+        "shim_round_trip_ms": 23.526
+      },
+      "guest_cmd_ms": 19.979
+    },
+    {
+      "i": 8,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: Placement returned no host for SizeDecision(vcpus=1, memory_mb=512, disk_gb=4, engine='firecracker', reason='template default')\\nTraceback (most recent call last):\\n\\n  File \\\"",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 9,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: Placement returned no host for SizeDecision(vcpus=1, memory_mb=512, disk_gb=4, engine='firecracker', reason='template default')\\nTraceback (most recent call last):\\n\\n  File \\\"",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 10,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 222.33,
+      "first_cmd_ms": 61.22,
+      "total_ms": 283.55,
+      "id": "6774ca75-7fed-49f9-8504-0e4e1b83c3e8",
+      "server_create": {
+        "checks_ms": 151.12,
+        "checks_detail_ms": {
+          "policy": 4.17,
+          "template": 0.0,
+          "seam": 0.01,
+          "quota": 146.88
+        },
+        "warm_db_claim_ms": 26.54,
+        "agent_claim_ms": 12.62,
+        "shim": {
+          "resume_ms": 0.093,
+          "guest_claim_ms": 2.421,
+          "claim_total_ms": 2.524,
+          "guest_took_ms": 1.433
+        },
+        "path": "warm",
+        "db_running_ms": 16.69,
+        "quota_recheck_ms": 0.01,
+        "api_total_ms": 207.02
+      },
+      "server_exec": {
+        "api_total_ms": 51.42,
+        "shim_round_trip_ms": 35.824
+      },
+      "guest_cmd_ms": 32.755
+    },
+    {
+      "i": 11,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 186.32,
+      "first_cmd_ms": 77.24,
+      "total_ms": 263.57,
+      "id": "191ba26a-87af-4b21-bb1e-413725a5e825",
+      "server_create": {
+        "checks_ms": 15.76,
+        "checks_detail_ms": {
+          "policy": 5.75,
+          "template": 0.0,
+          "seam": 0.01,
+          "quota": 9.98
+        },
+        "warm_db_claim_ms": 106.74,
+        "agent_claim_ms": 13.13,
+        "shim": {
+          "resume_ms": 0.084,
+          "guest_claim_ms": 6.811,
+          "claim_total_ms": 6.906,
+          "guest_took_ms": 1.607
+        },
+        "path": "warm",
+        "db_running_ms": 35.92,
+        "quota_recheck_ms": 0.07,
+        "api_total_ms": 174.67
+      },
+      "server_exec": {
+        "api_total_ms": 48.59,
+        "shim_round_trip_ms": 16.11
+      },
+      "guest_cmd_ms": 11.41
+    },
+    {
+      "i": 12,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: Placement returned no host for SizeDecision(vcpus=1, memory_mb=512, disk_gb=4, engine='firecracker', reason='template default')\\nTraceback (most recent call last):\\n\\n  File \\\"",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 13,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: Placement returned no host for SizeDecision(vcpus=1, memory_mb=512, disk_gb=4, engine='firecracker', reason='template default')\\nTraceback (most recent call last):\\n\\n  File \\\"",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 14,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: Placement returned no host for SizeDecision(vcpus=1, memory_mb=512, disk_gb=4, engine='firecracker', reason='template default')\\nTraceback (most recent call last):\\n\\n  File \\\"",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 15,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: Placement returned no host for SizeDecision(vcpus=1, memory_mb=512, disk_gb=4, engine='firecracker', reason='template default')\\nTraceback (most recent call last):\\n\\n  File \\\"",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 16,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 178.79,
+      "first_cmd_ms": 68.54,
+      "total_ms": 247.33,
+      "id": "34651858-3410-486f-82c3-77f0e227ea16",
+      "server_create": {
+        "checks_ms": 112.5,
+        "checks_detail_ms": {
+          "policy": 1.09,
+          "template": 0.0,
+          "seam": 0.01,
+          "quota": 111.37
+        },
+        "warm_db_claim_ms": 8.18,
+        "agent_claim_ms": 11.96,
+        "shim": {
+          "resume_ms": 0.109,
+          "guest_claim_ms": 6.187,
+          "claim_total_ms": 6.305,
+          "guest_took_ms": 3.958
+        },
+        "path": "warm",
+        "db_running_ms": 29.14,
+        "quota_recheck_ms": 0.09,
+        "api_total_ms": 161.9
+      },
+      "server_exec": {
+        "api_total_ms": 34.8,
+        "shim_round_trip_ms": 16.992
+      },
+      "guest_cmd_ms": 15.765
+    },
+    {
+      "i": 17,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: Placement returned no host for SizeDecision(vcpus=1, memory_mb=512, disk_gb=4, engine='firecracker', reason='template default')\\nTraceback (most recent call last):\\n\\n  File \\\"",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 18,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 185.17,
+      "first_cmd_ms": 50.36,
+      "total_ms": 235.53,
+      "id": "380916d7-aa16-43ea-86c1-cd2a3a8ff759",
+      "server_create": {
+        "checks_ms": 140.2,
+        "checks_detail_ms": {
+          "policy": 107.44,
+          "template": 0.0,
+          "seam": 0.01,
+          "quota": 32.69
+        },
+        "warm_db_claim_ms": 16.19,
+        "agent_claim_ms": 8.17,
+        "shim": {
+          "resume_ms": 0.093,
+          "guest_claim_ms": 5.697,
+          "claim_total_ms": 5.809,
+          "guest_took_ms": 4.338
+        },
+        "path": "warm",
+        "db_running_ms": 10.85,
+        "quota_recheck_ms": 0.09,
+        "api_total_ms": 175.56
+      },
+      "server_exec": {
+        "api_total_ms": 36.57,
+        "shim_round_trip_ms": 27.281
+      },
+      "guest_cmd_ms": 20.205
+    },
+    {
+      "i": 19,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: Placement returned no host for SizeDecision(vcpus=1, memory_mb=512, disk_gb=4, engine='firecracker', reason='template default')\\nTraceback (most recent call last):\\n\\n  File \\\"",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 20,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 238.42,
+      "first_cmd_ms": 96.57,
+      "total_ms": 335.0,
+      "id": "8ebcc0d6-213e-4d76-b406-a264ddcb07f8",
+      "server_create": {
+        "checks_ms": 133.57,
+        "checks_detail_ms": {
+          "policy": 2.47,
+          "template": 0.01,
+          "seam": 0.02,
+          "quota": 131.0
+        },
+        "warm_db_claim_ms": 8.39,
+        "agent_claim_ms": 48.45,
+        "shim": {
+          "resume_ms": 0.079,
+          "guest_claim_ms": 39.912,
+          "claim_total_ms": 40.002,
+          "guest_took_ms": 15.115
+        },
+        "path": "warm",
+        "db_running_ms": 16.41,
+        "quota_recheck_ms": 0.15,
+        "api_total_ms": 214.66
+      },
+      "server_exec": {
+        "api_total_ms": 91.6,
+        "shim_round_trip_ms": 23.342
+      },
+      "guest_cmd_ms": 21.685
+    },
+    {
+      "i": 21,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: Placement returned no host for SizeDecision(vcpus=1, memory_mb=512, disk_gb=4, engine='firecracker', reason='template default')\\nTraceback (most recent call last):\\n\\n  File \\\"",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 22,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 105.86,
+      "first_cmd_ms": 114.43,
+      "total_ms": 220.29,
+      "id": "6f35a1bf-77f9-4815-a057-6681ac9d4e75",
+      "server_create": {
+        "checks_ms": 49.9,
+        "checks_detail_ms": {
+          "policy": 10.43,
+          "template": 34.9,
+          "seam": 0.07,
+          "quota": 4.45
+        },
+        "warm_db_claim_ms": 6.29,
+        "agent_claim_ms": 17.45,
+        "shim": {
+          "resume_ms": 0.128,
+          "guest_claim_ms": 11.089,
+          "claim_total_ms": 11.227,
+          "guest_took_ms": 2.889
+        },
+        "path": "warm",
+        "db_running_ms": 10.69,
+        "quota_recheck_ms": 0.07,
+        "api_total_ms": 91.43
+      },
+      "server_exec": {
+        "api_total_ms": 86.13,
+        "shim_round_trip_ms": 46.889
+      },
+      "guest_cmd_ms": 40.938
+    },
+    {
+      "i": 23,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 135.24,
+      "first_cmd_ms": 82.91,
+      "total_ms": 218.16,
+      "id": "76e17a64-84f8-42ae-bc3e-30b1c1871375",
+      "server_create": {
+        "checks_ms": 61.64,
+        "checks_detail_ms": {
+          "policy": 2.25,
+          "template": 7.56,
+          "seam": 0.02,
+          "quota": 51.75
+        },
+        "warm_db_claim_ms": 17.2,
+        "agent_claim_ms": 18.73,
+        "shim": {
+          "resume_ms": 0.098,
+          "guest_claim_ms": 6.062,
+          "claim_total_ms": 6.169,
+          "guest_took_ms": 1.291
+        },
+        "path": "warm",
+        "db_running_ms": 30.31,
+        "quota_recheck_ms": 0.07,
+        "api_total_ms": 127.99
+      },
+      "server_exec": {
+        "api_total_ms": 76.5,
+        "shim_round_trip_ms": 52.001
+      },
+      "guest_cmd_ms": 43.859
+    },
+    {
+      "i": 24,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 285.67,
+      "first_cmd_ms": 31.41,
+      "total_ms": 317.08,
+      "id": "aa0eb7da-de02-4b0f-a923-11f2989d1df0",
+      "server_create": {
+        "checks_ms": 90.23,
+        "checks_detail_ms": {
+          "policy": 0.39,
+          "template": 2.09,
+          "seam": 0.02,
+          "quota": 87.65
+        },
+        "warm_db_claim_ms": 83.07,
+        "agent_claim_ms": 17.19,
+        "shim": {
+          "resume_ms": 0.076,
+          "guest_claim_ms": 8.949,
+          "claim_total_ms": 9.034,
+          "guest_took_ms": 1.254
+        },
+        "path": "warm",
+        "db_running_ms": 86.6,
+        "quota_recheck_ms": 0.08,
+        "api_total_ms": 277.22
+      },
+      "server_exec": {
+        "api_total_ms": 25.5,
+        "shim_round_trip_ms": 23.642
+      },
+      "guest_cmd_ms": 19.353
+    },
+    {
+      "i": 25,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: Placement returned no host for SizeDecision(vcpus=1, memory_mb=512, disk_gb=4, engine='firecracker', reason='template default')\\nTraceback (most recent call last):\\n\\n  File \\\"",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 26,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 195.72,
+      "first_cmd_ms": 52.64,
+      "total_ms": 248.36,
+      "id": "803a5dbc-f9d1-4d06-b91c-b9ef4be8d6a8",
+      "server_create": {
+        "checks_ms": 126.76,
+        "checks_detail_ms": {
+          "policy": 8.34,
+          "template": 35.83,
+          "seam": 0.02,
+          "quota": 82.1
+        },
+        "warm_db_claim_ms": 28.89,
+        "agent_claim_ms": 13.38,
+        "shim": {
+          "resume_ms": 0.085,
+          "guest_claim_ms": 9.399,
+          "claim_total_ms": 9.497,
+          "guest_took_ms": 3.599
+        },
+        "path": "warm",
+        "db_running_ms": 6.9,
+        "quota_recheck_ms": 0.07,
+        "api_total_ms": 176.04
+      },
+      "server_exec": {
+        "api_total_ms": 48.41,
+        "shim_round_trip_ms": 18.364
+      },
+      "guest_cmd_ms": 14.771
+    },
+    {
+      "i": 27,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: Placement returned no host for SizeDecision(vcpus=1, memory_mb=512, disk_gb=4, engine='firecracker', reason='template default')\\nTraceback (most recent call last):\\n\\n  File \\\"",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 28,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 65.0,
+      "first_cmd_ms": 160.06,
+      "total_ms": 225.05,
+      "id": "34e22ff8-5f4a-489f-be84-bc95fcfbe699",
+      "server_create": {
+        "checks_ms": 13.01,
+        "checks_detail_ms": {
+          "policy": 0.25,
+          "template": 0.01,
+          "seam": 0.03,
+          "quota": 12.68
+        },
+        "warm_db_claim_ms": 22.09,
+        "agent_claim_ms": 3.83,
+        "shim": {
+          "resume_ms": 0.079,
+          "guest_claim_ms": 1.836,
+          "claim_total_ms": 1.923,
+          "guest_took_ms": 1.363
+        },
+        "path": "warm",
+        "db_running_ms": 11.11,
+        "quota_recheck_ms": 0.07,
+        "api_total_ms": 50.14
+      },
+      "server_exec": {
+        "api_total_ms": 137.22,
+        "shim_round_trip_ms": 51.292
+      },
+      "guest_cmd_ms": 50.296
+    },
+    {
+      "i": 29,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 102.55,
+      "first_cmd_ms": 98.57,
+      "total_ms": 201.12,
+      "id": "6c031e35-2b13-4142-a488-bc26282cc068",
+      "server_create": {
+        "checks_ms": 37.91,
+        "checks_detail_ms": {
+          "policy": 6.46,
+          "template": 17.45,
+          "seam": 0.02,
+          "quota": 13.92
+        },
+        "warm_db_claim_ms": 21.57,
+        "agent_claim_ms": 16.13,
+        "shim": {
+          "resume_ms": 0.076,
+          "guest_claim_ms": 3.818,
+          "claim_total_ms": 3.902,
+          "guest_took_ms": 1.424
+        },
+        "path": "warm",
+        "db_running_ms": 20.5,
+        "quota_recheck_ms": 0.08,
+        "api_total_ms": 96.23
+      },
+      "server_exec": {
+        "api_total_ms": 76.37,
+        "shim_round_trip_ms": 40.952
+      },
+      "guest_cmd_ms": 24.44
+    },
+    {
+      "i": 30,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 229.21,
+      "first_cmd_ms": 25.83,
+      "total_ms": 255.04,
+      "id": "72dda493-9df4-48a7-8800-ef7bbb31580d",
+      "server_create": {
+        "checks_ms": 168.85,
+        "checks_detail_ms": {
+          "policy": 6.24,
+          "template": 0.01,
+          "seam": 0.02,
+          "quota": 162.57
+        },
+        "warm_db_claim_ms": 8.21,
+        "agent_claim_ms": 9.56,
+        "shim": {
+          "resume_ms": 0.094,
+          "guest_claim_ms": 7.544,
+          "claim_total_ms": 7.65,
+          "guest_took_ms": 5.036
+        },
+        "path": "warm",
+        "db_running_ms": 17.5,
+        "quota_recheck_ms": 0.06,
+        "api_total_ms": 204.24
+      },
+      "server_exec": {
+        "api_total_ms": 19.12,
+        "shim_round_trip_ms": 12.6
+      },
+      "guest_cmd_ms": 11.385
+    },
+    {
+      "i": 31,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 277.72,
+      "first_cmd_ms": 55.44,
+      "total_ms": 333.17,
+      "id": "b295379f-2878-45e7-ad8a-331025b58ef2",
+      "server_create": {
+        "checks_ms": 189.46,
+        "checks_detail_ms": {
+          "policy": 5.48,
+          "template": 0.01,
+          "seam": 0.02,
+          "quota": 183.88
+        },
+        "warm_db_claim_ms": 16.38,
+        "agent_claim_ms": 17.13,
+        "shim": {
+          "resume_ms": 0.1,
+          "guest_claim_ms": 14.234,
+          "claim_total_ms": 14.344,
+          "guest_took_ms": 6.523
+        },
+        "path": "warm",
+        "db_running_ms": 22.08,
+        "quota_recheck_ms": 0.07,
+        "api_total_ms": 245.48
+      },
+      "server_exec": {
+        "api_total_ms": 51.37,
+        "shim_round_trip_ms": 48.731
+      },
+      "guest_cmd_ms": 45.856
+    },
+    {
+      "i": 32,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 54.59,
+      "first_cmd_ms": 60.59,
+      "total_ms": 115.18,
+      "id": "02fe75e6-2998-4669-ac9c-4cd95ad58b99",
+      "server_create": {
+        "checks_ms": 21.93,
+        "checks_detail_ms": {
+          "policy": 0.8,
+          "template": 0.03,
+          "seam": 0.02,
+          "quota": 21.0
+        },
+        "warm_db_claim_ms": 13.86,
+        "agent_claim_ms": 6.36,
+        "shim": {
+          "resume_ms": 0.119,
+          "guest_claim_ms": 3.137,
+          "claim_total_ms": 3.266,
+          "guest_took_ms": 1.903
+        },
+        "path": "warm",
+        "db_running_ms": 6.69,
+        "quota_recheck_ms": 0.16,
+        "api_total_ms": 49.04
+      },
+      "server_exec": {
+        "api_total_ms": 42.38,
+        "shim_round_trip_ms": 30.515
+      },
+      "guest_cmd_ms": 24.277
+    },
+    {
+      "i": 33,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 231.49,
+      "first_cmd_ms": 76.51,
+      "total_ms": 308.0,
+      "id": "6c103a07-9a33-48b2-b81e-c2932310f369",
+      "server_create": {
+        "checks_ms": 171.34,
+        "checks_detail_ms": {
+          "policy": 1.06,
+          "template": 0.0,
+          "seam": 0.02,
+          "quota": 168.83
+        },
+        "warm_db_claim_ms": 14.39,
+        "agent_claim_ms": 15.07,
+        "shim": {
+          "resume_ms": 0.101,
+          "guest_claim_ms": 8.56,
+          "claim_total_ms": 8.67,
+          "guest_took_ms": 2.04
+        },
+        "path": "warm",
+        "db_running_ms": 17.34,
+        "quota_recheck_ms": 0.05,
+        "api_total_ms": 218.2
+      },
+      "server_exec": {
+        "api_total_ms": 71.82,
+        "shim_round_trip_ms": 66.445
+      },
+      "guest_cmd_ms": 56.953
+    },
+    {
+      "i": 34,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: Placement returned no host for SizeDecision(vcpus=1, memory_mb=512, disk_gb=4, engine='firecracker', reason='template default')\\nTraceback (most recent call last):\\n\\n  File \\\"",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 35,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 77.82,
+      "first_cmd_ms": 71.65,
+      "total_ms": 149.47,
+      "id": "153f5f11-902f-4034-b860-d806444b968a",
+      "server_create": {
+        "checks_ms": 17.36,
+        "checks_detail_ms": {
+          "policy": 2.92,
+          "template": 0.01,
+          "seam": 0.02,
+          "quota": 12.79
+        },
+        "warm_db_claim_ms": 28.44,
+        "agent_claim_ms": 11.07,
+        "shim": {
+          "resume_ms": 0.094,
+          "guest_claim_ms": 1.931,
+          "claim_total_ms": 2.036,
+          "guest_took_ms": 1.379
+        },
+        "path": "warm",
+        "db_running_ms": 11.86,
+        "quota_recheck_ms": 0.3,
+        "api_total_ms": 69.07
+      },
+      "server_exec": {
+        "api_total_ms": 55.67,
+        "shim_round_trip_ms": 43.048
+      },
+      "guest_cmd_ms": 42.355
+    },
+    {
+      "i": 36,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 289.91,
+      "first_cmd_ms": 53.85,
+      "total_ms": 343.76,
+      "id": "b547db2e-2604-4081-9df7-f6faef9adaf1",
+      "server_create": {
+        "checks_ms": 188.16,
+        "checks_detail_ms": {
+          "policy": 10.29,
+          "template": 0.01,
+          "seam": 0.02,
+          "quota": 177.83
+        },
+        "warm_db_claim_ms": 44.73,
+        "agent_claim_ms": 14.55,
+        "shim": {
+          "resume_ms": 0.092,
+          "guest_claim_ms": 11.837,
+          "claim_total_ms": 11.939,
+          "guest_took_ms": 8.016
+        },
+        "path": "warm",
+        "db_running_ms": 6.46,
+        "quota_recheck_ms": 0.1,
+        "api_total_ms": 254.03
+      },
+      "server_exec": {
+        "api_total_ms": 47.44,
+        "shim_round_trip_ms": 28.607
+      },
+      "guest_cmd_ms": 26.3
+    },
+    {
+      "i": 37,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 313.65,
+      "first_cmd_ms": 38.83,
+      "total_ms": 352.48,
+      "id": "b79fa8b4-add9-457b-bf7a-c6bf5e19efd1",
+      "server_create": {
+        "checks_ms": 257.14,
+        "checks_detail_ms": {
+          "policy": 2.95,
+          "template": 0.03,
+          "seam": 0.02,
+          "quota": 254.08
+        },
+        "warm_db_claim_ms": 21.46,
+        "agent_claim_ms": 16.84,
+        "shim": {
+          "resume_ms": 0.078,
+          "guest_claim_ms": 7.801,
+          "claim_total_ms": 7.888,
+          "guest_took_ms": 1.54
+        },
+        "path": "warm",
+        "db_running_ms": 9.75,
+        "quota_recheck_ms": 0.08,
+        "api_total_ms": 305.3
+      },
+      "server_exec": {
+        "api_total_ms": 30.45,
+        "shim_round_trip_ms": 18.506
+      },
+      "guest_cmd_ms": 16.083
+    },
+    {
+      "i": 38,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: Placement returned no host for SizeDecision(vcpus=1, memory_mb=512, disk_gb=4, engine='firecracker', reason='template default')\\nTraceback (most recent call last):\\n\\n  File \\\"",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 39,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 211.31,
+      "first_cmd_ms": 45.53,
+      "total_ms": 256.84,
+      "id": "58389f58-6d21-4933-8235-387c0c5cea35",
+      "server_create": {
+        "checks_ms": 128.03,
+        "checks_detail_ms": {
+          "policy": 0.29,
+          "template": 10.76,
+          "seam": 0.04,
+          "quota": 116.84
+        },
+        "warm_db_claim_ms": 44.33,
+        "agent_claim_ms": 11.25,
+        "shim": {
+          "resume_ms": 0.087,
+          "guest_claim_ms": 2.296,
+          "claim_total_ms": 2.403,
+          "guest_took_ms": 1.342
+        },
+        "path": "warm",
+        "db_running_ms": 17.57,
+        "quota_recheck_ms": 0.08,
+        "api_total_ms": 201.3
+      },
+      "server_exec": {
+        "api_total_ms": 37.02,
+        "shim_round_trip_ms": 20.514
+      },
+      "guest_cmd_ms": 17.327
+    },
+    {
+      "i": 40,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: Placement returned no host for SizeDecision(vcpus=1, memory_mb=512, disk_gb=4, engine='firecracker', reason='template default')\\nTraceback (most recent call last):\\n\\n  File \\\"",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 41,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: Placement returned no host for SizeDecision(vcpus=1, memory_mb=512, disk_gb=4, engine='firecracker', reason='template default')\\nTraceback (most recent call last):\\n\\n  File \\\"",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 42,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: Placement returned no host for SizeDecision(vcpus=1, memory_mb=512, disk_gb=4, engine='firecracker', reason='template default')\\nTraceback (most recent call last):\\n\\n  File \\\"",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 43,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: Placement returned no host for SizeDecision(vcpus=1, memory_mb=512, disk_gb=4, engine='firecracker', reason='template default')\\nTraceback (most recent call last):\\n\\n  File \\\"",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 44,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 203.29,
+      "first_cmd_ms": 44.29,
+      "total_ms": 247.59,
+      "id": "5a19c788-76cc-4b8e-a00b-e48cb50a0927",
+      "server_create": {
+        "checks_ms": 119.36,
+        "checks_detail_ms": {
+          "policy": 0.34,
+          "template": 1.56,
+          "seam": 0.03,
+          "quota": 117.23
+        },
+        "warm_db_claim_ms": 54.04,
+        "agent_claim_ms": 11.09,
+        "shim": {
+          "resume_ms": 0.117,
+          "guest_claim_ms": 7.045,
+          "claim_total_ms": 7.171,
+          "guest_took_ms": 1.321
+        },
+        "path": "warm",
+        "db_running_ms": 7.3,
+        "quota_recheck_ms": 0.08,
+        "api_total_ms": 191.92
+      },
+      "server_exec": {
+        "api_total_ms": 39.06,
+        "shim_round_trip_ms": 30.98
+      },
+      "guest_cmd_ms": 30.327
+    },
+    {
+      "i": 45,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 122.0,
+      "first_cmd_ms": 51.43,
+      "total_ms": 173.43,
+      "id": "15cc6843-b135-4dbd-8938-832fd19f0aad",
+      "server_create": {
+        "checks_ms": 18.88,
+        "checks_detail_ms": {
+          "policy": 3.24,
+          "template": 0.01,
+          "seam": 0.02,
+          "quota": 15.57
+        },
+        "warm_db_claim_ms": 20.38,
+        "agent_claim_ms": 8.18,
+        "shim": {
+          "resume_ms": 0.085,
+          "guest_claim_ms": 4.66,
+          "claim_total_ms": 4.754,
+          "guest_took_ms": 1.805
+        },
+        "path": "warm",
+        "db_running_ms": 51.5,
+        "quota_recheck_ms": 0.06,
+        "api_total_ms": 99.03
+      },
+      "server_exec": {
+        "api_total_ms": 31.98,
+        "shim_round_trip_ms": 20.46
+      },
+      "guest_cmd_ms": 19.419
+    },
+    {
+      "i": 46,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 78.03,
+      "first_cmd_ms": 64.19,
+      "total_ms": 142.22,
+      "id": "15a74113-ec85-41a2-8fbb-dc22f73fdc43",
+      "server_create": {
+        "checks_ms": 7.14,
+        "checks_detail_ms": {
+          "policy": 5.32,
+          "template": 0.01,
+          "seam": 0.02,
+          "quota": 1.78
+        },
+        "warm_db_claim_ms": 19.58,
+        "agent_claim_ms": 16.53,
+        "shim": {
+          "resume_ms": 0.099,
+          "guest_claim_ms": 1.724,
+          "claim_total_ms": 1.832,
+          "guest_took_ms": 1.293
+        },
+        "path": "warm",
+        "db_running_ms": 15.93,
+        "quota_recheck_ms": 0.08,
+        "api_total_ms": 59.29
+      },
+      "server_exec": {
+        "api_total_ms": 28.81,
+        "shim_round_trip_ms": 16.367
+      },
+      "guest_cmd_ms": 15.631
+    },
+    {
+      "i": 47,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 201.1,
+      "first_cmd_ms": 52.76,
+      "total_ms": 253.86,
+      "id": "2ad24015-bdf3-4e54-9be8-7eb211e7ddc3",
+      "server_create": {
+        "checks_ms": 128.1,
+        "checks_detail_ms": {
+          "policy": 0.22,
+          "template": 0.0,
+          "seam": 0.01,
+          "quota": 127.79
+        },
+        "warm_db_claim_ms": 19.05,
+        "agent_claim_ms": 27.38,
+        "shim": {
+          "resume_ms": 0.089,
+          "guest_claim_ms": 6.931,
+          "claim_total_ms": 7.03,
+          "guest_took_ms": 4.61
+        },
+        "path": "warm",
+        "db_running_ms": 9.19,
+        "quota_recheck_ms": 0.09,
+        "api_total_ms": 183.85
+      },
+      "server_exec": {
+        "api_total_ms": 43.71,
+        "shim_round_trip_ms": 9.505
+      },
+      "guest_cmd_ms": 8.826
+    },
+    {
+      "i": 48,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: Placement returned no host for SizeDecision(vcpus=1, memory_mb=512, disk_gb=4, engine='firecracker', reason='template default')\\nTraceback (most recent call last):\\n\\n  File \\\"",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    },
+    {
+      "i": 49,
+      "ok": false,
+      "path": null,
+      "error": "POST /v1/sandboxes: 503 {\"errors\": [{\"status\": 503, \"title\": \"NoValidHost_Remote\", \"detail\": \"No host can run this sandbox: Placement returned no host for SizeDecision(vcpus=1, memory_mb=512, disk_gb=4, engine='firecracker', reason='template default')\\nTraceback (most recent call last):\\n\\n  File \\\"",
+      "create_ms": 0,
+      "first_cmd_ms": 0,
+      "total_ms": 0
+    }
+  ]
+}

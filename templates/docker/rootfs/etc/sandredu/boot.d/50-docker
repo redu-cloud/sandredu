@@ -1,0 +1,4 @@
+#!/bin/sh
+# Docker at every boot of this template's VMs: sandredu-guest's init starts this file (guest/src/main.rs,
+# start_boot_hooks); its output goes to /run/sandredu-boot/50-docker.log.
+exec /usr/local/bin/docker-start

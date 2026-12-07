@@ -1,0 +1,1 @@
+network 4c6962d5-df55-496d-a83e-7993ef874120 subnet f1d2bf08-4e11-46fe-8145-6bf46df02a4b template ubuntu-node-v2 iterations 20

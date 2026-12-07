@@ -1,0 +1,3 @@
+nova-scheduler enabled up
+nova-conductor enabled up
+nova-compute enabled up

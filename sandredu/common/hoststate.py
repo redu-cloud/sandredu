@@ -1,0 +1,202 @@
+"""What an API or conductor process knows about each host's agent, from the hosts table: the data path URL it
+advertises and when it last reported. Rows are cached per process for TTL_S, so a call to a sandbox costs no database
+read; an answer that a host is down is always confirmed with a fresh read."""
+
+from __future__ import annotations
+
+import datetime
+import threading
+import time
+from typing import Any, Optional
+
+from sandredu.common import exception, later
+from sandredu.conf import CONF
+
+TTL_S = 30.0
+_ROWS: dict[str, tuple[float, Optional[dict[str, Any]]]] = {}
+
+
+def _age_s(host: dict[str, Any], now: Optional[datetime.datetime] = None) -> Optional[float]:
+    """Seconds since the host's agent last reported (hosts.last_seen, naive UTC); None when it never did."""
+    seen = host.get("last_seen")
+    if seen is None:
+        return None
+    if isinstance(seen, str):
+        seen = datetime.datetime.fromisoformat(seen)
+    now = now or datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+    return (now - seen).total_seconds()
+
+
+def host_is_up(host: dict[str, Any], now: Optional[datetime.datetime] = None) -> bool:
+    """True while the host's agent reported within [conductor] host_down_after_s (hosts.last_seen, naive UTC)."""
+    limit = CONF.conductor.host_down_after_s
+    age = _age_s(host, now)
+    if not limit or age is None:
+        return True
+    return age <= limit
+
+
+def volume_slots(host: dict[str, Any], engine: str) -> int:
+    """Cinder volumes a sandbox of `engine` can have on the host, as its agent last reported (docs/volumes.md)."""
+    return int(((host.get("capacity") or {}).get("volume_slots") or {}).get(engine) or 0)
+
+
+def get(ctx: Any, name: str, max_age_s: float = TTL_S) -> Optional[dict[str, Any]]:
+    """The host's row as this process last read it, at most `max_age_s` old; None for a host with no row."""
+    hit = _ROWS.get(name)
+    now = time.monotonic()
+    if hit is not None and now - hit[0] < max_age_s:
+        return hit[1]
+    from sandredu.db import api as db
+
+    try:
+        row: Optional[dict[str, Any]] = db.host_get(ctx, name)
+    except exception.NotFound:
+        row = None
+    _ROWS[name] = (now, row)
+    return row
+
+
+_UP: list = [0.0, None]       # (when read, names of the hosts that counted as up)
+_ATTACH: list = [0.0, None]   # (when read, those of them whose agents report network_attach)
+_PREPLUG: list = [0.0, None]  # (when read, those of them whose agents report warm_on_networks)
+
+
+_GEN = [0]                    # forget_up() calls so far: a read that began before one is not kept
+_LIST_LOCK = threading.Lock()
+
+# While creates ask for the lists, one thread reads them again every max_age_s / 2 (2 Dec 2026): a create found them
+# older than max_age_s whenever the process's previous create was more than 5 s before, and read the hosts on the
+# request, every row's JSON decoded (0.81 ms of wall time and 0.56 ms of CPU on this PC for 4 hosts, against MariaDB
+# 11.4; inferred 2 to 3 ms on production's CPUs). The lists are never older than before (a request still reads them
+# itself when they are); they are read earlier. The thread stops KEEP_FRESH_S after the last create's ask. 0: off.
+KEEP_FRESH_S = 60.0
+_FRESH: dict = {"used": 0.0, "thread": None, "every_s": 2.5}
+
+
+def _read_up(ctx: Any) -> bool:
+    """Read the hosts into _UP, _ATTACH and _PREPLUG; False when they could not be read. A read that a forget_up()
+    overtook is read again: it may have seen the host as it was before the change forget_up() stands for."""
+    from sandredu.db import api as db
+
+    for _ in range(3):
+        gen = _GEN[0]
+        try:
+            rows = db.host_list(ctx)
+        except Exception:  # noqa: BLE001 - the callers decide what no answer means
+            return False
+        now = time.monotonic()
+        up = [h for h in rows if host_is_up(h) and not h.get("disabled")]
+        with _LIST_LOCK:
+            if gen != _GEN[0]:
+                continue
+            _UP[0], _UP[1] = now, [h["name"] for h in up]
+            _ATTACH[0], _ATTACH[1] = now, [h["name"] for h in up
+                                           if (h.get("capacity") or {}).get("network_attach") is True]
+            _PREPLUG[0], _PREPLUG[1] = now, [h["name"] for h in up
+                                             if (h.get("capacity") or {}).get("warm_on_networks") is True]
+        return True
+    return False
+
+
+def _asked(max_age_s: float) -> None:
+    """A create asked for a list: keep them fresh in one background thread for KEEP_FRESH_S."""
+    if KEEP_FRESH_S <= 0:
+        return
+    _FRESH["used"] = time.monotonic()
+    _FRESH["every_s"] = min(_FRESH["every_s"], max_age_s / 2)
+    if _fresh_running():
+        return
+    with _LIST_LOCK:
+        if _fresh_running():
+            return
+        t = threading.Thread(target=_keep_fresh, name="hosts-keep-fresh", daemon=True)
+        _FRESH["thread"], _FRESH["made"] = t, time.monotonic()
+
+    def unmade() -> None:          # no thread: the next ask makes one
+        with _LIST_LOCK:
+            if _FRESH["thread"] is t:
+                _FRESH["thread"] = None
+    # started once this request's answer is written (common/later.py), not while it runs
+    later.soon(t.start, unmade)
+
+
+STARTING_S = 5.0          # a keep-fresh thread made for a request's later work counts as starting this long
+
+
+def _fresh_running() -> bool:
+    """A keep-fresh thread runs, or was made by a request whose answer is still being written (it starts then)."""
+    t = _FRESH["thread"]
+    if t is None:
+        return False
+    if t.is_alive():
+        return True
+    return t.ident is None and time.monotonic() - _FRESH.get("made", 0.0) < STARTING_S
+
+
+def _keep_fresh() -> None:
+    from sandredu.common import context as sctx
+
+    ctx = sctx.get_admin_context()
+    while KEEP_FRESH_S > 0 and time.monotonic() - _FRESH["used"] < KEEP_FRESH_S:
+        time.sleep(_FRESH["every_s"])
+        _read_up(ctx)
+
+
+def up_hosts(ctx: Any, max_age_s: float = 5.0) -> Optional[list[str]]:
+    """Names of the hosts whose agents count as up and that are not disabled, as this process last read them, at most
+    `max_age_s` old; None when the hosts could not be read, and then callers do not filter. Warm claims use it: a host
+    that stopped reporting kept its warm VMs claimable, and each such claim cost a create 2 to 7 s before it went cold
+    (review for issue #14, 2026-11-12); a disabled host's warm VMs were claimed until the warm planning trimmed them
+    (two creates of two, 1 s after a disable, on the course cloud, 2026-11-14). An API worker forgets its list when it
+    disables or enables a host (forget_up); the others see it within `max_age_s`."""
+    _asked(max_age_s)
+    now = time.monotonic()
+    if _UP[1] is not None and now - _UP[0] < max_age_s:
+        return _UP[1]
+    return _UP[1] if _read_up(ctx) else None      # no filter is the old behaviour
+
+
+def attach_hosts(ctx: Any, max_age_s: float = 5.0) -> list[str]:
+    """Those of up_hosts() whose agents report `network_attach` in their capacity: they move a warm VM's namespace
+    onto a network of its owner's at its claim ([api] warm_network_attach, docs/warm-networks.md). Empty, never None,
+    when the hosts could not be read: an agent from before that change must never be sent a VM to move."""
+    _asked(max_age_s)
+    now = time.monotonic()
+    if _ATTACH[1] is not None and now - _ATTACH[0] < max_age_s:
+        return _ATTACH[1]
+    return _ATTACH[1] if _read_up(ctx) else []
+
+
+def preplug_hosts(ctx: Any, max_age_s: float = 5.0) -> list[str]:
+    """Those of up_hosts() whose agents report `warm_on_networks` in their capacity: they hold warm VMs already on
+    projects' networks and hand one only to a claim of its project that asks for it ([seam] warm_on_networks,
+    docs/warm-networks.md section 11). Empty, never None, when the hosts could not be read: such a claim goes only to an
+    agent known to check it."""
+    _asked(max_age_s)
+    now = time.monotonic()
+    if _PREPLUG[1] is not None and now - _PREPLUG[0] < max_age_s:
+        return _PREPLUG[1]
+    return _PREPLUG[1] if _read_up(ctx) else []
+
+
+def forget_up() -> None:
+    """The next up_hosts(), attach_hosts() or preplug_hosts() reads the hosts again (after this process disabled or
+    enabled one). A read under way then is not kept (_read_up)."""
+    with _LIST_LOCK:
+        _GEN[0] += 1
+        _UP[0], _UP[1] = 0.0, None
+        _ATTACH[0], _ATTACH[1] = 0.0, None
+        _PREPLUG[0], _PREPLUG[1] = 0.0, None
+
+
+def down_for(ctx: Any, name: str) -> Optional[float]:
+    """Seconds since a host that counts as down last reported, or None while it counts as up. A host without a row
+    or without a report is not called down: there is nothing to go by."""
+    row = get(ctx, name)
+    if row is None or host_is_up(row):
+        return None
+    row = get(ctx, name, max_age_s=0)              # a report may have come in since the cached read
+    if row is None or host_is_up(row):
+        return None
+    return _age_s(row)

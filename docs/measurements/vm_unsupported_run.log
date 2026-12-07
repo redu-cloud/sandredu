@@ -1,0 +1,83 @@
+== deployed: fa70e01242003242ecb3a98c3d5d0b7831f1636a 18:19:28
+== 1. the restarted agent 18:19:28
+agent started 2026-11-12 18:17:00; sandredu_agent Up 2 minutes (healthy)
+host-check CRITICAL lines since then: 0
+== 2. the host check, as deployed and with what would be wrong 18:19:29
+/var/lib/kolla/venv/lib/python3.12/site-packages/oslo_service/backend/_eventlet/loopingcall.py:19: EventletDeprecationWarning: 
+Eventlet is deprecated. It is currently being maintained in bugfix mode, and
+we strongly recommend against using it for new projects.
+
+If you are already using Eventlet, we recommend migrating to a different
+framework.  For more detail see
+https://eventlet.readthedocs.io/en/latest/asyncio/migration.html
+
+  from eventlet import event
+{
+ "host": "sandredu-aio",
+ "engines": [
+  "firecracker",
+  "cloud-hypervisor"
+ ],
+ "as_deployed": [],
+ "missing_bridge": [
+  "the integration bridge br-sandredu-missing does not exist ([agent] ovs_bridge)"
+ ],
+ "chassis_of_another_name": [
+  "the OVN chassis here is named sandredu-aio (Open vSwitch external_ids:hostname) but the agent binds ports to not-sandredu-aio ([DEFAULT] host): Neutron binds a port only to a chassis of that name, so give both the same name"
+ ],
+ "qemu_without_its_binary": [
+  "engine qemu: QEMU not found at /nonexistent/qemu-system-x86_64 ([qemu] qemu_bin)"
+ ]
+}
+== 3. the agent entry point on a host without its bridge 18:19:30
+/var/lib/kolla/venv/lib/python3.12/site-packages/oslo_service/backend/_eventlet/loopingcall.py:19: EventletDeprecationWarning: 
+Eventlet is deprecated. It is currently being maintained in bugfix mode, and
+we strongly recommend against using it for new projects.
+
+If you are already using Eventlet, we recommend migrating to a different
+framework.  For more detail see
+https://eventlet.readthedocs.io/en/latest/asyncio/migration.html
+
+  from eventlet import event
+exit 2
+2026-11-12 18:19:31.744 1067 CRITICAL sandredu.cmd.agent [-] this host cannot run sandredu-agent as configured: the integration bridge br-sandredu-missing does not exist ([agent] ovs_bridge)
+2026-11-12 18:19:31.745 1067 CRITICAL sandredu.cmd.agent [-] sandredu-agent refuses to start (1 problem(s) above; docs/install/manual.md, Requirements)
+== 4. ports on the real Neutron 18:19:32
+{
+ "sandbox_network": {
+  "fixed_ips": [
+   "10.250.2.108"
+  ],
+  "vif_type": "ovs"
+ },
+ "host_without_chassis": {
+  "refused": "The sandbox host is not set up for sandredu: Neutron could not bind port ecf8c6d5-eefb-4fbe-80dc-889549ac78ba to host no-such-chassis (binding:vif_type binding_failed): the host must be an OVN chassis of that name, with Neutron on ML2/OVN (docs/network.md N1)"
+ },
+ "dual_stack_ipv6_subnet_first": {
+  "fixed_ips": [
+   "10.251.0.32"
+  ],
+  "vif_type": "ovs"
+ },
+ "ipv6_only": {
+  "refused": "The sandbox host is not set up for sandredu: network 446b3c66-0ffc-4b5d-83b2-fb14f5f81bfa has no IPv4 subnet: a sandbox's traffic leaves through its port's IPv4 address, so the sandbox network needs one (docs/network.md)"
+ },
+ "check_ports_left": []
+}
+check networks left: 0
+== 5. a template with a qcow2 root filesystem 18:19:47
+image 83760562-3bc7-4f56-9aee-18af8366abbb: qcow2 queued 
+POST /v1/templates: HTTP 400: Invalid: Invalid request: image 83760562-3bc7-4f56-9aee-18af8366abbb has disk_format qcow2: a template's rootfs must be raw (docs/glance.md)
+template made: no
+image deleted
+== 6. the Kolla precheck 18:19:53
+as deployed: exit 0
+neutron_plugin_agent openvswitch: exit 2; sandredu needs Neutron with ML2/OVN (neutron_plugin_agent 
+cgroup v2 absent: exit 2; has no cgroup v2 hierarchy at /sys/fs/cgroup (cgroup v1 or a hybrid layout) and per-VM cgroup limits are on: boot it with systemd.unified_cgroup_hierarchy=1, or turn the limits off (sandredu_use_jailer for Firecracker, sandredu_ch_cgroup_limits, sandredu_qemu_cgroup_limits)
+== 7. Kolla renders the image guards 18:20:04
+rocky (exit 0): sandredu images need an Ubuntu Kolla base (deb packages); this build's base is rocky (rpm)" >&2 && false
+ubuntu-aarch64 (exit 0): sandredu-agent is built for x86_64 only; this build is for aarch64" >&2 && false
+== 8. end to end on Firecracker, and the ports the restarted agent made 18:20:20
+{"template": "ubuntu-node-v2", "create": {"ms": 379.9, "path": "warm", "host": "sandredu-aio"}, "command": {"exit_code": 0, "stdout": "sandredu-guest\n6.18.56+\n AMD EPYC", "ms": 105.6}, "files": {"put_get_equal": true, "guest_size": "65536"}, "dns": {"exit_code": 0, "stdout": "2a04:4e42:600::223 pypi.org", "ms": 28.6}, "allowed_site": {"exit_code": 0, "stdout": "200", "ms": 423.1}, "refused_site": {"exit_code": 35, "stdout": "000", "ms": 85.1}, "metadata": {"exit_code": 56, "stdout": "000", "ms": 16.3}, "denied_command": {"status": 403}, "events": {"egress.connect": 2, "egress.refused": 1, "exec.request": 7, "rule.deny": 2}, "denied_hosts": ["github.com"], "refused_reasons": ["local"], "delete": {"gone": 404, "ms": 174.0}, "ok": true}
+{"made_since_restart": 5, "addresses_per_port": {"1": 5}, "vif_types": {"ovs": 5}}
+== done 18:20:22

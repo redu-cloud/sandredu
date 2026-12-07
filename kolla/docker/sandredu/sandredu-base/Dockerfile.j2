@@ -1,0 +1,47 @@
+FROM {{ namespace }}/{{ image_prefix }}openstack-base:{{ tag }}
+{% block labels %}
+LABEL maintainer="{{ maintainer }}" name="{{ image_name }}"
+{% endblock %}
+
+{% block sandredu_header %}{% endblock %}
+
+{# sandredu's images name Ubuntu's packages (iproute2, nftables, openvswitch-switch, qemu-system-x86, ...): on an
+   rpm-based Kolla base the build used to stop at the first package install with an unclear error. Built and run on
+   Ubuntu; Debian names the same packages but was not tried. #}
+{% if base_package_type is defined and base_package_type != 'deb' %}
+RUN echo "sandredu images need an Ubuntu Kolla base (deb packages); this build's base is {{ base_distro }} ({{ base_package_type }})" >&2 && false
+{% endif %}
+
+{% import "macros.j2" as macros with context %}
+
+{# 2026.1+ kolla disables the base repos in child images; 2025.1 has neither macro #}
+{% if macros.kolla_enable_base_repos is defined %}{{ macros.kolla_enable_base_repos() }}{% endif %}
+
+{# sandredu is not in kolla/common/users.py yet; uid/gid 42496 is the next free id there (proposed upstream).
+   Until then the user is created here, the way macros.configure_user would. /var/lib/sandredu/tmp is
+   [oslo_concurrency] lock_path: made here for the service user, since oslo.messaging's reply-queue manager makes its
+   lock file there on the first call, and a root process that came first (a debug script run with podman exec) left
+   the API unable to make RPC calls (RUNLOG 2026-11-07 22:24). #}
+RUN groupadd --force --gid 42496 sandredu \
+    && useradd -l -M --shell /usr/sbin/nologin --uid 42496 --gid 42496 --home-dir /var/lib/sandredu sandredu \
+    && usermod -a -G kolla sandredu \
+    && mkdir -p /var/lib/sandredu/tmp && chown sandredu: /var/lib/sandredu /var/lib/sandredu/tmp
+
+ADD sandredu-base-archive /sandredu-base-source
+
+{% set sandredu_base_pip_packages = [
+    '/sandredu'
+] %}
+
+COPY extend_start.sh /usr/local/bin/kolla_extend_start
+
+RUN ln -s sandredu-base-source/* sandredu \
+    && PBR_VERSION={{ sandredu_version | default('0.2.0') }} {{ macros.install_pip(sandredu_base_pip_packages | customizable("pip_packages")) }} \
+    && mkdir -p /etc/sandredu/ \
+    && touch /usr/local/bin/kolla_sandredu_extend_start \
+    && chmod 644 /usr/local/bin/kolla_extend_start /usr/local/bin/kolla_sandredu_extend_start
+
+{{ macros.kolla_patch_sources() }}
+
+{% block sandredu_footer %}{% endblock %}
+{% if macros.kolla_cleanup_repos is defined %}{{ macros.kolla_cleanup_repos() }}{% endif %}

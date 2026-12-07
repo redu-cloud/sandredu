@@ -1,0 +1,221 @@
+== deployed: 1fe4b1a11b8f2086e2a07fdb4f027cb89a567368 14:39:03
+api: malloc_arena_max = 2
+conductor: malloc_arena_max = 2
+agent: malloc_arena_max = 2
+park_pool_ports = True
+port_pool_size = 6
+(rename_pool_ports not shown: the code's default, false since P24)
+sandredu_api Up 32 seconds (healthy)
+sandredu_conductor Up 31 seconds (healthy)
+sandredu_agent Up 30 seconds (healthy)
+sandredu_vmm Up 16 hours (healthy)
+api: lines 'malloc arenas capped at 2' since 2026-11-08 14:39:03: 4
+conductor: lines 'malloc arenas capped at 2' since 2026-11-08 14:39:03: 1
+agent: lines 'malloc arenas capped at 2' since 2026-11-08 14:39:03: 1
+== soak 4 h 14:40:06
+== deployed: 1fe4b1a11b8f2086e2a07fdb4f027cb89a567368 14:40:06
+14:40:06 11
+memory reports asked 14:40:08
+== soak 4 h from 2026-11-08 14:40:06 14:40:08
+soak 4 h, concurrency 2, out /home/sandredu/soak-20261108T1440, sampler pid 493358, start 14:40:08
+memory reports asked 14:55:08
+memory reports asked 16:55:08
+soak exit 0 at 18:40:09
+sandredu_sandboxes{status="warm",engine="cloud-hypervisor"} 2
+sandredu_sandboxes{status="warm",engine="firecracker"} 2
+sandredu_warm_vms{host="sandredu-aio",template="f317de25-42d3-4c08-8bf0-b4d5a4ce8c78",vcpus="1",memory_mb="512"} 2
+sandredu_warm_vms{host="sandredu-aio",template="f6e28ac4-0f04-4df9-801e-d4ea9e9051e7",vcpus="1",memory_mb="512"} 2
+sandboxes listed: 0 set()
+host sandredu-aio warm 4 allocations on sandredu's provider: 4
+neutron ports sandredu:sandbox 2
+neutron ports sandredu:pool 10
+sandbox directories on the host: 4 with an owner process answering: 4
+firecracker processes: 2, owner processes: 0, with --standby (some of them handed a sandbox): 6
+done 18:41:42
+memory reports asked 18:41:42
+copied /home/sandredu/soak-20261108T1440
+18:41:42 11
+183 memory report lines
+== delete timings 18:41:49
+{
+ "agent_api_network": {
+  "n": 41135,
+  "median": 34.6,
+  "p90": 49.1,
+  "p99": 69.5
+ },
+ "agent_api_owner_and_vm": {
+  "n": 41135,
+  "median": 47.2,
+  "p90": 70.0,
+  "p99": 102.5
+ },
+ "agent_api_total": {
+  "n": 41135,
+  "median": 82.5,
+  "p90": 112.7,
+  "p99": 151.2
+ },
+ "call_to_destroy_start": {
+  "n": 41135,
+  "median": 9.5,
+  "p90": 15.8,
+  "p99": 31.5
+ },
+ "conductor_agent_destroy": {
+  "n": 41135,
+  "median": 104.9,
+  "p90": 138.6,
+  "p99": 194.3
+ },
+ "conductor_database": {
+  "n": 41135,
+  "median": 7.5,
+  "p90": 39.9,
+  "p99": 78.3
+ },
+ "conductor_placement": {
+  "n": 41135,
+  "median": 27.9,
+  "p90": 65.9,
+  "p99": 127.7
+ },
+ "conductor_total": {
+  "n": 41135,
+  "median": 150.4,
+  "p90": 211.0,
+  "p99": 303.5
+ },
+ "destroy_end_to_reply": {
+  "n": 41135,
+  "median": 11.3,
+  "p90": 18.3,
+  "p99": 34.0
+ },
+ "agent_destroys_by_reason": {
+  "api": 41135
+ },
+ "sandboxes_destroyed_more_than_once": 0,
+ "sandboxes_in_agent_log": 41135
+}
+== create timings 18:41:51
+{
+ "rows": 41133,
+ "warm": 21007,
+ "cold": 20126,
+ "warm_parts": {
+  "checks_ms": {
+   "n": 21007,
+   "median": 6.6,
+   "p90": 17.6,
+   "max": 311.1
+  },
+  "warm_db_claim_ms": {
+   "n": 21007,
+   "median": 8.0,
+   "p90": 16.4,
+   "max": 146.9
+  },
+  "agent_claim_ms": {
+   "n": 21007,
+   "median": 7.1,
+   "p90": 14.2,
+   "max": 83.2
+  },
+  "db_running_ms": {
+   "n": 0
+  }
+ },
+ "cold_conductor_total_ms": {
+  "n": 20126,
+  "median": 513.8,
+  "p90": 685.1,
+  "max": 1560.6
+ },
+ "cold_agent_shim_start_ms": {
+  "n": 20126,
+  "median": 271.8,
+  "p90": 389.7,
+  "max": 1313.2
+ },
+ "cold_parts": {
+  "port_create_ms": {
+   "n": 20126,
+   "median": 0.6,
+   "p90": 2.6,
+   "max": 99.8
+  },
+  "plug_ms": {
+   "n": 20126,
+   "median": 61.8,
+   "p90": 86.0,
+   "max": 1207.3
+  },
+  "ovn_installed_ms": {
+   "n": 20126,
+   "median": 8.0,
+   "p90": 14.1,
+   "max": 350.4
+  },
+  "restore_ms": {
+   "n": 20126,
+   "median": 56.4,
+   "p90": 90.4,
+   "max": 237.5
+  },
+  "prefault_ms": {
+   "n": 0
+  },
+  "start_total_ms": {
+   "n": 20126,
+   "median": 184.4,
+   "p90": 281.2,
+   "max": 718.4
+  },
+  "spawn_ms": {
+   "n": 20126,
+   "median": 3.5,
+   "p90": 9.9,
+   "max": 78.3
+  },
+  "socket_ready_ms": {
+   "n": 20126,
+   "median": 5.2,
+   "p90": 12.8,
+   "max": 354.3
+  },
+  "status_wait_ms": {
+   "n": 20126,
+   "median": 183.3,
+   "p90": 280.3,
+   "max": 720.3
+  }
+ },
+ "cold_port_from_pool": 20126,
+ "cold_ovn_not_installed": 0
+}
+== log warnings 18:41:52
+{
+ "/var/log/kolla/sandredu/sandredu-agent.log": {
+  "total": 0,
+  "kinds": []
+ },
+ "/var/log/kolla/sandredu/sandredu-conductor.log": {
+  "total": 0,
+  "kinds": []
+ },
+ "/var/log/kolla/sandredu/sandredu-api.log": {
+  "total": 0,
+  "kinds": []
+ }
+}
+== all done 18:41:52
+== restore the configurations 18:41:52
+/etc/kolla/sandredu-api/sandredu.conf:0
+/etc/kolla/sandredu-conductor/sandredu.conf:0
+/etc/kolla/sandredu-agent/sandredu.conf:0
+sandredu_api Up 34 seconds (healthy)
+sandredu_conductor Up 47 seconds (healthy)
+sandredu_agent Up 48 seconds (healthy)
+sandredu_vmm Up 20 hours (healthy)
+== all done 18:42:44

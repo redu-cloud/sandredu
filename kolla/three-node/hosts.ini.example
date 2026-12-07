@@ -1,0 +1,31 @@
+# The three PCs of the three-PC test, all three in control, network and compute, as redu's hosts are.
+# make-inventory.sh puts these groups on top of the installed Kolla-Ansible's own multinode inventory.
+# Replace NODE1, NODE2, NODE3 with each PC's short hostname (`hostname -s`) and 192.0.2.11 to .13 with its address on
+# the test LAN (the runbook's step "Fill in the configuration" does it with sed). Kolla-Ansible reaches every node,
+# node 1 included, over SSH as the test user with passwordless sudo.
+# If the NIC names differ between the PCs, put them per host on the [control] lines, for example:
+#   NODE2 ansible_host=192.0.2.12 network_interface=enp2s0 neutron_external_interface=enp3s0
+[control]
+NODE1 ansible_host=192.0.2.11
+NODE2 ansible_host=192.0.2.12
+NODE3 ansible_host=192.0.2.13
+
+[network]
+NODE1
+NODE2
+NODE3
+
+[compute]
+NODE1
+NODE2
+NODE3
+
+# nothing in globals.yml uses these two; Kolla-Ansible wants them filled
+[monitoring]
+NODE1
+
+[storage]
+NODE1
+
+[deployment]
+localhost       ansible_connection=local

@@ -1,0 +1,69 @@
+---
+# The security group for sandbox ports on the shared sandbox network ([neutron] security_groups). A new Neutron group
+# has egress rules and no ingress rules, which is what keeps sandboxes from reaching each other. Neutron needs a
+# project-scoped token for this (a system-scoped one gets 403 "requires a scope of [project]", measured).
+#
+# The openstack CLI runs in the kolla_toolbox container. 2026.x: through the kolla_toolbox module with Kolla's
+# clouds.yaml entry. 2025.1 has neither the entry nor a kolla_toolbox module that passes an argument list on (it
+# flattens module_args into key='value' text, measured 2026-11-07), so there the CLI runs with `<engine> exec`.
+- name: Looking up the sandredu sandbox security group
+  become: true
+  kolla_toolbox:
+    container_engine: "{{ kolla_container_engine }}"
+    module_name: ansible.builtin.command
+    module_args:
+      argv: ["openstack", "--os-cloud", "{{ openstack_auth_cloud }}", "--os-password",
+             "{{ keystone_admin_password }}", "security", "group", "list", "--project", "service",
+             "--project-domain", "Default", "-f", "json", "-c", "Name"]
+  register: sandredu_security_groups_existing
+  changed_when: false
+  run_once: true
+  no_log: true
+  when:
+    - sandredu_sandbox_security_group | length > 0
+    - openstack_auth_cloud is defined
+
+- name: Looking up the sandredu sandbox security group (2025.1)
+  become: true
+  ansible.builtin.command:
+    argv: "{{ [kolla_container_engine, 'exec', 'kolla_toolbox', 'openstack'] + sandredu_cli_auth_project
+              + ['--os-password', keystone_admin_password, 'security', 'group', 'list', '--project', 'service',
+                 '--project-domain', 'Default', '-f', 'json', '-c', 'Name'] }}"
+  register: sandredu_security_groups_existing_exec
+  changed_when: false
+  run_once: true
+  no_log: true
+  when:
+    - sandredu_sandbox_security_group | length > 0
+    - openstack_auth_cloud is not defined
+
+- name: Creating the sandredu sandbox security group (egress only)
+  become: true
+  kolla_toolbox:
+    container_engine: "{{ kolla_container_engine }}"
+    module_name: ansible.builtin.command
+    module_args:
+      argv: ["openstack", "--os-cloud", "{{ openstack_auth_cloud }}", "--os-password",
+             "{{ keystone_admin_password }}", "security", "group", "create", "--project", "service",
+             "--project-domain", "Default", "--description",
+             "sandredu sandboxes: egress only, no traffic between sandboxes", "{{ sandredu_sandbox_security_group }}"]
+  run_once: true
+  no_log: true
+  when:
+    - sandredu_sandbox_security_group | length > 0
+    - openstack_auth_cloud is defined
+    - sandredu_sandbox_security_group not in (sandredu_security_groups_existing.stdout | from_json | map(attribute='Name') | list)
+
+- name: Creating the sandredu sandbox security group (egress only, 2025.1)
+  become: true
+  ansible.builtin.command:
+    argv: "{{ [kolla_container_engine, 'exec', 'kolla_toolbox', 'openstack'] + sandredu_cli_auth_project
+              + ['--os-password', keystone_admin_password, 'security', 'group', 'create', '--project', 'service',
+                 '--project-domain', 'Default', '--description',
+                 'sandredu sandboxes: egress only, no traffic between sandboxes', sandredu_sandbox_security_group] }}"
+  run_once: true
+  no_log: true
+  when:
+    - sandredu_sandbox_security_group | length > 0
+    - openstack_auth_cloud is not defined
+    - sandredu_sandbox_security_group not in (sandredu_security_groups_existing_exec.stdout | from_json | map(attribute='Name') | list)

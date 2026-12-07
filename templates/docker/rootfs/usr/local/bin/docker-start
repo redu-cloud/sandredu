@@ -1,0 +1,110 @@
+#!/bin/bash
+# docker-start: Docker's data on the sandbox's scratch disk, dockerd running, the template's images loaded; exits 0
+# once a container has run (and 1 if that does not happen within DOCKER_WAIT_S, 90, seconds). Run it as root.
+#
+# Where Docker's data goes. A sandbox's root is an overlay: the template's read-only root filesystem under the
+# sandbox's own scratch disk, /dev/vdb (guest/src/main.rs, setup_overlay_root). Docker's overlay2 driver cannot stack
+# on an overlay. So the scratch disk's ext4 is mounted a second time at /run/sandredu-scratch (the guest agent does
+# the same when it grows the disk) and /var/lib/docker is bound to a directory there, beside the overlay's upper
+# layer, not in it: overlay2 on ext4, as on any VM. It is the sandbox's own disk, as large as the sandbox's disk (a
+# claim grows it online), copied for each sandbox from the template's snapshot with the images below already in it,
+# and gone with the sandbox.
+#
+# When it runs. At every boot of the template's VMs: sandredu-guest's init starts /etc/sandredu/boot.d/50-docker,
+# which runs this (Firecracker and Cloud Hypervisor boot a template once per size and host, then restore that
+# snapshot for every sandbox, so dockerd is already running in each; QEMU boots every sandbox). And as the template's
+# warm-up command, which waits for the boot's run (a lock), finds everything up and returns, so the snapshot is never
+# taken with dockerd half started. Run it again at any time (after docker-stop, or if dockerd died): it starts only
+# what is not running.
+#
+# Images. Every archive in /usr/local/share/docker-images (`docker save` format, with a .tags file listing its tags)
+# is loaded when one of its tags is missing, so `docker run local/busybox ...` works with no network: egress closed,
+# or a registry out of reach. Then one container runs (`docker run --rm`, at every run of this script), which proves a
+# container starts and leaves the code a first `docker run` takes (containerd's shim, runc, the bridge) warm: in the
+# template's snapshot, and in each warm VM, where the agent runs the warm-up again before a claim ([agent] prefault).
+#
+# dockerd and everything it starts are detached from this script's stdout and stderr (logs in /var/log/docker): the
+# guest agent's exec answers only once the command's pipes close.
+set -u
+
+SCRATCH_DEV=${DOCKER_SCRATCH_DEV:-/dev/vdb}
+SCRATCH=/run/sandredu-scratch
+DATA=/var/lib/docker
+IMAGES_DIR=${DOCKER_IMAGES_DIR:-/usr/local/share/docker-images}
+LOG_DIR=/var/log/docker
+WAIT_S=${DOCKER_WAIT_S:-90}
+# Time from the guest's uptime, not the wall clock: a claim sets the clock of a VM restored from a snapshot forward
+# (by as long as the snapshot was kept), and a run the snapshot caught half way must not find its time used up.
+uptime_s() { local u; read -r u _ </proc/uptime; echo "${u%.*}"; }
+deadline=$(( $(uptime_s) + WAIT_S ))
+
+say() { printf 'docker-start: %s (%ss)\n' "$*" "$SECONDS"; }
+fail() { printf 'docker-start: %s\n' "$*" >&2; exit 1; }
+# Wait until "$@" succeeds or the deadline passes.
+wait_for() {
+    local what=$1; shift
+    until "$@" >/dev/null 2>&1; do
+        [ "$(uptime_s)" -lt "$deadline" ] || fail "$what did not come up within ${WAIT_S}s (logs: $LOG_DIR)"
+        sleep 0.2
+    done
+}
+daemon_answers() { docker version --format '{{.Server.Version}}'; }
+
+[ "$(id -u)" = 0 ] || fail "run as root"
+install -d -m 0755 "$LOG_DIR"
+# One run at a time (the boot's run and the warm-up's meet in the template boot). fd 9 holds the lock; nothing this
+# script starts keeps it.
+exec 9>"$LOG_DIR/.docker-start.lock"
+flock 9
+
+# 1. /var/lib/docker on the scratch disk's ext4.
+if ! mountpoint -q "$SCRATCH"; then
+    [ -b "$SCRATCH_DEV" ] || fail "no scratch disk at $SCRATCH_DEV"
+    install -d -m 0700 "$SCRATCH"
+    mount -o noatime "$SCRATCH_DEV" "$SCRATCH" || fail "could not mount $SCRATCH_DEV on $SCRATCH"
+fi
+install -d -m 0710 "$SCRATCH/docker" "$DATA"
+if ! mountpoint -q "$DATA"; then
+    mount --bind "$SCRATCH/docker" "$DATA" || fail "could not bind $SCRATCH/docker on $DATA"
+fi
+fstype=$(findmnt -no FSTYPE --mountpoint "$DATA")
+case $fstype in
+    overlay | tmpfs | "") fail "$DATA is on '$fstype': Docker's data must be on the scratch disk's own filesystem" ;;
+esac
+
+# 2. dockerd (it starts its own containerd). /etc/docker/daemon.json: the overlay2 driver and log rotation.
+if ! daemon_answers >/dev/null 2>&1; then
+    if ! pgrep -x dockerd >/dev/null; then
+        rm -f /var/run/docker.pid       # a pid file left by a dockerd that died would stop the new one
+        setsid -f dockerd >>"$LOG_DIR/dockerd.log" 2>&1 </dev/null 9>&-
+        say "started dockerd ($DATA on $fstype)"
+    fi
+    wait_for "dockerd" daemon_answers
+fi
+driver=$(docker info --format '{{.Driver}}' 2>/dev/null)
+[ "$driver" = overlay2 ] || fail "dockerd runs with the storage driver '$driver', not overlay2 (log: $LOG_DIR/dockerd.log)"
+
+# 3. The template's images, loaded when a tag is missing.
+first_tag=""
+for archive in "$IMAGES_DIR"/*.tar; do
+    [ -f "$archive" ] || continue
+    tags_file=${archive%.tar}.tags
+    mapfile -t tags <"$tags_file" 2>/dev/null || fail "no tags file $tags_file"
+    [ "${#tags[@]}" -gt 0 ] || fail "no tags in $tags_file"
+    [ -n "$first_tag" ] || first_tag=${tags[0]}
+    if ! docker image inspect "${tags[@]}" >/dev/null 2>&1; then
+        docker load -q -i "$archive" >>"$LOG_DIR/images.log" 2>&1 </dev/null 9>&- || fail "docker load $archive failed"
+        docker image inspect "${tags[@]}" >/dev/null 2>&1 || fail "$archive did not give ${tags[*]}"
+        say "loaded ${tags[*]}"
+    fi
+done
+
+# 4. One container: a container starts, and its path is warm.
+if [ -n "$first_tag" ]; then
+    # no `timeout` here: it counts on the wall clock (above); a warm-up has the agent's own limit (120 s)
+    out=$(docker run --rm "$first_tag" echo container-ran 2>>"$LOG_DIR/images.log" </dev/null 9>&-)
+    [ "$out" = container-ran ] || fail "a container from $first_tag did not run (log: $LOG_DIR/images.log)"
+    say "a container from $first_tag ran"
+fi
+say "ready: $(docker version --format 'Docker {{.Server.Version}}'), storage $driver on $fstype, images: $(docker images --format '{{.Repository}}:{{.Tag}}' | sort | paste -sd' ')"
+exit 0

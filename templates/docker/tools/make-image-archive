@@ -1,0 +1,70 @@
+#!/bin/sh
+# make-image-archive: a one-layer container image in `docker save` format, made from a static busybox, for
+# `docker load` (no registry, no Docker needed to make it). The docker template's build runs it in its image with
+# Ubuntu's busybox-static; docker-start loads the result in each sandbox, so `docker run` works with no network.
+#
+# Usage: make-image-archive <static busybox binary> <output base> <tag>...
+# Writes <output base>.tar (manifest.json, the image config, one layer) and <output base>.tags (its tags, one a line).
+#
+# The layer: /bin/busybox, a relative symlink in /bin for each of its applets, /etc/passwd and /etc/group with root and
+# nobody, /tmp (1777) and /root. The image runs `sh` by default. The same busybox gives the same archive, byte for
+# byte: owners 0, names sorted, every time the busybox file's own modification time (a package's build time).
+set -eu
+[ $# -ge 3 ] || { echo "usage: make-image-archive <busybox> <output base> <tag>..." >&2; exit 2; }
+bb=$1; base=$2; shift 2
+for tag in "$@"; do
+    case $tag in
+        *[!a-z0-9._/:-]* | :* | *: | *:*:*) echo "make-image-archive: bad tag '$tag'" >&2; exit 2 ;;
+        *:*) ;;
+        *) echo "make-image-archive: tag '$tag' has no ':<version>'" >&2; exit 2 ;;
+    esac
+done
+[ -x "$bb" ] || { echo "make-image-archive: $bb is not executable" >&2; exit 2; }
+
+w=$(mktemp -d)
+trap 'rm -rf "$w"' EXIT
+r=$w/root
+mkdir -p "$r/bin" "$r/etc" "$r/tmp" "$r/root" "$w/image"
+cp "$bb" "$r/bin/busybox"
+chmod 0755 "$r/bin/busybox"
+for applet in $("$bb" --list); do
+    case $applet in busybox | */*) continue ;; esac
+    ln -s busybox "$r/bin/$applet"
+done
+[ -L "$r/bin/sh" ] || { echo "make-image-archive: $bb has no sh applet" >&2; exit 1; }
+printf 'root:x:0:0:root:/root:/bin/sh\nnobody:x:65534:65534:nobody:/nonexistent:/bin/false\n' >"$r/etc/passwd"
+printf 'root:x:0:\nnogroup:x:65534:\n' >"$r/etc/group"
+chmod 0644 "$r/etc/passwd" "$r/etc/group"
+chmod 1777 "$r/tmp"
+chmod 0700 "$r/root"
+chmod 0755 "$r" "$r/bin" "$r/etc"
+
+epoch=$(stat -c %Y "$bb")
+created=$(date -u -d "@$epoch" +%Y-%m-%dT%H:%M:%SZ)
+pack() {   # $1: archive, $2: directory, then the names in it
+    a=$1; d=$2; shift 2
+    tar --sort=name --mtime="@$epoch" --owner=0 --group=0 --numeric-owner --format=gnu -C "$d" -cf "$a" "$@"
+}
+pack "$w/layer.tar" "$r" bin etc root tmp
+diff_id=$(sha256sum "$w/layer.tar" | cut -d' ' -f1)
+mkdir "$w/image/$diff_id"
+mv "$w/layer.tar" "$w/image/$diff_id/layer.tar"
+
+printf '%s' '{"architecture":"amd64","os":"linux","created":"'"$created"'",'\
+'"config":{"Env":["PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"],"Cmd":["sh"]},'\
+'"rootfs":{"type":"layers","diff_ids":["sha256:'"$diff_id"'"]},'\
+'"history":[{"created":"'"$created"'","created_by":"make-image-archive (sandredu docker template)"}]}' \
+    >"$w/image/config.json"
+config_id=$(sha256sum "$w/image/config.json" | cut -d' ' -f1)
+mv "$w/image/config.json" "$w/image/$config_id.json"
+tags=""
+for tag in "$@"; do tags="$tags${tags:+,}\"$tag\""; done
+printf '[{"Config":"%s.json","RepoTags":[%s],"Layers":["%s/layer.tar"]}]' "$config_id" "$tags" "$diff_id" \
+    >"$w/image/manifest.json"
+
+mkdir -p "$(dirname "$base")"
+pack "$base.tar.part" "$w/image" manifest.json "$config_id.json" "$diff_id"
+mv -f "$base.tar.part" "$base.tar"
+printf '%s\n' "$@" >"$base.tags"
+chmod 0644 "$base.tar" "$base.tags"
+echo "make-image-archive: $base.tar: $* (image sha256:$config_id, layer sha256:$diff_id)"

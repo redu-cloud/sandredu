@@ -1,0 +1,39 @@
+# The docker sandbox template: Ubuntu 24.04 with Docker (docker.io, buildx, compose) from the Ubuntu archive, started
+# at every boot with its data on the sandbox's scratch disk, and a local busybox image that runs with no network.
+# Built rootless by build.sh, which prepares the context (the checksummed Ubuntu base tarball) and then turns the image
+# into the template's ext4 root filesystem. Not a container product: the container is only the build step.
+FROM scratch
+ARG UBUNTU_BASE=ubuntu-base-24.04.5-base-amd64.tar.gz
+ADD ${UBUNTU_BASE} /
+
+ARG DEBIAN_FRONTEND=noninteractive
+COPY apt/01-sandbox-nodoc /etc/dpkg/dpkg.cfg.d/01-sandbox-nodoc
+
+# 1. From the Ubuntu archive (apt checks its signatures): Docker, its build and compose plugins, the tools
+#    docker-start uses and a few an agent expects. busybox-static is the local image's one binary (step 2).
+#    policy-rc.d keeps the packages' scripts from starting dockerd in the build.
+RUN printf '#!/bin/sh\nexit 101\n' >/usr/sbin/policy-rc.d && chmod 0755 /usr/sbin/policy-rc.d \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends \
+      docker.io docker-buildx docker-compose-v2 \
+      ca-certificates curl git iproute2 iptables procps psmisc less nano xz-utils pigz util-linux \
+      busybox-static openssh-server \
+ && apt-get clean && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb \
+ && rm -f /usr/sbin/policy-rc.d \
+ && rm -f /etc/ssh/ssh_host_*
+
+# 2. The local image, in `docker save` format: docker-start loads it in every sandbox.
+COPY tools/make-image-archive /usr/local/lib/sandredu/make-image-archive
+RUN bb_version=$(dpkg-query -W -f '${Version}' busybox-static | sed -e 's/^[0-9]*://' -e 's/-.*//') \
+ && sh /usr/local/lib/sandredu/make-image-archive /bin/busybox /usr/local/share/docker-images/busybox \
+      local/busybox:latest "local/busybox:$bb_version" \
+ && rm -rf /usr/local/lib/sandredu
+
+# 3. The start and stop commands, the boot hook that runs docker-start at every boot, Docker's settings.
+COPY rootfs/ /
+RUN chmod 0755 /usr/local/bin/docker-start /usr/local/bin/docker-stop /etc/sandredu /etc/sandredu/boot.d \
+      /etc/sandredu/boot.d/50-docker \
+ && chmod 0644 /etc/docker/daemon.json \
+ && for c in dockerd docker containerd runc iptables findmnt mountpoint flock setsid bash; do \
+      command -v "$c" >/dev/null || { echo "missing: $c" >&2; exit 1; }; done \
+ && docker buildx version && docker compose version

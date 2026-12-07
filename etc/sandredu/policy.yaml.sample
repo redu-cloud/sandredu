@@ -1,0 +1,223 @@
+# Admin of the deployment.
+#"context_is_admin": "role:admin"
+
+# Create a sandbox (claims a warm VM when one fits).
+# POST  /v1/sandboxes
+# Intended scope(s): project
+#"sandredu:sandbox:create": "(role:admin) or (role:member and project_id:%(project_id)s)"
+
+# List sandboxes of the project.
+# GET  /v1/sandboxes
+# Intended scope(s): project
+#"sandredu:sandbox:list": "(role:admin) or (role:reader and project_id:%(project_id)s)"
+
+# List sandboxes of every project.
+# GET  /v1/sandboxes?all_projects=1
+# Intended scope(s): project
+#"sandredu:sandbox:list:all_projects": "role:admin"
+
+# Show a sandbox.
+# GET  /v1/sandboxes/{id}
+# Intended scope(s): project
+#"sandredu:sandbox:get": "(role:admin) or (role:reader and project_id:%(project_id)s)"
+
+# Delete a sandbox.
+# DELETE  /v1/sandboxes/{id}
+# Intended scope(s): project
+#"sandredu:sandbox:delete": "(role:admin) or (role:member and project_id:%(project_id)s)"
+
+# Run a command in a sandbox, and list, read or stop its background
+# commands.
+# POST  /v1/sandboxes/{id}/exec
+# GET  /v1/sandboxes/{id}/execs
+# GET  /v1/sandboxes/{id}/execs/{exec_id}
+# DELETE  /v1/sandboxes/{id}/execs/{exec_id}
+# Intended scope(s): project
+#"sandredu:sandbox:exec": "(role:admin) or (role:member and project_id:%(project_id)s)"
+
+# Read and write files in a sandbox.
+# GET  /v1/sandboxes/{id}/files
+# PUT  /v1/sandboxes/{id}/files
+# Intended scope(s): project
+#"sandredu:sandbox:files": "(role:admin) or (role:member and project_id:%(project_id)s)"
+
+# Give a sandbox secrets bound to hosts, at create or with the action
+# secrets: the guest gets placeholders, the egress proxy swaps them
+# for the values on the way to the bound hosts (docs/secrets.md).
+# POST  /v1/sandboxes
+# POST  /v1/sandboxes/{id}/action
+# Intended scope(s): project
+#"sandredu:sandbox:secrets": "(role:admin) or (role:member and project_id:%(project_id)s)"
+
+# Set or revoke a sandbox's authorized SSH keys, and SSH to it through
+# the engine (a one-time token for sandredu-wsproxy; docs/ssh.md).
+# Reading its keys is sandredu:sandbox:get.
+# PUT  /v1/sandboxes/{id}/ssh_keys
+# DELETE  /v1/sandboxes/{id}/ssh_keys
+# POST  /v1/sandboxes/{id}/ssh
+# Intended scope(s): project
+#"sandredu:sandbox:ssh": "(role:admin) or (role:member and project_id:%(project_id)s)"
+
+# Open a terminal (a PTY session over a websocket) in a sandbox: a
+# one-time token for sandredu-wsproxy (docs/terminal.md).
+# POST  /v1/sandboxes/{id}/terminal
+# Intended scope(s): project
+#"sandredu:sandbox:terminal": "(role:admin) or (role:member and project_id:%(project_id)s)"
+
+# The actions on a sandbox: pause, resume, suspend (to disk), fork,
+# extend, idle_pause, end_sessions (its terminal and SSH sessions
+# ended); resize, egress_rules, secrets and suspend need a rule of
+# their own as well.
+# POST  /v1/sandboxes/{id}/action
+# Intended scope(s): project
+#"sandredu:sandbox:action": "(role:admin) or (role:member and project_id:%(project_id)s)"
+
+# Send the leases of direct pause and resume (docs/direct-pause-
+# resume.md, section 7): the front service's lease leader only.
+# Refused for everyone while [api] direct_state_ops is off.
+# POST  /v1/direct/leases
+# Intended scope(s): project
+#"sandredu:direct:lease": "role:sandredu_direct"
+
+# Revoke a sandbox's direct endpoint token, for every operation (the
+# action direct_revoke; docs/direct-pause-resume.md, 7.6), on a
+# sandbox of any project: the front service only. Served whatever
+# [api] direct_state_ops says.
+# POST  /v1/sandboxes/{id}/action
+# Intended scope(s): project
+#"sandredu:sandbox:direct_revoke": "role:sandredu_direct"
+
+# Close a gap in a sandbox's direct call records that no read can fill
+# (the action direct_gap_close; docs/direct-pause-resume.md, section
+# 9), on a sandbox of any project: the front service, for its
+# operator.
+# POST  /v1/sandboxes/{id}/action
+# Intended scope(s): project
+#"sandredu:sandbox:direct_gap_close": "role:sandredu_direct"
+
+# Suspend a sandbox to disk (the action suspend; decision D14, item
+# 4), checked as well as sandredu:sandbox:action. Set it to "!" while
+# a conductor from before suspend still runs: such a conductor
+# destroys a suspended sandbox as an orphan (docs/admin/operator-
+# guide.md, section 10).
+# POST  /v1/sandboxes/{id}/action
+# Intended scope(s): project
+#"sandredu:sandbox:suspend": "(role:admin) or (role:member and project_id:%(project_id)s)"
+
+# Replace a running or paused sandbox's egress rules (the action
+# egress_rules), checked as well as sandredu:sandbox:action.
+# POST  /v1/sandboxes/{id}/action
+# Intended scope(s): project
+#"sandredu:sandbox:egress_rules": "(role:admin) or (role:member and project_id:%(project_id)s)"
+
+# Resize a running sandbox within its template's elastic range (the
+# action resize; docs/elastic.md).
+# POST  /v1/sandboxes/{id}/action
+# Intended scope(s): project
+#"sandredu:sandbox:resize": "(role:admin) or (role:member and project_id:%(project_id)s)"
+
+# Attach a Cinder volume to a running sandbox, or detach one (listing
+# them is sandredu:sandbox:get).
+# POST  /v1/sandboxes/{id}/volumes
+# DELETE  /v1/sandboxes/{id}/volumes/{volume_id}
+# Intended scope(s): project
+#"sandredu:sandbox:volumes": "(role:admin) or (role:member and project_id:%(project_id)s)"
+
+# Read a sandbox's event log.
+# GET  /v1/sandboxes/{id}/events
+# Intended scope(s): project
+#"sandredu:sandbox:events": "(role:admin) or (role:reader and project_id:%(project_id)s)"
+
+# Give a sandbox on a network of the project's a floating IP (made
+# with the caller's token, in the project's quota), or take it away
+# (decision D14).
+# POST  /v1/sandboxes/{id}/floating_ip
+# DELETE  /v1/sandboxes/{id}/floating_ip
+# Intended scope(s): project
+#"sandredu:sandbox:floating_ip": "(role:admin) or (role:member and project_id:%(project_id)s)"
+
+# Take a snapshot of a running or paused sandbox: its memory and
+# disks, kept on its host (decision D14). Starting a sandbox from a
+# snapshot is sandredu:sandbox:create.
+# POST  /v1/sandboxes/{id}/snapshots
+# Intended scope(s): project
+#"sandredu:snapshot:create": "(role:admin) or (role:member and project_id:%(project_id)s)"
+
+# Show or list snapshots.
+# GET  /v1/snapshots
+# GET  /v1/snapshots/{id}
+# Intended scope(s): project
+#"sandredu:snapshot:get": "(role:admin) or (role:reader and project_id:%(project_id)s)"
+
+# Delete a snapshot (sandboxes started from it keep running).
+# DELETE  /v1/snapshots/{id}
+# Intended scope(s): project
+#"sandredu:snapshot:delete": "(role:admin) or (role:member and project_id:%(project_id)s)"
+
+# Fork a running or paused sandbox: a new sandbox from its memory and
+# disks as they are now (the action fork; decision D14). The new
+# sandbox is also checked against sandredu:sandbox:create.
+# POST  /v1/sandboxes/{id}/action
+# Intended scope(s): project
+#"sandredu:sandbox:fork": "(role:admin) or (role:member and project_id:%(project_id)s)"
+
+# Read what sandboxes used since their claim, for billing by busy
+# time: one sandbox's totals (deleted ones too), or those of the
+# project's sandboxes (decision D14, item 3).
+# GET  /v1/sandboxes/{id}/usage
+# GET  /v1/usage
+# Intended scope(s): project
+#"sandredu:usage:get": "(role:admin) or (role:reader and project_id:%(project_id)s)"
+
+# Read the sandbox usage of another project than the token's (GET
+# /v1/usage?project_id=).
+# GET  /v1/usage?project_id={project_id}
+# Intended scope(s): project
+#"sandredu:usage:list:project_id": "role:admin"
+
+# Build a private template of the project from a container image, or
+# cancel or forget one of its builds (docs/oci-templates.md). Reading
+# builds is sandredu:template:get.
+# POST  /v1/templates/builds
+# DELETE  /v1/templates/builds/{id}
+# Intended scope(s): project
+#"sandredu:template:build": "(role:admin) or (role:member and project_id:%(project_id)s)"
+
+# Register a template (private to the project).
+# POST  /v1/templates
+# Intended scope(s): project
+#"sandredu:template:create": "(role:admin) or (role:member and project_id:%(project_id)s)"
+
+# Make a template public.
+# POST  /v1/templates
+# Intended scope(s): project
+#"sandredu:template:publicize": "role:admin"
+
+# Show or list templates (public templates are checked against the
+# caller's project).
+# GET  /v1/templates
+# Intended scope(s): project
+#"sandredu:template:get": "(role:admin) or (role:reader and project_id:%(project_id)s)"
+
+# Delete a template.
+# DELETE  /v1/templates/{id}
+# Intended scope(s): project
+#"sandredu:template:delete": "(role:admin) or (role:member and project_id:%(project_id)s)"
+
+# List sandredu hosts and their warm sets.
+# GET  /v1/hosts
+# Intended scope(s): project
+#"sandredu:host:list": "role:admin"
+
+# Read the service's metrics in Prometheus text format (counts from
+# the database).
+# GET  /v1/metrics
+# Intended scope(s): project
+#"sandredu:metrics:get": "role:admin"
+
+# Disable or enable a host (a disabled host gets no new sandboxes and
+# loses its warm VMs).
+# PATCH  /v1/hosts/{name}
+# Intended scope(s): project
+#"sandredu:host:update": "role:admin"
+

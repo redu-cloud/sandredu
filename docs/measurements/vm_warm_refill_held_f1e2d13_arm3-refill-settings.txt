@@ -1,0 +1,5 @@
+sandredu-api/sandredu.conf:warm_network_attach = true
+sandredu-api/sandredu.conf:warm_plan_interval = 2
+sandredu-conductor/sandredu.conf:warm_network_attach = true
+sandredu-conductor/sandredu.conf:warm_plan_interval = 2
+warm VMs of the copy: 9, none building, after 0 s

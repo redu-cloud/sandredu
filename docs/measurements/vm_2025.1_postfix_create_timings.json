@@ -1,0 +1,98 @@
+{
+ "rows": 2073,
+ "warm": 961,
+ "cold": 1112,
+ "warm_parts": {
+  "checks_ms": {
+   "n": 961,
+   "median": 6.8,
+   "p90": 12.2,
+   "max": 153.3
+  },
+  "warm_db_claim_ms": {
+   "n": 961,
+   "median": 11.2,
+   "p90": 17.4,
+   "max": 95.1
+  },
+  "agent_claim_ms": {
+   "n": 961,
+   "median": 7.3,
+   "p90": 13.8,
+   "max": 58.5
+  },
+  "db_running_ms": {
+   "n": 0
+  }
+ },
+ "cold_conductor_total_ms": {
+  "n": 1112,
+  "median": 960.2,
+  "p90": 2919.1,
+  "max": 3876.8
+ },
+ "cold_agent_shim_start_ms": {
+  "n": 1112,
+  "median": 705.5,
+  "p90": 2712.7,
+  "max": 3646.9
+ },
+ "cold_parts": {
+  "port_create_ms": {
+   "n": 1112,
+   "median": 3.5,
+   "p90": 2226.1,
+   "max": 3113.9
+  },
+  "plug_ms": {
+   "n": 1112,
+   "median": 73.2,
+   "p90": 101.1,
+   "max": 595.8
+  },
+  "ovn_installed_ms": {
+   "n": 1112,
+   "median": 7.7,
+   "p90": 14.1,
+   "max": 42.3
+  },
+  "restore_ms": {
+   "n": 1112,
+   "median": 57.4,
+   "p90": 102.0,
+   "max": 207.7
+  },
+  "prefault_ms": {
+   "n": 1112,
+   "median": 187.1,
+   "p90": 298.2,
+   "max": 611.8
+  },
+  "start_total_ms": {
+   "n": 1112,
+   "median": 392.9,
+   "p90": 573.4,
+   "max": 905.8
+  },
+  "spawn_ms": {
+   "n": 1112,
+   "median": 3.4,
+   "p90": 10.6,
+   "max": 34.2
+  },
+  "socket_ready_ms": {
+   "n": 1112,
+   "median": 5.2,
+   "p90": 12.3,
+   "max": 298.9
+  },
+  "status_wait_ms": {
+   "n": 1112,
+   "median": 391.5,
+   "p90": 570.9,
+   "max": 896.9
+  }
+ },
+ "cold_port_from_pool": 623,
+ "cold_ovn_not_installed": 0
+}

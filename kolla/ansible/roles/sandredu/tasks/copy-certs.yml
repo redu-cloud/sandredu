@@ -1,0 +1,6 @@
+---
+- name: "Copy certificates and keys for {{ project_name }}"
+  ansible.builtin.import_role:
+    role: service-cert-copy
+  vars:
+    project_services: "{{ sandredu_services }}"

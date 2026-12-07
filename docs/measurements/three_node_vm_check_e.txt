@@ -1,0 +1,12 @@
+13:55:59 created 74970dee-f7b9-4365-83a4-914bbeeeed3e 3n-1
+13:56:17 created a113f23b-e395-4acf-bc78-f246db8e6671 3n-2
+13:56:36 created fedd4964-bc47-4d2a-8962-7ad2cabc9d73 3n-3
+13:56:39 exec on 3n-1's sandbox: ip=169.254.0.2/30 kvm=ls: cannot access '/
+13:56:40 exec on 3n-2's sandbox: ip=169.254.0.2/30 kvm=ls: cannot access '/
+13:56:41 exec on 3n-3's sandbox: ip=169.254.0.2/30 kvm=ls: cannot access '/
+13:56:52 pair 3n-1-3n-2: exit 0 "result": "isolated"
+13:57:01 pair 3n-2-3n-3: exit 0 "result": "isolated"
+13:57:11 pair 3n-1-3n-3: exit 0 "result": "isolated"
+13:57:12 deleted 74970dee-f7b9-4365-83a4-914bbeeeed3e
+13:57:13 deleted a113f23b-e395-4acf-bc78-f246db8e6671
+13:57:14 deleted fedd4964-bc47-4d2a-8962-7ad2cabc9d73

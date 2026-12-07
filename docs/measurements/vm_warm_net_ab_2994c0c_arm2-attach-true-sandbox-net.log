@@ -1,0 +1,53 @@
+{"i": 0, "ok": true, "path": "warm", "create_ms": 18.86, "first_cmd_ms": 16.86, "total_ms": 35.73}
+{"i": 1, "ok": true, "path": "warm", "create_ms": 37.21, "first_cmd_ms": 25.74, "total_ms": 62.95}
+{"i": 2, "ok": true, "path": "warm", "create_ms": 36.37, "first_cmd_ms": 32.17, "total_ms": 68.54}
+{"i": 3, "ok": true, "path": "warm", "create_ms": 30.77, "first_cmd_ms": 22.32, "total_ms": 53.09}
+{"i": 4, "ok": true, "path": "warm", "create_ms": 27.89, "first_cmd_ms": 27.67, "total_ms": 55.56}
+{"i": 5, "ok": true, "path": "warm", "create_ms": 32.87, "first_cmd_ms": 38.3, "total_ms": 71.16}
+{"i": 6, "ok": true, "path": "warm", "create_ms": 38.66, "first_cmd_ms": 26.41, "total_ms": 65.08}
+{"i": 7, "ok": true, "path": "warm", "create_ms": 30.59, "first_cmd_ms": 31.14, "total_ms": 61.73}
+{"i": 8, "ok": true, "path": "warm", "create_ms": 43.26, "first_cmd_ms": 125.4, "total_ms": 168.66}
+{"i": 9, "ok": true, "path": "warm", "create_ms": 27.97, "first_cmd_ms": 132.0, "total_ms": 159.97}
+{"i": 10, "ok": true, "path": "warm", "create_ms": 20.07, "first_cmd_ms": 22.92, "total_ms": 42.99}
+{"i": 11, "ok": true, "path": "warm", "create_ms": 20.38, "first_cmd_ms": 22.65, "total_ms": 43.03}
+{"i": 12, "ok": true, "path": "warm", "create_ms": 20.76, "first_cmd_ms": 20.89, "total_ms": 41.65}
+{"i": 13, "ok": true, "path": "warm", "create_ms": 22.16, "first_cmd_ms": 15.78, "total_ms": 37.94}
+{"i": 14, "ok": true, "path": "warm", "create_ms": 26.84, "first_cmd_ms": 28.36, "total_ms": 55.2}
+{"i": 15, "ok": true, "path": "warm", "create_ms": 24.98, "first_cmd_ms": 25.46, "total_ms": 50.43}
+{"i": 16, "ok": true, "path": "warm", "create_ms": 21.2, "first_cmd_ms": 22.86, "total_ms": 44.05}
+{"i": 17, "ok": true, "path": "warm", "create_ms": 25.55, "first_cmd_ms": 25.6, "total_ms": 51.16}
+{"i": 18, "ok": true, "path": "warm", "create_ms": 20.6, "first_cmd_ms": 59.26, "total_ms": 79.86}
+{"i": 19, "ok": true, "path": "warm", "create_ms": 17.47, "first_cmd_ms": 19.69, "total_ms": 37.16}
+[
+  {
+    "name": "all",
+    "n": 20,
+    "ok": 20,
+    "failed": 0,
+    "median_ms": 54.1,
+    "p95_ms": 160.4,
+    "min_ms": 35.7,
+    "max_ms": 168.7,
+    "median_create_ms": 26.2,
+    "median_first_cmd_ms": 25.7
+  },
+  {
+    "name": "warm",
+    "n": 20,
+    "ok": 20,
+    "failed": 0,
+    "median_ms": 54.1,
+    "p95_ms": 160.4,
+    "min_ms": 35.7,
+    "max_ms": 168.7,
+    "median_create_ms": 26.2,
+    "median_first_cmd_ms": 25.7
+  },
+  {
+    "name": "cold",
+    "n": 0,
+    "ok": 0,
+    "failed": 0
+  }
+]
+exit 0

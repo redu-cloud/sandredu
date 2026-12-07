@@ -1,0 +1,46 @@
+Attach and detach on running sandboxes, live at 3c40f7e (2026-11-13, sandredu-aio, Cinder LVM over iSCSI, Firecracker,
+volume_slots 2, template ubuntu-node-v2). The run of tools/check_volumes_running.py from 12:06:56 to 12:07:19 UTC
+(vm_volumes_running_3c40f7e_volumes_running.json). Sandbox 1 = 3848988d (from a warm VM), sandbox 2 = 404993e2.
+
+Cinder API (cinder-api.log, request start to "returned with HTTP", paired by request id):
+12:06:59.065 POST /attachments 418 ms HTTP 200          attach volume a to sandbox 1 (/work, blank: formatted)
+12:07:01.244 POST /attachments/<id>/action 19 ms HTTP 204   os-complete
+12:07:04.015 DELETE /attachments/<id> 322 ms HTTP 200   forced detach of a (two holders killed)
+12:07:04.794 POST /attachments 474 ms HTTP 200          attach volume c to sandbox 1 (/scratch, blank)
+12:07:07.139 POST /attachments/<id>/action 18 ms HTTP 204
+12:07:09.452 DELETE /attachments/<id> 278 ms HTTP 200   forced detach of c (held in another mount namespace)
+12:07:10.181 POST /attachments 473 ms HTTP 200          attach a to sandbox 2 (/data, kept its data: no format)
+12:07:11.975 POST /attachments/<id>/action 16 ms HTTP 204
+12:07:12.674 DELETE /attachments/<id> 235 ms HTTP 200   plain detach of a
+12:07:13.212 POST /attachments 368 ms HTTP 200          a again to sandbox 2 (slot 0)
+12:07:14.813 POST /attachments/<id>/action 17 ms HTTP 204
+12:07:15.119 POST /attachments 411 ms HTTP 200          volume b to sandbox 2 (slot 1, blank)
+12:07:17.311 POST /attachments/<id>/action 21 ms HTTP 204
+12:07:18.255 DELETE /attachments/<id> 273 ms HTTP 200   sandbox 2 deleted with a and b
+12:07:18.688 DELETE /attachments/<id> 229 ms HTTP 200
+
+Agent (sandredu-agent.log): os-brick's iSCSI connect began 12:06:59.502 (after the attachment), the owner process's
+part ended before os-complete at 12:07:01.244.
+
+Owner process (event log, `ms` of volume.attached and volume.detached):
+3848988d volume.attached a slot 0 formatted true  580.2 ms
+3848988d volume.detached a slot 0 forced, killed ['685 sleep', '688 sleep'], unmounted  729.7 ms
+3848988d volume.attached c slot 0 formatted true  649.0 ms
+3848988d volume.detached c slot 0 forced, killed ['1359 sleep'] (another mount namespace), unmounted  797.4 ms
+404993e2 volume.attached a slot 0 formatted false 121.5 ms
+404993e2 volume.detached a slot 0 not forced, unmounted  211.1 ms
+404993e2 volume.attached a slot 0 formatted false  49.3 ms
+404993e2 volume.attached b slot 1 formatted true  557.8 ms
+404993e2 volume.detached a and b at the sandbox's delete (volume_release_all: no ms), unmounted
+
+The API's answers as the client timed them (the JSON): attach 2595 ms with the format, 2205 ms without; forced
+detach 1303 ms (two holders) and 1261 ms (a namespace holder); plain detach 630 ms.
+
+Refused as meant: the busy detach (409 in_use, "held by: 685(sleep) 688(sleep)"), the detach with a tmpfs mounted
+on the volume (409, "other filesystems are mounted on or under it: /scratch/cache", the tmpfs file kept), the
+namespace case without force (409, "mounted in another mount namespace; held by: 1359(sleep)"), the attach of a
+volume in use by another sandbox (409 before Cinder), the third volume with two slots (409), the attach to a paused
+sandbox (409). Left after the run: 0 volumes, 0 records, no iSCSI session (vm_volumes_running_3c40f7e_left.txt).
+
+The tool's own check `busy_refused` failed: it compared the holders with the pids exec_start answered, which are not
+known yet when it answers (null); the guest named both holders. Fixed in the tool after this run.

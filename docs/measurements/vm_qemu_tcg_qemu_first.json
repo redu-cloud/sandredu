@@ -1,0 +1,80 @@
+{
+  "started_utc": "2026-11-12T16:56:45Z",
+  "finished_utc": "2026-11-12T16:56:53Z",
+  "endpoint": "http://192.168.122.211:9070",
+  "template": "ubuntu-node-qemu",
+  "command": "node -v",
+  "wait_warm": true,
+  "wait_settled": false,
+  "burst": 0,
+  "summary": [
+    {
+      "name": "all",
+      "n": 1,
+      "ok": 1,
+      "failed": 0,
+      "median_ms": 283.3,
+      "p95_ms": 283.3,
+      "min_ms": 283.3,
+      "max_ms": 283.3,
+      "median_create_ms": 167.2,
+      "median_first_cmd_ms": 116.1
+    },
+    {
+      "name": "warm",
+      "n": 1,
+      "ok": 1,
+      "failed": 0,
+      "median_ms": 283.3,
+      "p95_ms": 283.3,
+      "min_ms": 283.3,
+      "max_ms": 283.3,
+      "median_create_ms": 167.2,
+      "median_first_cmd_ms": 116.1
+    },
+    {
+      "name": "cold",
+      "n": 0,
+      "ok": 0,
+      "failed": 0
+    }
+  ],
+  "records": [
+    {
+      "i": 0,
+      "ok": true,
+      "path": "warm",
+      "create_ms": 167.16,
+      "first_cmd_ms": 116.12,
+      "total_ms": 283.28,
+      "server_create": {
+        "checks_ms": 135.2,
+        "checks_detail_ms": {
+          "policy": 0.47,
+          "template": 4.3,
+          "seam": 0.88,
+          "quota": 129.49
+        },
+        "warm_db_claim_ms": 7.83,
+        "agent_claim_ms": 18.04,
+        "shim": {
+          "resume_ms": 0.093,
+          "guest_claim_ms": 11.49,
+          "claim_total_ms": 11.593,
+          "guest_took_ms": 9.6
+        },
+        "path": "warm",
+        "db_running_ms": 2.11,
+        "quota_recheck_ms": 0.06,
+        "api_total_ms": 164.22
+      },
+      "server_exec": {
+        "api_total_ms": 113.19,
+        "shim_round_trip_ms": 110.821
+      },
+      "guest_cmd_ms": 107.703,
+      "stdout": "v26.13.0",
+      "id": "0fc485b3-7482-43b2-b713-483ccb358eac"
+    }
+  ]
+}

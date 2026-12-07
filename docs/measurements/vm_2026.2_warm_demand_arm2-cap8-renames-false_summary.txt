@@ -1,0 +1,4 @@
+cycles 2764 failed 0; creates 2759: warm 1672, cold 1087 (39.4 %), cold with a pool port 1087; cold port_create_ms median 0.6; cold total median 507.7
+09:54:00 sandredu-aio={"f6e28ac4-0f04-4df9-801e-d4ea9e9051e7:1c512m": 2}
+09:54:31 sandredu-aio={"f317de25-42d3-4c08-8bf0-b4d5a4ce8c78:1c512m": 2, "f6e28ac4-0f04-4df9-801e-d4ea9e9051e7:1c512m": 2}
+09:55:03 sandredu-aio={"f317de25-42d3-4c08-8bf0-b4d5a4ce8c78:1c512m": 1, "f6e28ac4-0f04-4df9-801e-d4ea9e9051e7:1c512m": 2}

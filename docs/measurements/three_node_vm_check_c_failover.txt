@@ -1,0 +1,15 @@
+13:50:49.193 plan_warm held by 3n-1:2; stopping the conductor on 3n-1 (systemctl stop)
+Warning: The unit file, source configuration file or drop-ins of kolla-sandredu_conductor-container.service changed on disk. Run 'systemctl daemon-reload' to reload units.
+13:50:54.674 stopped in 5.476508148 s
+13:50:59.462 plan_warm now held by 3n-3:2, 4.788713214 s after the stop
+plan_warm	3n-3:2	2026-11-13 13:51:33
+13:50:59.615 killing the conductor on 3n-3 (podman kill)
+13:53:20.006 plan_warm now held by 3n-3:2, 140.387518296 s after the kill
+plan_warm	3n-3:2	2026-11-13 13:53:48
+purge_deleted	3n-3:2	2026-11-13 16:51:17
+reconcile	3n-3:2	2026-11-13 13:56:18
+13:53:20.167 conductor states:
+  3n-1: Exited (0) 2 minutes ago (healthy)
+  3n-2: Up 9 minutes (healthy)
+  3n-3: Up 2 minutes (healthy)
+n0=3n-1 n1=3n-3

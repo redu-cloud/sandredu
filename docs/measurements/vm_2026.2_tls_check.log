@@ -1,0 +1,23 @@
+== plain data path first 23:34:28
+{"n": 200, "ok": 200, "failed": 0, "median_ms": 5.42, "p95_ms": 11.11, "p99_ms": 51.66, "min_ms": 3.93, "max_ms": 55.67, "median_guest_cmd_ms": 1.36}
+== test CA and an agent certificate for sandredu-aio and 192.168.122.211, placed for inventory host localhost 23:34:31
+agent.crt: OK
+== deploy with TLS 23:34:31
+PLAY RECAP *********************************************************************
+localhost                  : ok=32   changed=11   unreachable=0    failed=0    skipped=13   rescued=0    ignored=0   
+
+grep: /etc/kolla/sandredu-*/sandredu.conf: No such file or directory
+cert_file = /etc/sandredu/certs/sandredu-cert.pem
+key_file = /etc/sandredu/certs/sandredu-key.pem
+ca_file = /etc/ssl/certs/ca-certificates.crt
+ca_file = /etc/ssl/certs/ca-certificates.crt
+ca_file = /etc/ssl/certs/ca-certificates.crt
+== the agent serves HTTPS 23:45:36
+2026-11-07 23:35:33.781 2 INFO sandredu.agent.datapath [-] data path listening on 192.168.122.211:9071 (TLS)
+{"ok": true}
+000
+== a sandbox over the TLS data path 23:45:36
+{"n": 200, "ok": 200, "failed": 0, "median_ms": 5.74, "p95_ms": 13.68, "p99_ms": 75.97, "min_ms": 3.86, "max_ms": 85.36, "median_guest_cmd_ms": 1.38}
+0
+== done 23:45:39
+revert with: RELEASE=2026.2 /home/sandredu/sandredu-scripts/tls-data-path-check.sh --revert

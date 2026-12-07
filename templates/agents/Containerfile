@@ -1,0 +1,41 @@
+# The agents sandbox template: Ubuntu 24.04 with Node.js (from nodejs.org, checksummed by build.sh) and three coding
+# agents preinstalled from npm: Claude Code, Codex and OpenCode. Built rootless by build.sh, which saves the image as an
+# OCI archive and turns it into the template's root filesystem with the same code as the service's builds
+# (`sandredu-manage template build-oci`, docs/oci-templates.md). Not a container product: the container is only the
+# build step, and nothing of the image runs in the conversion.
+FROM scratch
+ARG UBUNTU_BASE=ubuntu-base-24.04.5-base-amd64.tar.gz
+ADD ${UBUNTU_BASE} /
+
+ARG DEBIAN_FRONTEND=noninteractive
+COPY apt/01-sandbox-nodoc /etc/dpkg/dpkg.cfg.d/01-sandbox-nodoc
+
+# 1. From the Ubuntu archive (apt checks its signatures): what the agents call (git, ripgrep, a shell, Python), the
+#    usual tools an agent expects, and openssh-server for SSH into the sandbox (docs/ssh.md: sandredu starts it with
+#    its own configuration when keys are set; nothing starts it at boot).
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      ca-certificates curl git ripgrep less nano procps psmisc xz-utils python3 python3-venv openssh-client \
+      openssh-server build-essential jq unzip \
+ && apt-get clean && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb \
+ && rm -f /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub
+
+# 2. Node.js, the tarball build.sh checked against nodejs.org's SHASUMS256.txt
+ARG NODE_TARBALL=node-v26.13.0-linux-x64.tar.xz
+ADD ${NODE_TARBALL} /usr/local/lib/
+RUN set -e; d=$(ls -d /usr/local/lib/node-v*-linux-x64 | head -1); \
+    for b in node npm npx corepack; do ln -sf "$d/bin/$b" /usr/local/bin/$b; done; node --version
+
+# 3. The agents, at the versions build.sh pins (npm checks each package against the registry's integrity hash)
+ARG CLAUDE_CODE_VERSION=latest
+ARG CODEX_VERSION=latest
+ARG OPENCODE_VERSION=latest
+RUN npm install -g --omit=dev --no-fund --no-audit \
+      "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" "@openai/codex@${CODEX_VERSION}" \
+      "opencode-ai@${OPENCODE_VERSION}" \
+ && d=$(ls -d /usr/local/lib/node-v*-linux-x64 | head -1) \
+ && for b in claude codex opencode; do ln -sf "$d/bin/$b" /usr/local/bin/$b; done \
+ && npm cache clean --force \
+ && claude --version && codex --version && opencode --version
+
+ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin

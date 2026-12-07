@@ -1,0 +1,1 @@
+log records (first lines) by service, level and message; times, request ids and UUIDs removed:

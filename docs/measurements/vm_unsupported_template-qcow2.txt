@@ -1,0 +1,4 @@
+image 83760562-3bc7-4f56-9aee-18af8366abbb: qcow2 queued 
+POST /v1/templates: HTTP 400: Invalid: Invalid request: image 83760562-3bc7-4f56-9aee-18af8366abbb has disk_format qcow2: a template's rootfs must be raw (docs/glance.md)
+template made: no
+image deleted

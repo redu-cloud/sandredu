@@ -1,0 +1,32 @@
+== deployed: f74ac4c923255491b986c7e8181d8ee3277e2c30 08:32:11
+== arm 1: rename_pool_ports = true 08:32:11
+rename_pool_ports = true
+park_pool_ports = True
+port_pool_size = 6
+{"summary": {"rounds": 3, "with_entries_before": 3, "no_zone_key_while_running": 0, "entries_left_after_key_gone": 0, "key_gone_after_s": [0.532, 0.359, 0.521]}}
+zone check exit 0
+cycles 884 failed 0; CPU seconds over the soak: neutron-server 956.0, mariadbd 190.7, ovsdb-server and ovn-northd 34.7
+creates 882: warm 378, cold 504, cold with a pool port 134; cold port_create_ms median 3053.8 p90 4504.0; cold total median 3528.2 p90 4977.3
+ports whose zone did not go: 0
+== arm 2: rename_pool_ports = false 08:48:27
+rename_pool_ports = false
+park_pool_ports = True
+port_pool_size = 6
+{"summary": {"rounds": 3, "with_entries_before": 3, "no_zone_key_while_running": 0, "entries_left_after_key_gone": 0, "key_gone_after_s": [0.555, 0.271, 0.298]}}
+zone check exit 0
+cycles 2728 failed 0; CPU seconds over the soak: neutron-server 657.9, mariadbd 190.3, ovsdb-server and ovn-northd 49.1
+creates 2726: warm 1377, cold 1349, cold with a pool port 1349; cold port_create_ms median 0.5 p90 2.3; cold total median 490.2 p90 641.8
+ports whose zone did not go: 0
+== arm 3: rename_pool_ports = true 09:04:47
+rename_pool_ports = true
+park_pool_ports = True
+port_pool_size = 6
+{"summary": {"rounds": 3, "with_entries_before": 3, "no_zone_key_while_running": 0, "entries_left_after_key_gone": 0, "key_gone_after_s": [0.945, 0.299, 0.951]}}
+zone check exit 0
+cycles 843 failed 0; CPU seconds over the soak: neutron-server 927.7, mariadbd 186.6, ovsdb-server and ovn-northd 33.3
+creates 841: warm 360, cold 481, cold with a pool port 127; cold port_create_ms median 3101.8 p90 4680.5; cold total median 3510.4 p90 5332.5
+ports whose zone did not go: 0
+== restore the agent configuration 09:21:04
+park_pool_ports = True
+port_pool_size = 6
+== all done 09:21:47

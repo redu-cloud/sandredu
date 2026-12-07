@@ -1,0 +1,53 @@
+# The desktop-browser sandbox template: Ubuntu 24.04, Xfce, TigerVNC, noVNC (websockify on 6080) and Firefox (.deb).
+# Built rootless by build.sh, which prepares the context (the checksummed Ubuntu base tarball and Mozilla's checked
+# key) and then turns the image into the template's ext4 root filesystem. Not a container product: the container is
+# only the build step and the local smoke test.
+FROM scratch
+ARG UBUNTU_BASE=ubuntu-base-24.04.5-base-amd64.tar.gz
+ADD ${UBUNTU_BASE} /
+
+ARG DEBIAN_FRONTEND=noninteractive
+COPY apt/01-sandbox-nodoc /etc/dpkg/dpkg.cfg.d/01-sandbox-nodoc
+
+# 1. From the Ubuntu archive (apt checks its signatures): the desktop, the VNC server, noVNC and the tools the
+#    start script uses. --no-install-recommends keeps out what a sandbox never runs (snapd, power and screen savers).
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      ca-certificates curl procps psmisc less nano sudo xdg-utils \
+      dbus dbus-x11 at-spi2-core xauth x11-xserver-utils x11-utils \
+      tigervnc-standalone-server tigervnc-tools \
+      novnc websockify \
+      xfce4-session xfwm4 xfce4-panel xfdesktop4 xfce4-settings xfconf thunar xfce4-terminal \
+      adwaita-icon-theme elementary-xfce-icon-theme \
+      fonts-dejavu-core fonts-liberation2 \
+      openssh-server \
+ && rm -rf /var/lib/apt/lists/* \
+ && rm -f /etc/ssh/ssh_host_*
+
+# 2. Firefox from Mozilla's apt repository (pinned above Ubuntu's snap transitional package).
+COPY mozilla-repo-signing-key.asc /etc/apt/keyrings/packages.mozilla.org.asc
+COPY apt/mozilla.sources /etc/apt/sources.list.d/mozilla.sources
+COPY apt/mozilla.pref /etc/apt/preferences.d/mozilla
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends firefox \
+ && apt-get clean && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*.deb \
+ && test -x /usr/lib/firefox/firefox \
+ && ! test -e /usr/bin/snap
+
+# 3. The desktop user (the session and the browser never run as root). The Ubuntu base has a user "ubuntu" at uid
+#    1000 in some releases: remove it so the desktop user is 1000 everywhere.
+RUN if id ubuntu >/dev/null 2>&1; then userdel -r ubuntu 2>/dev/null || userdel ubuntu; fi \
+ && useradd --create-home --uid 1000 --user-group --shell /bin/bash --groups sudo desktop \
+ && printf 'desktop ALL=(ALL) NOPASSWD:ALL\n' > /etc/sudoers.d/desktop && chmod 0440 /etc/sudoers.d/desktop \
+ && install -d -o desktop -g desktop -m 0700 /home/desktop/.vnc
+
+# 4. The start, stop and password commands, the boot hook that runs desktop-start at every boot, Firefox's policies
+#    and the noVNC landing page.
+COPY rootfs/ /
+RUN chmod 0755 /usr/local/bin/desktop-start /usr/local/bin/desktop-stop /usr/local/bin/desktop-password \
+      /etc/sandredu /etc/sandredu/boot.d /etc/sandredu/boot.d/50-desktop \
+ && chmod -R go-w /usr/local/share/desktop-web /etc/firefox \
+ && for f in /usr/share/novnc/*; do [ "${f##*/}" = index.html ] || ln -sfn "$f" /usr/local/share/desktop-web/; done \
+ && for c in Xtigervnc websockify xfce4-session xfwm4 xprop xset xwininfo firefox setpriv flock; do \
+      command -v "$c" >/dev/null || { echo "missing: $c" >&2; exit 1; }; done \
+ && (command -v tigervncpasswd || command -v vncpasswd)

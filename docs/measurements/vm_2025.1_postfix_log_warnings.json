@@ -1,0 +1,24 @@
+{
+ "/var/log/kolla/sandredu/sandredu-agent.log": {
+  "total": 69577,
+  "kinds": [
+   [
+    69577,
+    "WARNING sandredu.agent.manager owner process of <id> does not answer (vmm restart or crash); cleaning up"
+   ]
+  ]
+ },
+ "/var/log/kolla/sandredu/sandredu-conductor.log": {
+  "total": 0,
+  "kinds": []
+ },
+ "/var/log/kolla/sandredu/sandredu-api.log": {
+  "total": 4,
+  "kinds": [
+   [
+    4,
+    "WARNING oslo_config.cfg Deprecated: Option \"heartbeat_in_pthread\" from group \"oslo_messaging_rabbit\" is deprecated for removal (The option is related to Eventlet wh"
+   ]
+  ]
+ }
+}

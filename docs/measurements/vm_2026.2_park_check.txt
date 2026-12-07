@@ -1,0 +1,15 @@
+== make: bridge, two internal ports, namespaces a, b and park 22:20:24
+pt1 ofport 1
+2 packets transmitted, 2 received, 0% packet loss, time 1009ms
+rtt min/avg/max/mdev = 0.039/0.316/0.594/0.277 ms
+== watch the host namespace while pt1 goes a, park, c 22:20:25
+device events in the host namespace during the moves: 1
+KERNEL - the kernel uevent
+pt1 ofport 1, error: []
+2 packets transmitted, 2 received, 0% packet loss, time 1019ms
+rtt min/avg/max/mdev = 0.045/0.055/0.065/0.010 ms
+== the CSV the agent parses (NetworkManager._sandredu_ifaces), from an interface with the external ids the agent sets 22:20:34
+pt1,"{attached-mac=""fa:16:3e:00:00:01"", iface-id=""0b6f6a42-5d3e-4a5b-9c1d-2e3f4a5b6c7d"", iface-status=active, sandredu=""1"", vm-uuid=parked}"
+== a new port for comparison: made in the host namespace, then moved 22:20:34
+device events in the host namespace for a new port: 3
+== done 22:20:40

@@ -1,0 +1,10 @@
+{"step": "hosts", "names": ["sandredu-aio", "sandredu-aio-2"], "first": "sandredu-aio", "second": "sandredu-aio-2"}
+{"step": "warm sets on both hosts", "seconds": 0.0, "first": 4, "second": 2}
+{"step": "creates", "placed": {"sandredu-aio-2": 2, "sandredu-aio": 2}}
+{"step": "drain", "warm_gone_after_s": 2.1, "create_went_to": "sandredu-aio-2"}
+{"step": "silent second host", "down_after_s": 56.5, "exec_on_silent_host": 503, "exec_ms": 5051.8, "create_went_to": "sandredu-aio"}
+Running as unit: sandredu-agent2.service; invocation ID: 0a2c237a4e7049c2a15183a49f0397fd
+== 08:27:32Z agent started again
+{"step": "second host back", "seconds": 2.1}
+{"step": "deleted", "sandboxes": 6}
+{"summary": {"hosts": {"names": ["sandredu-aio", "sandredu-aio-2"], "first": "sandredu-aio", "second": "sandredu-aio-2"}, "warm_both": {"seconds": 0.0, "first": 4, "second": 2}, "burst": {"placed": {"sandredu-aio-2": 2, "sandredu-aio": 2}}, "drain": {"warm_gone_after_s": 2.1, "create_went_to": "sandredu-aio-2"}, "silent": {"down_after_s": 56.5, "exec_on_silent_host": 503, "exec_ms": 5051.8, "create_went_to": "sandredu-aio"}, "back": {"seconds": 2.1}}}

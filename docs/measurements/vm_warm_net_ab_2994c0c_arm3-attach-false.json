@@ -1,0 +1,1305 @@
+{
+  "started_utc": "2026-11-22T03:43:31Z",
+  "finished_utc": "2026-11-22T03:43:56Z",
+  "endpoint": "http://192.168.122.211:9070",
+  "template": "ubuntu-node-v2",
+  "network": "4c6962d5-df55-496d-a83e-7993ef874120",
+  "command": "node -v",
+  "wait_warm": false,
+  "wait_settled": true,
+  "burst": 0,
+  "summary": [
+    {
+      "name": "all",
+      "n": 20,
+      "ok": 20,
+      "failed": 0,
+      "median_ms": 967.9,
+      "p95_ms": 1394.9,
+      "min_ms": 809.6,
+      "max_ms": 1534.0,
+      "median_create_ms": 850.1,
+      "median_first_cmd_ms": 113.9
+    },
+    {
+      "name": "warm",
+      "n": 0,
+      "ok": 0,
+      "failed": 0
+    },
+    {
+      "name": "cold",
+      "n": 20,
+      "ok": 20,
+      "failed": 0,
+      "median_ms": 967.9,
+      "p95_ms": 1394.9,
+      "min_ms": 809.6,
+      "max_ms": 1534.0,
+      "median_create_ms": 850.1,
+      "median_first_cmd_ms": 113.9
+    }
+  ],
+  "records": [
+    {
+      "i": 0,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 843.95,
+      "first_cmd_ms": 117.65,
+      "total_ms": 961.6,
+      "server_create": {
+        "checks_ms": 100.25,
+        "checks_detail_ms": {
+          "policy": 0.35,
+          "template": 2.39,
+          "seam": 0.69,
+          "quota": 96.7
+        },
+        "warm_db_claim_ms": 0.0,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 701.8,
+          "agent": {
+            "snapshot_ready_ms": 0.5,
+            "shim_start_ms": 568.1,
+            "network": {
+              "port_create_ms": 399.4,
+              "plug_ms": 78.5,
+              "ovn_installed_ms": 5.2,
+              "ovn_installed": true,
+              "port_from_pool": false,
+              "iface_reused": false,
+              "gateway_ms": null,
+              "gateway_answered": null
+            },
+            "shim": {
+              "restore_ms": 25.576,
+              "guest_connect_ms": 38.96,
+              "guest_mtu_ms": 7.392,
+              "start_total_ms": 76.174,
+              "spawn_ms": 10.2,
+              "socket_ready_ms": 0.0,
+              "status_wait_ms": 74.1
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.059,
+              "guest_claim_ms": 3.824,
+              "claim_total_ms": 3.89,
+              "guest_took_ms": 2.958
+            }
+          }
+        },
+        "quota_recheck_ms": 0.11,
+        "api_total_ms": 836.63
+      },
+      "server_exec": {
+        "api_total_ms": 111.91,
+        "shim_round_trip_ms": 99.682
+      },
+      "guest_cmd_ms": 97.392,
+      "stdout": "v26.13.0",
+      "id": "43c5123c-3b1c-49c0-8f45-0fe225ffb947"
+    },
+    {
+      "i": 1,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 689.59,
+      "first_cmd_ms": 159.38,
+      "total_ms": 848.97,
+      "server_create": {
+        "checks_ms": 5.17,
+        "checks_detail_ms": {
+          "policy": 0.37,
+          "template": 0.07,
+          "seam": 0.54,
+          "quota": 4.09
+        },
+        "warm_db_claim_ms": 0.0,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 661.4,
+          "agent": {
+            "snapshot_ready_ms": 0.4,
+            "shim_start_ms": 561.9,
+            "network": {
+              "port_create_ms": 423.5,
+              "plug_ms": 47.2,
+              "ovn_installed_ms": 5.8,
+              "ovn_installed": true,
+              "port_from_pool": false,
+              "iface_reused": false,
+              "gateway_ms": null,
+              "gateway_answered": null
+            },
+            "shim": {
+              "restore_ms": 33.557,
+              "guest_connect_ms": 33.515,
+              "guest_mtu_ms": 7.851,
+              "start_total_ms": 80.965,
+              "spawn_ms": 4.7,
+              "socket_ready_ms": 0.0,
+              "status_wait_ms": 80.1
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.062,
+              "guest_claim_ms": 3.869,
+              "claim_total_ms": 3.939,
+              "guest_took_ms": 2.997
+            }
+          }
+        },
+        "quota_recheck_ms": 0.12,
+        "api_total_ms": 682.03
+      },
+      "server_exec": {
+        "api_total_ms": 145.61,
+        "shim_round_trip_ms": 86.233
+      },
+      "guest_cmd_ms": 85.223,
+      "stdout": "v26.13.0",
+      "id": "9d47ec13-8951-436a-b22e-88d563636d84"
+    },
+    {
+      "i": 2,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 856.31,
+      "first_cmd_ms": 117.91,
+      "total_ms": 974.22,
+      "server_create": {
+        "checks_ms": 126.07,
+        "checks_detail_ms": {
+          "policy": 0.2,
+          "template": 5.5,
+          "seam": 0.83,
+          "quota": 119.42
+        },
+        "warm_db_claim_ms": 0.0,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 706.5,
+          "agent": {
+            "snapshot_ready_ms": 0.6,
+            "shim_start_ms": 556.1,
+            "network": {
+              "port_create_ms": 410.6,
+              "plug_ms": 38.6,
+              "ovn_installed_ms": 4.1,
+              "ovn_installed": true,
+              "port_from_pool": false,
+              "iface_reused": false,
+              "gateway_ms": null,
+              "gateway_answered": null
+            },
+            "shim": {
+              "restore_ms": 35.171,
+              "guest_connect_ms": 50.032,
+              "guest_mtu_ms": 9.984,
+              "start_total_ms": 99.879,
+              "spawn_ms": 3.3,
+              "socket_ready_ms": 0.0,
+              "status_wait_ms": 99.0
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.066,
+              "guest_claim_ms": 3.555,
+              "claim_total_ms": 3.632,
+              "guest_took_ms": 2.853
+            }
+          }
+        },
+        "quota_recheck_ms": 0.12,
+        "api_total_ms": 852.03
+      },
+      "server_exec": {
+        "api_total_ms": 112.89,
+        "shim_round_trip_ms": 110.395
+      },
+      "guest_cmd_ms": 109.367,
+      "stdout": "v26.13.0",
+      "id": "9cef292f-ce3d-477d-9295-b8898cd505f1"
+    },
+    {
+      "i": 3,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 778.95,
+      "first_cmd_ms": 156.49,
+      "total_ms": 935.44,
+      "server_create": {
+        "checks_ms": 4.23,
+        "checks_detail_ms": {
+          "policy": 0.24,
+          "template": 0.05,
+          "seam": 0.26,
+          "quota": 3.57
+        },
+        "warm_db_claim_ms": 0.0,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 749.3,
+          "agent": {
+            "snapshot_ready_ms": 1.2,
+            "shim_start_ms": 610.9,
+            "network": {
+              "port_create_ms": 487.6,
+              "plug_ms": 45.5,
+              "ovn_installed_ms": 4.3,
+              "ovn_installed": true,
+              "port_from_pool": false,
+              "iface_reused": false,
+              "gateway_ms": null,
+              "gateway_answered": null
+            },
+            "shim": {
+              "restore_ms": 25.853,
+              "guest_connect_ms": 32.702,
+              "guest_mtu_ms": 7.576,
+              "start_total_ms": 70.231,
+              "spawn_ms": 1.1,
+              "socket_ready_ms": 6.8,
+              "status_wait_ms": 65.0
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.054,
+              "guest_claim_ms": 3.548,
+              "claim_total_ms": 3.61,
+              "guest_took_ms": 2.729
+            }
+          }
+        },
+        "quota_recheck_ms": 0.1,
+        "api_total_ms": 774.1
+      },
+      "server_exec": {
+        "api_total_ms": 148.65,
+        "shim_round_trip_ms": 90.085
+      },
+      "guest_cmd_ms": 89.21,
+      "stdout": "v26.13.0",
+      "id": "50da38a2-141b-4817-9938-9dc35022aebc"
+    },
+    {
+      "i": 4,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 989.42,
+      "first_cmd_ms": 105.33,
+      "total_ms": 1094.75,
+      "server_create": {
+        "checks_ms": 113.97,
+        "checks_detail_ms": {
+          "policy": 0.36,
+          "template": 3.25,
+          "seam": 0.74,
+          "quota": 109.5
+        },
+        "warm_db_claim_ms": 0.0,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 848.3,
+          "agent": {
+            "snapshot_ready_ms": 0.5,
+            "shim_start_ms": 704.5,
+            "network": {
+              "port_create_ms": 546.8,
+              "plug_ms": 49.4,
+              "ovn_installed_ms": 13.4,
+              "ovn_installed": true,
+              "port_from_pool": false,
+              "iface_reused": false,
+              "gateway_ms": null,
+              "gateway_answered": null
+            },
+            "shim": {
+              "restore_ms": 32.203,
+              "guest_connect_ms": 44.915,
+              "guest_mtu_ms": 7.866,
+              "start_total_ms": 91.088,
+              "spawn_ms": 1.6,
+              "socket_ready_ms": 5.2,
+              "status_wait_ms": 87.5
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.09,
+              "guest_claim_ms": 6.283,
+              "claim_total_ms": 6.389,
+              "guest_took_ms": 4.384
+            }
+          }
+        },
+        "quota_recheck_ms": 0.09,
+        "api_total_ms": 985.15
+      },
+      "server_exec": {
+        "api_total_ms": 102.09,
+        "shim_round_trip_ms": 99.196
+      },
+      "guest_cmd_ms": 97.869,
+      "stdout": "v26.13.0",
+      "id": "5280f085-53a3-4520-9671-dd4304eab76e"
+    },
+    {
+      "i": 5,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 806.01,
+      "first_cmd_ms": 111.45,
+      "total_ms": 917.46,
+      "server_create": {
+        "checks_ms": 213.96,
+        "checks_detail_ms": {
+          "policy": 1.69,
+          "template": 56.56,
+          "seam": 0.84,
+          "quota": 154.75
+        },
+        "warm_db_claim_ms": 0.0,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 549.8,
+          "agent": {
+            "snapshot_ready_ms": 0.6,
+            "shim_start_ms": 462.0,
+            "network": {
+              "port_create_ms": 340.9,
+              "plug_ms": 39.9,
+              "ovn_installed_ms": 6.6,
+              "ovn_installed": true,
+              "port_from_pool": false,
+              "iface_reused": false,
+              "gateway_ms": null,
+              "gateway_answered": null
+            },
+            "shim": {
+              "restore_ms": 25.047,
+              "guest_connect_ms": 34.662,
+              "guest_mtu_ms": 7.496,
+              "start_total_ms": 71.174,
+              "spawn_ms": 3.5,
+              "socket_ready_ms": 0.0,
+              "status_wait_ms": 70.6
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.068,
+              "guest_claim_ms": 3.419,
+              "claim_total_ms": 3.495,
+              "guest_took_ms": 2.768
+            }
+          }
+        },
+        "quota_recheck_ms": 0.15,
+        "api_total_ms": 793.52
+      },
+      "server_exec": {
+        "api_total_ms": 108.48,
+        "shim_round_trip_ms": 99.828
+      },
+      "guest_cmd_ms": 98.527,
+      "stdout": "v26.13.0",
+      "id": "dab98b46-0fc8-4c9d-88ea-9e8b6ba055a4"
+    },
+    {
+      "i": 6,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 1200.33,
+      "first_cmd_ms": 106.09,
+      "total_ms": 1306.43,
+      "server_create": {
+        "checks_ms": 2.95,
+        "checks_detail_ms": {
+          "policy": 0.77,
+          "template": 0.05,
+          "seam": 0.2,
+          "quota": 1.86
+        },
+        "warm_db_claim_ms": 0.0,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 1173.4,
+          "agent": {
+            "snapshot_ready_ms": 0.4,
+            "shim_start_ms": 1058.9,
+            "network": {
+              "port_create_ms": 910.9,
+              "plug_ms": 42.9,
+              "ovn_installed_ms": 4.6,
+              "ovn_installed": true,
+              "port_from_pool": false,
+              "iface_reused": false,
+              "gateway_ms": null,
+              "gateway_answered": null
+            },
+            "shim": {
+              "restore_ms": 26.883,
+              "guest_connect_ms": 51.368,
+              "guest_mtu_ms": 13.521,
+              "start_total_ms": 96.559,
+              "spawn_ms": 2.6,
+              "socket_ready_ms": 0.0,
+              "status_wait_ms": 96.3
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.062,
+              "guest_claim_ms": 5.876,
+              "claim_total_ms": 5.948,
+              "guest_took_ms": 3.808
+            }
+          }
+        },
+        "quota_recheck_ms": 0.21,
+        "api_total_ms": 1196.2
+      },
+      "server_exec": {
+        "api_total_ms": 102.04,
+        "shim_round_trip_ms": 99.545
+      },
+      "guest_cmd_ms": 98.428,
+      "stdout": "v26.13.0",
+      "id": "50b59737-7e0d-42f0-ac3a-5e6ec90ad9b1"
+    },
+    {
+      "i": 7,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 1408.38,
+      "first_cmd_ms": 125.64,
+      "total_ms": 1534.02,
+      "server_create": {
+        "checks_ms": 5.1,
+        "checks_detail_ms": {
+          "policy": 0.23,
+          "template": 0.03,
+          "seam": 0.23,
+          "quota": 4.51
+        },
+        "warm_db_claim_ms": 0.0,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 1381.8,
+          "agent": {
+            "snapshot_ready_ms": 0.5,
+            "shim_start_ms": 1222.0,
+            "network": {
+              "port_create_ms": 1064.1,
+              "plug_ms": 51.7,
+              "ovn_installed_ms": 4.5,
+              "ovn_installed": true,
+              "port_from_pool": false,
+              "iface_reused": false,
+              "gateway_ms": null,
+              "gateway_answered": null
+            },
+            "shim": {
+              "restore_ms": 28.852,
+              "guest_connect_ms": 47.669,
+              "guest_mtu_ms": 11.868,
+              "start_total_ms": 94.606,
+              "spawn_ms": 2.1,
+              "socket_ready_ms": 5.1,
+              "status_wait_ms": 93.8
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.076,
+              "guest_claim_ms": 3.761,
+              "claim_total_ms": 3.846,
+              "guest_took_ms": 3.02
+            }
+          }
+        },
+        "quota_recheck_ms": 0.1,
+        "api_total_ms": 1403.66
+      },
+      "server_exec": {
+        "api_total_ms": 120.81,
+        "shim_round_trip_ms": 117.53
+      },
+      "guest_cmd_ms": 114.518,
+      "stdout": "v26.13.0",
+      "id": "c4f21820-c0c4-4fd6-a841-02f8087ef6b5"
+    },
+    {
+      "i": 8,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 744.88,
+      "first_cmd_ms": 120.22,
+      "total_ms": 865.1,
+      "server_create": {
+        "checks_ms": 2.82,
+        "checks_detail_ms": {
+          "policy": 0.28,
+          "template": 0.04,
+          "seam": 0.2,
+          "quota": 2.2
+        },
+        "warm_db_claim_ms": 0.0,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 719.6,
+          "agent": {
+            "snapshot_ready_ms": 1.1,
+            "shim_start_ms": 577.0,
+            "network": {
+              "port_create_ms": 429.9,
+              "plug_ms": 58.8,
+              "ovn_installed_ms": 6.9,
+              "ovn_installed": true,
+              "port_from_pool": false,
+              "iface_reused": false,
+              "gateway_ms": null,
+              "gateway_answered": null
+            },
+            "shim": {
+              "restore_ms": 26.629,
+              "guest_connect_ms": 37.53,
+              "guest_mtu_ms": 8.533,
+              "start_total_ms": 78.938,
+              "spawn_ms": 0.6,
+              "socket_ready_ms": 5.1,
+              "status_wait_ms": 75.0
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.071,
+              "guest_claim_ms": 10.037,
+              "claim_total_ms": 10.12,
+              "guest_took_ms": 3.631
+            }
+          }
+        },
+        "quota_recheck_ms": 0.11,
+        "api_total_ms": 741.93
+      },
+      "server_exec": {
+        "api_total_ms": 116.43,
+        "shim_round_trip_ms": 112.545
+      },
+      "guest_cmd_ms": 111.635,
+      "stdout": "v26.13.0",
+      "id": "bfad7b2f-855c-402f-a622-8719a04e9e7a"
+    },
+    {
+      "i": 9,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 746.84,
+      "first_cmd_ms": 110.44,
+      "total_ms": 857.28,
+      "server_create": {
+        "checks_ms": 3.53,
+        "checks_detail_ms": {
+          "policy": 0.25,
+          "template": 0.04,
+          "seam": 0.24,
+          "quota": 2.87
+        },
+        "warm_db_claim_ms": 0.0,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 725.5,
+          "agent": {
+            "snapshot_ready_ms": 0.6,
+            "shim_start_ms": 615.7,
+            "network": {
+              "port_create_ms": 492.0,
+              "plug_ms": 46.5,
+              "ovn_installed_ms": 3.5,
+              "ovn_installed": true,
+              "port_from_pool": false,
+              "iface_reused": false,
+              "gateway_ms": null,
+              "gateway_answered": null
+            },
+            "shim": {
+              "restore_ms": 25.198,
+              "guest_connect_ms": 33.164,
+              "guest_mtu_ms": 7.826,
+              "start_total_ms": 70.677,
+              "spawn_ms": 1.1,
+              "socket_ready_ms": 5.2,
+              "status_wait_ms": 66.9
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.053,
+              "guest_claim_ms": 3.494,
+              "claim_total_ms": 3.553,
+              "guest_took_ms": 2.729
+            }
+          }
+        },
+        "quota_recheck_ms": 0.08,
+        "api_total_ms": 743.02
+      },
+      "server_exec": {
+        "api_total_ms": 107.65,
+        "shim_round_trip_ms": 105.388
+      },
+      "guest_cmd_ms": 104.78,
+      "stdout": "v26.13.0",
+      "id": "66b1cdf1-a3fc-4a8c-825c-1b9074cc7fa1"
+    },
+    {
+      "i": 10,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 1279.14,
+      "first_cmd_ms": 103.81,
+      "total_ms": 1382.95,
+      "server_create": {
+        "checks_ms": 2.74,
+        "checks_detail_ms": {
+          "policy": 0.41,
+          "template": 0.04,
+          "seam": 0.19,
+          "quota": 2.02
+        },
+        "warm_db_claim_ms": 0.0,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 1254.6,
+          "agent": {
+            "snapshot_ready_ms": 0.5,
+            "shim_start_ms": 1142.4,
+            "network": {
+              "port_create_ms": 973.7,
+              "plug_ms": 52.9,
+              "ovn_installed_ms": 9.1,
+              "ovn_installed": true,
+              "port_from_pool": false,
+              "iface_reused": false,
+              "gateway_ms": null,
+              "gateway_answered": null
+            },
+            "shim": {
+              "restore_ms": 24.807,
+              "guest_connect_ms": 55.839,
+              "guest_mtu_ms": 14.919,
+              "start_total_ms": 103.718,
+              "spawn_ms": 2.5,
+              "socket_ready_ms": 0.0,
+              "status_wait_ms": 103.2
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.071,
+              "guest_claim_ms": 4.486,
+              "claim_total_ms": 4.567,
+              "guest_took_ms": 2.89
+            }
+          }
+        },
+        "quota_recheck_ms": 0.08,
+        "api_total_ms": 1275.31
+      },
+      "server_exec": {
+        "api_total_ms": 98.89,
+        "shim_round_trip_ms": 96.812
+      },
+      "guest_cmd_ms": 95.935,
+      "stdout": "v26.13.0",
+      "id": "c3c4b1d6-fe7e-46f7-80e4-538d6a5ecbbc"
+    },
+    {
+      "i": 11,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 1255.31,
+      "first_cmd_ms": 132.29,
+      "total_ms": 1387.6,
+      "server_create": {
+        "checks_ms": 39.71,
+        "checks_detail_ms": {
+          "policy": 0.29,
+          "template": 2.56,
+          "seam": 0.93,
+          "quota": 35.79
+        },
+        "warm_db_claim_ms": 0.0,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 1191.3,
+          "agent": {
+            "snapshot_ready_ms": 0.4,
+            "shim_start_ms": 1081.6,
+            "network": {
+              "port_create_ms": 952.0,
+              "plug_ms": 44.1,
+              "ovn_installed_ms": 5.2,
+              "ovn_installed": true,
+              "port_from_pool": false,
+              "iface_reused": false,
+              "gateway_ms": null,
+              "gateway_answered": null
+            },
+            "shim": {
+              "restore_ms": 21.641,
+              "guest_connect_ms": 41.798,
+              "guest_mtu_ms": 7.504,
+              "start_total_ms": 77.841,
+              "spawn_ms": 4.9,
+              "socket_ready_ms": 0.0,
+              "status_wait_ms": 74.7
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.059,
+              "guest_claim_ms": 3.833,
+              "claim_total_ms": 3.899,
+              "guest_took_ms": 3.123
+            }
+          }
+        },
+        "quota_recheck_ms": 0.08,
+        "api_total_ms": 1248.93
+      },
+      "server_exec": {
+        "api_total_ms": 129.56,
+        "shim_round_trip_ms": 98.244
+      },
+      "guest_cmd_ms": 97.371,
+      "stdout": "v26.13.0",
+      "id": "723b99f8-5c0b-4668-b128-f0b4dcdd9edf"
+    },
+    {
+      "i": 12,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 1264.31,
+      "first_cmd_ms": 116.38,
+      "total_ms": 1380.69,
+      "server_create": {
+        "checks_ms": 36.35,
+        "checks_detail_ms": {
+          "policy": 0.26,
+          "template": 0.54,
+          "seam": 0.26,
+          "quota": 35.16
+        },
+        "warm_db_claim_ms": 0.0,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 1205.5,
+          "agent": {
+            "snapshot_ready_ms": 0.5,
+            "shim_start_ms": 1074.2,
+            "network": {
+              "port_create_ms": 923.3,
+              "plug_ms": 51.8,
+              "ovn_installed_ms": 4.3,
+              "ovn_installed": true,
+              "port_from_pool": false,
+              "iface_reused": false,
+              "gateway_ms": null,
+              "gateway_answered": null
+            },
+            "shim": {
+              "restore_ms": 32.342,
+              "guest_connect_ms": 45.255,
+              "guest_mtu_ms": 7.368,
+              "start_total_ms": 92.286,
+              "spawn_ms": 1.1,
+              "socket_ready_ms": 5.7,
+              "status_wait_ms": 87.5
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.063,
+              "guest_claim_ms": 5.701,
+              "claim_total_ms": 5.775,
+              "guest_took_ms": 3.038
+            }
+          }
+        },
+        "quota_recheck_ms": 0.1,
+        "api_total_ms": 1260.88
+      },
+      "server_exec": {
+        "api_total_ms": 109.97,
+        "shim_round_trip_ms": 107.33
+      },
+      "guest_cmd_ms": 104.639,
+      "stdout": "v26.13.0",
+      "id": "3e5e2550-4503-4711-b5c6-ecf26faeb99a"
+    },
+    {
+      "i": 13,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 707.83,
+      "first_cmd_ms": 101.83,
+      "total_ms": 809.65,
+      "server_create": {
+        "checks_ms": 35.44,
+        "checks_detail_ms": {
+          "policy": 0.48,
+          "template": 0.79,
+          "seam": 0.28,
+          "quota": 33.77
+        },
+        "warm_db_claim_ms": 0.0,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 651.6,
+          "agent": {
+            "snapshot_ready_ms": 1.6,
+            "shim_start_ms": 494.3,
+            "network": {
+              "port_create_ms": 367.3,
+              "plug_ms": 46.1,
+              "ovn_installed_ms": 6.0,
+              "ovn_installed": true,
+              "port_from_pool": false,
+              "iface_reused": false,
+              "gateway_ms": null,
+              "gateway_answered": null
+            },
+            "shim": {
+              "restore_ms": 19.333,
+              "guest_connect_ms": 35.428,
+              "guest_mtu_ms": 8.536,
+              "start_total_ms": 71.603,
+              "spawn_ms": 1.7,
+              "socket_ready_ms": 0.0,
+              "status_wait_ms": 72.4
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.086,
+              "guest_claim_ms": 4.222,
+              "claim_total_ms": 4.317,
+              "guest_took_ms": 3.334
+            }
+          }
+        },
+        "quota_recheck_ms": 0.08,
+        "api_total_ms": 703.21
+      },
+      "server_exec": {
+        "api_total_ms": 99.19,
+        "shim_round_trip_ms": 97.248
+      },
+      "guest_cmd_ms": 96.195,
+      "stdout": "v26.13.0",
+      "id": "8fb787d6-762e-46b9-9aca-61721d95eec1"
+    },
+    {
+      "i": 14,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 806.31,
+      "first_cmd_ms": 144.35,
+      "total_ms": 950.67,
+      "server_create": {
+        "checks_ms": 3.0,
+        "checks_detail_ms": {
+          "policy": 0.24,
+          "template": 0.04,
+          "seam": 0.18,
+          "quota": 2.45
+        },
+        "warm_db_claim_ms": 0.0,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 772.7,
+          "agent": {
+            "snapshot_ready_ms": 0.5,
+            "shim_start_ms": 658.3,
+            "network": {
+              "port_create_ms": 465.1,
+              "plug_ms": 60.2,
+              "ovn_installed_ms": 8.5,
+              "ovn_installed": true,
+              "port_from_pool": false,
+              "iface_reused": false,
+              "gateway_ms": null,
+              "gateway_answered": null
+            },
+            "shim": {
+              "restore_ms": 35.338,
+              "guest_connect_ms": 69.04,
+              "guest_mtu_ms": 8.696,
+              "start_total_ms": 119.945,
+              "spawn_ms": 2.6,
+              "socket_ready_ms": 0.0,
+              "status_wait_ms": 121.0
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 3.191,
+              "guest_claim_ms": 12.388,
+              "claim_total_ms": 15.593,
+              "guest_took_ms": 6.751
+            }
+          }
+        },
+        "quota_recheck_ms": 0.09,
+        "api_total_ms": 802.91
+      },
+      "server_exec": {
+        "api_total_ms": 140.63,
+        "shim_round_trip_ms": 135.974
+      },
+      "guest_cmd_ms": 133.439,
+      "stdout": "v26.13.0",
+      "id": "9ade5357-6670-4338-83c3-2dd0849ad4e7"
+    },
+    {
+      "i": 15,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 1169.27,
+      "first_cmd_ms": 105.99,
+      "total_ms": 1275.26,
+      "server_create": {
+        "checks_ms": 31.28,
+        "checks_detail_ms": {
+          "policy": 0.34,
+          "template": 1.39,
+          "seam": 0.29,
+          "quota": 29.14
+        },
+        "warm_db_claim_ms": 0.0,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 1117.5,
+          "agent": {
+            "snapshot_ready_ms": 0.5,
+            "shim_start_ms": 1005.8,
+            "network": {
+              "port_create_ms": 884.4,
+              "plug_ms": 39.7,
+              "ovn_installed_ms": 6.2,
+              "ovn_installed": true,
+              "port_from_pool": false,
+              "iface_reused": false,
+              "gateway_ms": null,
+              "gateway_answered": null
+            },
+            "shim": {
+              "restore_ms": 24.7,
+              "guest_connect_ms": 31.896,
+              "guest_mtu_ms": 8.27,
+              "start_total_ms": 69.911,
+              "spawn_ms": 0.6,
+              "socket_ready_ms": 5.1,
+              "status_wait_ms": 69.2
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.061,
+              "guest_claim_ms": 3.886,
+              "claim_total_ms": 3.958,
+              "guest_took_ms": 3.14
+            }
+          }
+        },
+        "quota_recheck_ms": 0.08,
+        "api_total_ms": 1165.05
+      },
+      "server_exec": {
+        "api_total_ms": 101.97,
+        "shim_round_trip_ms": 99.499
+      },
+      "guest_cmd_ms": 98.634,
+      "stdout": "v26.13.0",
+      "id": "0bac744a-e343-4aae-8ac8-04e9ea09db29"
+    },
+    {
+      "i": 16,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 1240.67,
+      "first_cmd_ms": 128.56,
+      "total_ms": 1369.23,
+      "server_create": {
+        "checks_ms": 9.36,
+        "checks_detail_ms": {
+          "policy": 0.57,
+          "template": 0.07,
+          "seam": 0.36,
+          "quota": 8.16
+        },
+        "warm_db_claim_ms": 0.0,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 1201.9,
+          "agent": {
+            "snapshot_ready_ms": 0.4,
+            "shim_start_ms": 1094.5,
+            "network": {
+              "port_create_ms": 942.7,
+              "plug_ms": 45.6,
+              "ovn_installed_ms": 4.9,
+              "ovn_installed": true,
+              "port_from_pool": false,
+              "iface_reused": false,
+              "gateway_ms": null,
+              "gateway_answered": null
+            },
+            "shim": {
+              "restore_ms": 30.804,
+              "guest_connect_ms": 34.105,
+              "guest_mtu_ms": 13.874,
+              "start_total_ms": 91.086,
+              "spawn_ms": 2.6,
+              "socket_ready_ms": 12.0,
+              "status_wait_ms": 86.2
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.087,
+              "guest_claim_ms": 6.733,
+              "claim_total_ms": 7.028,
+              "guest_took_ms": 3.843
+            }
+          }
+        },
+        "quota_recheck_ms": 0.09,
+        "api_total_ms": 1234.26
+      },
+      "server_exec": {
+        "api_total_ms": 124.94,
+        "shim_round_trip_ms": 122.825
+      },
+      "guest_cmd_ms": 118.789,
+      "stdout": "v26.13.0",
+      "id": "3cc9978e-3196-4187-a2d6-845e30994593"
+    },
+    {
+      "i": 17,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 720.77,
+      "first_cmd_ms": 100.12,
+      "total_ms": 820.89,
+      "server_create": {
+        "checks_ms": 3.87,
+        "checks_detail_ms": {
+          "policy": 0.25,
+          "template": 0.03,
+          "seam": 0.17,
+          "quota": 3.34
+        },
+        "warm_db_claim_ms": 0.0,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 698.2,
+          "agent": {
+            "snapshot_ready_ms": 0.7,
+            "shim_start_ms": 585.0,
+            "network": {
+              "port_create_ms": 458.8,
+              "plug_ms": 43.4,
+              "ovn_installed_ms": 4.7,
+              "ovn_installed": true,
+              "port_from_pool": false,
+              "iface_reused": false,
+              "gateway_ms": null,
+              "gateway_answered": null
+            },
+            "shim": {
+              "restore_ms": 25.554,
+              "guest_connect_ms": 36.525,
+              "guest_mtu_ms": 8.026,
+              "start_total_ms": 74.469,
+              "spawn_ms": 1.5,
+              "socket_ready_ms": 5.1,
+              "status_wait_ms": 70.1
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.069,
+              "guest_claim_ms": 4.073,
+              "claim_total_ms": 4.152,
+              "guest_took_ms": 2.868
+            }
+          }
+        },
+        "quota_recheck_ms": 0.15,
+        "api_total_ms": 717.12
+      },
+      "server_exec": {
+        "api_total_ms": 96.94,
+        "shim_round_trip_ms": 95.078
+      },
+      "guest_cmd_ms": 94.5,
+      "stdout": "v26.13.0",
+      "id": "4aa924e3-5ed4-4f31-b834-7b106b2d4459"
+    },
+    {
+      "i": 18,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 952.74,
+      "first_cmd_ms": 103.38,
+      "total_ms": 1056.12,
+      "server_create": {
+        "checks_ms": 2.81,
+        "checks_detail_ms": {
+          "policy": 0.31,
+          "template": 0.05,
+          "seam": 0.59,
+          "quota": 1.8
+        },
+        "warm_db_claim_ms": 0.0,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 929.5,
+          "agent": {
+            "snapshot_ready_ms": 0.6,
+            "shim_start_ms": 804.0,
+            "network": {
+              "port_create_ms": 656.3,
+              "plug_ms": 55.1,
+              "ovn_installed_ms": 4.0,
+              "ovn_installed": true,
+              "port_from_pool": false,
+              "iface_reused": false,
+              "gateway_ms": null,
+              "gateway_answered": null
+            },
+            "shim": {
+              "restore_ms": 28.591,
+              "guest_connect_ms": 41.579,
+              "guest_mtu_ms": 9.003,
+              "start_total_ms": 83.932,
+              "spawn_ms": 2.3,
+              "socket_ready_ms": 6.7,
+              "status_wait_ms": 79.1
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.064,
+              "guest_claim_ms": 4.01,
+              "claim_total_ms": 4.083,
+              "guest_took_ms": 3.358
+            }
+          }
+        },
+        "quota_recheck_ms": 0.1,
+        "api_total_ms": 948.18
+      },
+      "server_exec": {
+        "api_total_ms": 100.12,
+        "shim_round_trip_ms": 98.171
+      },
+      "guest_cmd_ms": 97.434,
+      "stdout": "v26.13.0",
+      "id": "798075ee-b9d6-4c2e-b07d-0f3b2a95b1b3"
+    },
+    {
+      "i": 19,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 726.37,
+      "first_cmd_ms": 101.03,
+      "total_ms": 827.4,
+      "server_create": {
+        "checks_ms": 5.02,
+        "checks_detail_ms": {
+          "policy": 0.29,
+          "template": 0.7,
+          "seam": 0.35,
+          "quota": 3.61
+        },
+        "warm_db_claim_ms": 0.0,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 703.1,
+          "agent": {
+            "snapshot_ready_ms": 0.6,
+            "shim_start_ms": 591.9,
+            "network": {
+              "port_create_ms": 463.6,
+              "plug_ms": 52.2,
+              "ovn_installed_ms": 4.8,
+              "ovn_installed": true,
+              "port_from_pool": false,
+              "iface_reused": false,
+              "gateway_ms": null,
+              "gateway_answered": null
+            },
+            "shim": {
+              "restore_ms": 22.224,
+              "guest_connect_ms": 33.409,
+              "guest_mtu_ms": 7.636,
+              "start_total_ms": 67.707,
+              "spawn_ms": 0.5,
+              "socket_ready_ms": 5.5,
+              "status_wait_ms": 64.8
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.099,
+              "guest_claim_ms": 3.546,
+              "claim_total_ms": 3.653,
+              "guest_took_ms": 2.831
+            }
+          }
+        },
+        "quota_recheck_ms": 0.09,
+        "api_total_ms": 720.9
+      },
+      "server_exec": {
+        "api_total_ms": 98.31,
+        "shim_round_trip_ms": 94.214
+      },
+      "guest_cmd_ms": 93.433,
+      "stdout": "v26.13.0",
+      "id": "18d050a1-f6e4-4e95-82b2-68bb51512193"
+    }
+  ]
+}

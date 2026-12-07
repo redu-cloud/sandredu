@@ -1,0 +1,27 @@
+{#
+  kolla-build --template-override for sandredu's images on quay.io's Kolla base images (the three-PC test,
+  step 8): only official sources, checked.
+
+  quay.io's openstack-base:2025.1-ubuntu-noble is built in OpenDev's CI and keeps that CI's sources: /etc/apt/sources.list
+  points at an OpenDev mirror with [trusted=yes] (apt checks no signature), and its environment points pip at an index
+  on the same mirror over plain HTTP (PIP_INDEX_URL, PIP_EXTRA_INDEX_URL, PIP_TRUSTED_HOST; measured on 2026-11-13 in
+  the three-VM test, RUNLOG). Images built on it inherit both. This
+  puts back Ubuntu's own archive, signed with Ubuntu's archive key, and PyPI over HTTPS, for every sandredu image (the
+  others are FROM sandredu-base). A build on a base of one's own, with one's own mirror, does not need it.
+#}
+{% extends parent_template %}
+
+{% block sandredu_header %}
+RUN rm -f /etc/apt/sources.list /etc/apt/sources.list.d/*.list \
+    && grep -rl "opendev" /etc/apt/sources.list.d/ 2>/dev/null | xargs -r rm -f \
+    && printf '%s\n' \
+       'Types: deb' 'URIs: http://archive.ubuntu.com/ubuntu' 'Suites: noble noble-updates noble-backports' \
+       'Components: main universe' 'Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg' '' \
+       'Types: deb' 'URIs: http://security.ubuntu.com/ubuntu' 'Suites: noble-security' \
+       'Components: main universe' 'Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg' \
+       > /etc/apt/sources.list.d/ubuntu.sources \
+    && test -s /usr/share/keyrings/ubuntu-archive-keyring.gpg \
+    && ! grep -rqs "trusted=yes\|opendev" /etc/apt/sources.list.d/ /etc/apt/apt.conf.d/
+# empty values clear pip's lists (pip splits them on whitespace)
+ENV PIP_INDEX_URL=https://pypi.org/simple PIP_EXTRA_INDEX_URL= PIP_TRUSTED_HOST=
+{% endblock %}

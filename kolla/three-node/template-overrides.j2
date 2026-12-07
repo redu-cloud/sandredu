@@ -1,0 +1,9 @@
+{# Issue #19: Nova's libvirt 10.0.0 (Kolla's Ubuntu Noble nova-libvirt image) starts an mdevctl thread for every
+   network device that leaves the host's namespace, as each sandbox's does, and they piled up to the container's
+   process limit under churn. This image is the same without mdevctl (fine without vGPUs or other mediated devices).
+   On node 1: kolla-build --config-file <kolla-build.conf> --template-override template-overrides.j2 nova-libvirt
+   Kolla 2025.1 installs mdevctl by name and lets an override remove it (kolla@8f0dd4c, unmaintained/2025.1,
+   docker/nova/nova-libvirt/Dockerfile.j2:63 and 102; 2026.2: kolla@f1061fd :52 and 87; docs/admin/operator-guide.md
+   section 13). #}
+{% extends parent_template %}
+{% set nova_libvirt_packages_remove = ['mdevctl'] %}

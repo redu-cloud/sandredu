@@ -1,0 +1,45 @@
+{
+ "/var/log/kolla/sandredu/sandredu-agent.log": {
+  "total": 43141,
+  "kinds": [
+   [
+    42798,
+    "WARNING sandredu.agent.manager owner process of <id> exited (rc <n>)"
+   ],
+   [
+    256,
+    "WARNING sandredu.agent.network renaming pool port <id> to sandbox <id> failed: RuntimeError: update port <id>: <n> {\"NeutronError\": {\"type\": \"PortNotFound\", \"message\": \"Po"
+   ],
+   [
+    78,
+    "WARNING sandredu.agent.network returning port <id> to the pool failed; deleting it: RuntimeError: update port <id>: <n> {\"NeutronError\": {\"type\": \"PortNotFound\", \"message\""
+   ],
+   [
+    9,
+    "WARNING urllib3.connectionpool Connection pool is full, discarding connection: <n>.<n>. Connection pool size: <n>: queue.Full"
+   ]
+  ]
+ },
+ "/var/log/kolla/sandredu/sandredu-conductor.log": {
+  "total": 304,
+  "kinds": [
+   [
+    301,
+    "WARNING sandredu.conductor.manager sandbox <id> runs on sandredu-aio but is deleted or unknown in the database; destroying it"
+   ],
+   [
+    3,
+    "WARNING sandredu.conductor.manager allocation of <id> on sandredu-aio belongs to a deleted sandbox; removing it"
+   ]
+  ]
+ },
+ "/var/log/kolla/sandredu/sandredu-api.log": {
+  "total": 3,
+  "kinds": [
+   [
+    3,
+    "WARNING oslo_config.cfg Deprecated: Option \"heartbeat_in_pthread\" from group \"oslo_messaging_rabbit\" is deprecated for removal (The option is related to Eventlet wh"
+   ]
+  ]
+ }
+}

@@ -1,0 +1,18 @@
+The three-node test in three VMs on this PC (2026-11-13), sized from measurement.
+
+Host at 13:07:35 UTC (sandredu-aio shut off): MemTotal 32015 MiB, MemAvailable 15836248 kB (15.1 GiB), swap 8189 of
+8191 MiB used, 12 CPUs, /home 297 GB free. mem-watchdog.sh shuts a VM down under 3 GiB available; the task's rule:
+before each VM starts, MemAvailable minus that VM's RAM stays at or above 4 GiB; at most 8 GiB and 4 vCPUs per VM,
+8 vCPUs in all.
+
+What the services take, measured in sandredu-aio (OpenStack 2026.2 all-in-one with Cinder, workers 1) 2 minutes after
+its boot at 11:31 UTC (`podman stats --no-stream`): used 4871 MiB of 7941; the control-plane containers about 3.5 GB
+(mariadb 468 MB, neutron server parts 770 MB, nova api/conductor/scheduler/metadata 543 MB, keystone 123 MB, glance
+127 MB, placement 99 MB, rabbitmq 100 MB, sandredu_api 342 MB, sandredu_conductor 72 MB, cinder 397 MB, OVN 60 MB);
+the compute-side containers about 0.7 GB (neutron_ovn_metadata_agent 448 MB, nova_compute 136 MB, sandredu_agent
+67 MB, nova_libvirt 12 MB and up, openvswitch and ovn_controller 16 MB, sandredu_vmm 8 MB).
+
+Sizes: node 1 (control plane, network, compute) 6144 MiB, 4 vCPUs; nodes 2 and 3 (compute) 2048 MiB, 2 vCPUs each:
+10 GiB and 8 vCPUs in all. Each guest has a 2 GiB swap file for peaks and returns freed memory to the host (virtio
+balloon free page reporting). Three control planes of redu's layout (about 3.5 GB each) do not fit in 10 GiB with
+compute beside them: the control plane runs on node 1 only (the runbook's fallback for RAM under 8 GB).

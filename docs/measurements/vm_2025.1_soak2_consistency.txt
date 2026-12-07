@@ -1,0 +1,8 @@
+sandredu_sandboxes{status="warm",engine="cloud-hypervisor"} 2
+sandredu_sandboxes{status="warm",engine="firecracker"} 2
+sandredu_warm_vms{host="sandredu-aio",template="83574652-ae44-471a-ad93-297e40b812ee",vcpus="1",memory_mb="512"} 2
+sandredu_warm_vms{host="sandredu-aio",template="8503f86f-8aff-4e89-8462-1301a3da82e5",vcpus="1",memory_mb="512"} 2
+sandboxes listed: 0 set()
+host sandredu-aio warm 4 allocations on sandredu's provider: 4
+neutron ports sandredu:sandbox 4
+neutron ports sandredu:pool 3

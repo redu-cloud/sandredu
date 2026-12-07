@@ -1,0 +1,21 @@
+---
+# The play ends once the API answers at its internal endpoint (through HAProxy where there is one), after the
+# handlers have restarted the containers: a command right after the playbook (`openstack sandbox host set <host>
+# --enable`) found the API refusing connections for a few seconds (the course cloud, Kolla-Ansible 2026.1,
+# reported 2026-11-14). The call is made as Kolla-Ansible's opensearch handlers make theirs to an internal endpoint
+# (kolla-ansible@622a586:ansible/roles/opensearch/handlers/main.yml:6-16).
+- name: Wait for the sandredu API at its internal endpoint
+  become: true
+  kolla_toolbox:
+    container_engine: "{{ kolla_container_engine }}"
+    module_name: uri
+    module_args:
+      url: "{{ sandredu_internal_endpoint }}"
+      status_code: 200
+      ca_path: "{{ openstack_cacert }}"
+  register: sandredu_api_answer
+  until: sandredu_api_answer.get('status') == 200
+  retries: "{{ sandredu_api_wait_retries }}"
+  delay: "{{ sandredu_api_wait_delay }}"
+  run_once: true
+  delegate_to: "{{ groups['sandredu-api'][0] }}"

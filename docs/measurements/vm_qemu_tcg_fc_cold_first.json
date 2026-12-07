@@ -1,0 +1,105 @@
+{
+  "started_utc": "2026-11-12T17:05:47Z",
+  "finished_utc": "2026-11-12T17:05:50Z",
+  "endpoint": "http://192.168.122.211:9070",
+  "template": "fc-cold",
+  "command": "node -v",
+  "wait_warm": false,
+  "wait_settled": false,
+  "burst": 0,
+  "summary": [
+    {
+      "name": "all",
+      "n": 1,
+      "ok": 1,
+      "failed": 0,
+      "median_ms": 3033.7,
+      "p95_ms": 3033.7,
+      "min_ms": 3033.7,
+      "max_ms": 3033.7,
+      "median_create_ms": 2901.5,
+      "median_first_cmd_ms": 132.3
+    },
+    {
+      "name": "warm",
+      "n": 0,
+      "ok": 0,
+      "failed": 0
+    },
+    {
+      "name": "cold",
+      "n": 1,
+      "ok": 1,
+      "failed": 0,
+      "median_ms": 3033.7,
+      "p95_ms": 3033.7,
+      "min_ms": 3033.7,
+      "max_ms": 3033.7,
+      "median_create_ms": 2901.5,
+      "median_first_cmd_ms": 132.3
+    }
+  ],
+  "records": [
+    {
+      "i": 0,
+      "ok": true,
+      "path": "cold",
+      "create_ms": 2901.47,
+      "first_cmd_ms": 132.28,
+      "total_ms": 3033.74,
+      "server_create": {
+        "checks_ms": 3.72,
+        "checks_detail_ms": {
+          "policy": 0.31,
+          "template": 1.64,
+          "seam": 0.02,
+          "quota": 1.7
+        },
+        "warm_db_claim_ms": 3.56,
+        "path": "cold",
+        "conductor": {
+          "conductor_total_ms": 2876.8,
+          "agent": {
+            "snapshot_ready_ms": 2565.9,
+            "shim_start_ms": 184.2,
+            "network": {
+              "port_create_ms": 1.6,
+              "plug_ms": 36.2,
+              "ovn_installed_ms": 5.3,
+              "ovn_installed": true,
+              "port_from_pool": true,
+              "iface_reused": true
+            },
+            "shim": {
+              "restore_ms": 70.069,
+              "guest_connect_ms": 50.297,
+              "guest_mtu_ms": 10.025,
+              "start_total_ms": 137.886,
+              "spawn_ms": 0.7,
+              "socket_ready_ms": 5.2,
+              "status_wait_ms": 134.6
+            }
+          },
+          "claim": {
+            "state": "running",
+            "timings": {
+              "resume_ms": 0.097,
+              "guest_claim_ms": 9.678,
+              "claim_total_ms": 9.791,
+              "guest_took_ms": 7.758
+            }
+          }
+        },
+        "quota_recheck_ms": 0.1,
+        "api_total_ms": 2898.71
+      },
+      "server_exec": {
+        "api_total_ms": 128.66,
+        "shim_round_trip_ms": 99.326
+      },
+      "guest_cmd_ms": 98.283,
+      "stdout": "v26.13.0",
+      "id": "49f78772-8511-4910-9080-38310824fe3c"
+    }
+  ]
+}

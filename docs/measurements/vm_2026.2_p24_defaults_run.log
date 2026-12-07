@@ -1,0 +1,50 @@
+== deployed: 9a86cd58c2c1181fc193c315a787ee2c441ee875 14:21:44
+== arm park-on 14:21:44
+park_pool_ports = True
+port_pool_size = 6
+(lines not shown are unset: the code's default)
+OVN conntrack zone keys on br-int: 5
+OVS interfaces of sandredu: 10
+parked interfaces: 6
+{"summary": {"rounds": 3, "with_entries_before": 3, "no_zone_key_while_running": 0, "entries_left_after_key_gone": 0, "key_gone_after_s": [1.164, 0.374, 0.292]}}
+zone check exit 0
+soak exit 0
+14:28:32 threads 20 mdevctl-threads 1
+cycles 795 failed 0 paths {'warm': 401, 'cold': 394} errors {}
+creates 793: warm 399, cold 394, cold with a pool port 394, cold waiting for OVN 0; cold port_create_ms median 0.7 p90 3.0; cold total median 561.5 p90 764.5
+warnings {'sandredu-agent.log': 0, 'sandredu-conductor.log': 0, 'sandredu-api.log': 0}
+ports whose zone did not go: 0
+OVN conntrack zone keys on br-int: 5
+OVS interfaces of sandredu: 12
+parked interfaces: 8
+== arm defaults 14:28:33
+port_pool_size = 6
+(lines not shown are unset: the code's default)
+OVN conntrack zone keys on br-int: 5
+OVS interfaces of sandredu: 4
+parked interfaces: 0
+{"summary": {"rounds": 3, "with_entries_before": 3, "no_zone_key_while_running": 0, "entries_left_after_key_gone": 0, "key_gone_after_s": [0.953, 1.399, 0.39]}}
+zone check exit 0
+soak exit 0
+14:35:19 threads 20 mdevctl-threads 1
+cycles 797 failed 0 paths {'warm': 401, 'cold': 396} errors {}
+creates 795: warm 399, cold 396, cold with a pool port 396, cold waiting for OVN 0; cold port_create_ms median 0.7 p90 2.9; cold total median 592.5 p90 769.5
+warnings {'sandredu-agent.log': 0, 'sandredu-conductor.log': 0, 'sandredu-api.log': 0}
+ports whose zone did not go: 0
+OVN conntrack zone keys on br-int: 5
+OVS interfaces of sandredu: 4
+parked interfaces: 0
+== restore the agent configuration 14:35:20
+park_pool_ports = True
+port_pool_size = 6
+OVN conntrack zone keys on br-int: 5
+OVS interfaces of sandredu: 4
+parked interfaces: 0
+== restart nova_libvirt, which clears mdevctl threads 14:36:30
+nova_libvirt Up 30 seconds (healthy)
+14:36:30 threads 20 mdevctl-threads 1
+14:37:21 threads 20 mdevctl-threads 0
+nova-scheduler enabled up
+nova-conductor enabled up
+nova-compute enabled up
+== all done 14:37:25

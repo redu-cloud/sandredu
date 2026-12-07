@@ -1,0 +1,7 @@
+---
+- name: "Configure loadbalancer for {{ project_name }}"
+  ansible.builtin.import_role:
+    name: loadbalancer-config
+  vars:
+    project_services: "{{ sandredu_services }}"
+  tags: always

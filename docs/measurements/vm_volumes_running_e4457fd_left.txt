@@ -1,0 +1,3 @@
+volumes: 0
+records: 0
+sessions: iscsiadm: No active sessions.

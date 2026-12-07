@@ -1,0 +1,18 @@
+{# sandredu-wsproxy (docs/terminal.md): only what it needs. It opens the API's tokens with the token key and forwards
+   the stream request the API signed; it holds nothing else of the cloud's. #}
+[DEFAULT]
+debug = {{ sandredu_logging_debug }}
+log_dir = /var/log/kolla/sandredu
+log_file = /var/log/kolla/sandredu/sandredu-wsproxy.log
+
+[wsproxy]
+bind_host = {{ api_interface_address }}
+bind_port = {{ sandredu_wsproxy_listen_port }}
+base_url = {{ sandredu_wsproxy_public_url }}
+token_key = {{ sandredu_wsproxy_token_key.stdout }}
+allow_plain_agents = {{ sandredu_wsproxy_allow_plain_agents | bool }}
+
+[data_path]
+{% if sandredu_enable_tls_backend | bool %}
+ca_file = {{ openstack_cacert }}
+{% endif %}

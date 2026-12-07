@@ -1,0 +1,42 @@
+diff --git a/ansible/module_utils/kolla_podman_worker.py b/ansible/module_utils/kolla_podman_worker.py
+index ca06b10..0867959 100644
+--- a/ansible/module_utils/kolla_podman_worker.py
++++ b/ansible/module_utils/kolla_podman_worker.py
+@@ -385,6 +385,12 @@ class PodmanWorker(ContainerWorker):
+         def check_slash(string):
+             if not string:
+                 return string
++            # NOTE: Podman records bind sources normalised, so
++            # '/opt/stack//cyborg' (kolla_dev_repos_directory ends with a
++            # slash) is stored as '/opt/stack/cyborg'. Compare normalised
++            # paths, or such a container differs on every run.
++            if string.startswith('/'):
++                string = os.path.normpath(string)
+             if string[-1] != '/':
+                 return string + '/'
+             else:
+diff --git a/tests/kolla_container_tests/test_podman_worker.py b/tests/kolla_container_tests/test_podman_worker.py
+index 18363f3..ded6bb8 100644
+--- a/tests/kolla_container_tests/test_podman_worker.py
++++ b/tests/kolla_container_tests/test_podman_worker.py
+@@ -1412,6 +1412,20 @@ class TestAttrComp(base.BaseTestCase):
+         })
+         self.assertFalse(self.pw.compare_volumes(container_info))
+ 
++    def test_compare_volumes_double_slash_neg(self):
++        # A dev mode volume built as kolla_dev_repos_directory ~ '/cyborg' is
++        # '/opt/stack//cyborg'; podman records the source normalised.
++        container_info = {
++            'Config': dict(Volumes=['/dev-mode/cyborg']),
++            'HostConfig': dict(Binds=[
++                '/opt/stack/cyborg:/dev-mode/cyborg:rprivate,rw,rbind'
++            ])
++        }
++        self.pw = get_PodmanWorker({
++            'volumes': ['/opt/stack//cyborg:/dev-mode/cyborg']
++        })
++        self.assertFalse(self.pw.compare_volumes(container_info))
++
+     def test_compare_volumes_pos(self):
+         container_info = {
+             'Config': dict(Volumes=['/var/log/kolla/']),

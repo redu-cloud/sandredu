@@ -1,0 +1,48 @@
+{"i": 0, "ok": true, "path": "warm", "create_ms": 659.71, "first_cmd_ms": 27.88, "total_ms": 687.59}
+{"i": 1, "ok": true, "path": "warm", "create_ms": 675.91, "first_cmd_ms": 22.99, "total_ms": 698.9}
+{"i": 2, "ok": true, "path": "warm", "create_ms": 489.51, "first_cmd_ms": 27.89, "total_ms": 517.4}
+{"i": 3, "ok": true, "path": "warm", "create_ms": 657.98, "first_cmd_ms": 31.85, "total_ms": 689.83}
+{"i": 4, "ok": true, "path": "warm", "create_ms": 530.61, "first_cmd_ms": 26.95, "total_ms": 557.55}
+{"i": 5, "ok": true, "path": "warm", "create_ms": 714.28, "first_cmd_ms": 37.79, "total_ms": 752.07}
+{"i": 6, "ok": true, "path": "warm", "create_ms": 518.49, "first_cmd_ms": 29.74, "total_ms": 548.23}
+{"i": 7, "ok": true, "path": "warm", "create_ms": 616.29, "first_cmd_ms": 29.36, "total_ms": 645.65}
+{"i": 8, "ok": true, "path": "warm", "create_ms": 666.15, "first_cmd_ms": 44.67, "total_ms": 710.82}
+{"i": 9, "ok": true, "path": "warm", "create_ms": 615.58, "first_cmd_ms": 37.98, "total_ms": 653.56}
+{"i": 10, "ok": true, "path": "warm", "create_ms": 674.83, "first_cmd_ms": 33.99, "total_ms": 708.82}
+{"i": 11, "ok": true, "path": "warm", "create_ms": 609.23, "first_cmd_ms": 22.23, "total_ms": 631.46}
+{"i": 12, "ok": true, "path": "warm", "create_ms": 562.77, "first_cmd_ms": 31.01, "total_ms": 593.78}
+{"i": 13, "ok": true, "path": "warm", "create_ms": 510.68, "first_cmd_ms": 38.33, "total_ms": 549.01}
+{"i": 14, "ok": true, "path": "warm", "create_ms": 471.78, "first_cmd_ms": 27.99, "total_ms": 499.77}
+[
+  {
+    "name": "all",
+    "n": 15,
+    "ok": 15,
+    "failed": 0,
+    "median_ms": 645.6,
+    "p95_ms": 723.2,
+    "min_ms": 499.8,
+    "max_ms": 752.1,
+    "median_create_ms": 615.6,
+    "median_first_cmd_ms": 29.7
+  },
+  {
+    "name": "warm",
+    "n": 15,
+    "ok": 15,
+    "failed": 0,
+    "median_ms": 645.6,
+    "p95_ms": 723.2,
+    "min_ms": 499.8,
+    "max_ms": 752.1,
+    "median_create_ms": 615.6,
+    "median_first_cmd_ms": 29.7
+  },
+  {
+    "name": "cold",
+    "n": 0,
+    "ok": 0,
+    "failed": 0
+  }
+]
+exit 0

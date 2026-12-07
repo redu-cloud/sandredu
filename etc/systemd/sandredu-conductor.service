@@ -1,0 +1,16 @@
+[Unit]
+Description=sandredu conductor (warm plans, cold builds, reconciliation)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=sandredu
+Group=sandredu
+ExecStart=/opt/sandredu/bin/sandredu-conductor --config-file /etc/sandredu/sandredu.conf
+Restart=on-failure
+# /run/sandredu, owned by the service user: [oslo_concurrency] lock_path (oslo.messaging's queue manager locks there)
+RuntimeDirectory=sandredu
+RuntimeDirectoryPreserve=yes
+
+[Install]
+WantedBy=multi-user.target

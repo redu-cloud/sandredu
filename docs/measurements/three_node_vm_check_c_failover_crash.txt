@@ -1,0 +1,11 @@
+plan_warm	3n-3:2	2026-11-13 13:54:18	2026-11-13 13:53:46
+13:53:46.861 killing the conductor on 3n-3 and stopping its unit (no restart)
+13:53:48.084 killed and stopped (1.218559157 s)
+13:54:19.146 plan_warm now held by 3n-2:2, 32.280310593 s after the kill
+plan_warm	3n-2:2	2026-11-13 13:54:53	2026-11-13 13:54:19
+purge_deleted	3n-3:2	2026-11-13 16:51:17	2026-11-13 13:54:19
+reconcile	3n-3:2	2026-11-13 13:56:18	2026-11-13 13:54:19
+13:54:19.322 conductor states:
+  3n-1: Exited (0) 3 minutes ago (healthy)
+  3n-2: Up 10 minutes (healthy)
+  3n-3: Exited (137) 33 seconds ago (healthy)

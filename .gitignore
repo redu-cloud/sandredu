@@ -1,0 +1,29 @@
+# Large or machine-local artifacts. Durable but not versioned.
+.vm/
+.cache/
+*.qcow2
+*.img
+*.iso
+*.ext4
+*.squashfs
+vmlinux*
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.venv/
+.tox/
+.stestr/
+.coverage
+build/
+dist/
+# Rust
+target/
+# Editors
+.idea/
+.vscode/
+*.swp
+# pbr writes these when it builds a package
+AUTHORS
+ChangeLog

@@ -1,0 +1,53 @@
+{"i": 0, "ok": true, "path": "cold", "create_ms": 925.61, "first_cmd_ms": 118.43, "total_ms": 1044.05}
+{"i": 1, "ok": true, "path": "cold", "create_ms": 1214.47, "first_cmd_ms": 179.29, "total_ms": 1393.76}
+{"i": 2, "ok": true, "path": "cold", "create_ms": 826.33, "first_cmd_ms": 115.48, "total_ms": 941.81}
+{"i": 3, "ok": true, "path": "cold", "create_ms": 799.7, "first_cmd_ms": 126.86, "total_ms": 926.57}
+{"i": 4, "ok": true, "path": "cold", "create_ms": 1204.16, "first_cmd_ms": 110.52, "total_ms": 1314.68}
+{"i": 5, "ok": true, "path": "cold", "create_ms": 885.06, "first_cmd_ms": 115.29, "total_ms": 1000.35}
+{"i": 6, "ok": true, "path": "cold", "create_ms": 799.18, "first_cmd_ms": 115.86, "total_ms": 915.04}
+{"i": 7, "ok": true, "path": "cold", "create_ms": 666.36, "first_cmd_ms": 99.99, "total_ms": 766.35}
+{"i": 8, "ok": true, "path": "cold", "create_ms": 728.77, "first_cmd_ms": 111.38, "total_ms": 840.15}
+{"i": 9, "ok": true, "path": "cold", "create_ms": 671.13, "first_cmd_ms": 102.18, "total_ms": 773.32}
+{"i": 10, "ok": true, "path": "cold", "create_ms": 1008.86, "first_cmd_ms": 175.04, "total_ms": 1183.9}
+{"i": 11, "ok": true, "path": "cold", "create_ms": 788.62, "first_cmd_ms": 95.72, "total_ms": 884.34}
+{"i": 12, "ok": true, "path": "cold", "create_ms": 856.39, "first_cmd_ms": 118.72, "total_ms": 975.11}
+{"i": 13, "ok": true, "path": "cold", "create_ms": 1357.32, "first_cmd_ms": 148.29, "total_ms": 1505.61}
+{"i": 14, "ok": true, "path": "cold", "create_ms": 1260.83, "first_cmd_ms": 104.15, "total_ms": 1364.98}
+{"i": 15, "ok": true, "path": "cold", "create_ms": 1344.32, "first_cmd_ms": 104.63, "total_ms": 1448.95}
+{"i": 16, "ok": true, "path": "cold", "create_ms": 1351.08, "first_cmd_ms": 121.77, "total_ms": 1472.84}
+{"i": 17, "ok": true, "path": "cold", "create_ms": 1172.36, "first_cmd_ms": 105.11, "total_ms": 1277.47}
+{"i": 18, "ok": true, "path": "cold", "create_ms": 710.62, "first_cmd_ms": 111.81, "total_ms": 822.43}
+{"i": 19, "ok": true, "path": "cold", "create_ms": 1198.32, "first_cmd_ms": 110.67, "total_ms": 1308.99}
+[
+  {
+    "name": "all",
+    "n": 20,
+    "ok": 20,
+    "failed": 0,
+    "median_ms": 1022.2,
+    "p95_ms": 1474.5,
+    "min_ms": 766.4,
+    "max_ms": 1505.6,
+    "median_create_ms": 905.3,
+    "median_first_cmd_ms": 113.6
+  },
+  {
+    "name": "warm",
+    "n": 0,
+    "ok": 0,
+    "failed": 0
+  },
+  {
+    "name": "cold",
+    "n": 20,
+    "ok": 20,
+    "failed": 0,
+    "median_ms": 1022.2,
+    "p95_ms": 1474.5,
+    "min_ms": 766.4,
+    "max_ms": 1505.6,
+    "median_create_ms": 905.3,
+    "median_first_cmd_ms": 113.6
+  }
+]
+exit 0

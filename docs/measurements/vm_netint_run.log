@@ -1,0 +1,22 @@
+== deployed: 0635ce9618f94a6a4d25286329b611582b4fb13a 20:42:08
+== 1. a network of the project's: groups, its own port, a floating IP, lists 20:42:08
+{"default_group": {"ips": ["10.252.0.25", "10.252.0.24"], "a_to_b": "got hi"}, "chosen_closed_group": {"a_to_b": "timeout", "port_groups": true}, "own_port": {"sandbox_ip": "10.252.0.50", "sandbox_port": true, "device_owner": "sandredu:user-port", "binding_host": "sandredu-aio"}, "floating_ip": {"address": "10.99.0.117", "got": "hi"}, "port_after_delete": {"exists": true, "device_id": "", "device_owner": "", "binding_host": "", "ip": "10.252.0.50"}, "lists": {"by_metadata": 4, "by_two_metadata": ["default1", "default2"], "running": 4, "by_template": 4, "page_1": 2, "next_link": true, "page_2": 2, "pages_disjoint": true}, "ok": true}
+== 2. the cloud's sandbox network still isolates 20:42:54
+{"a": "10.250.2.95", "b": "10.250.2.249", "a_host": "sandredu-aio", "b_host": "sandredu-aio", "client": {"status": 200, "exit_code": 3, "stdout": "timeout\n"}, "server": {"exit_code": 0, "signal": null, "stdout": "", "stderr": "", "stdout_truncated": false, "stderr_truncated": false, "duration_ms": 8302.529, "timings": {"api_total_ms": 8305.17, "shim_round_trip_ms": 8303.169}}, "result": "isolated"}
+== 3. the agent refuses an empty [neutron] security_groups 20:43:03
+/var/lib/kolla/venv/lib/python3.12/site-packages/oslo_service/backend/_eventlet/loopingcall.py:19: EventletDeprecationWarning: 
+Eventlet is deprecated. It is currently being maintained in bugfix mode, and
+we strongly recommend against using it for new projects.
+
+If you are already using Eventlet, we recommend migrating to a different
+framework.  For more detail see
+https://eventlet.readthedocs.io/en/latest/asyncio/migration.html
+
+  from eventlet import event
+exit 2
+2026-11-12 20:43:04.619 1198 CRITICAL sandredu.cmd.agent [-] this host cannot run sandredu-agent as configured: [neutron] security_groups is empty, so the shared sandbox network's ports get the service project's default group, which lets sandboxes of different projects reach each other (measured 2026-11-07): set an egress-only group (the Kolla role makes sandredu-sandboxes; docs/install/manual.md)
+2026-11-12 20:43:04.619 1198 CRITICAL sandredu.cmd.agent [-] sandredu-agent refuses to start (1 problem(s) above; docs/install/manual.md, Requirements)
+== 4. the Kolla precheck refuses an empty sandredu_sandbox_security_group 20:43:04
+exit 2; sandredu_sandbox_security_group is empty, so sandboxes of different projects could reach each other on the shared sandbox network: keep the default (sandredu-sandboxes, egress only) or name a group of yours
+check resources left: 0 networks, 0 groups, 0 ports
+== done 20:43:12

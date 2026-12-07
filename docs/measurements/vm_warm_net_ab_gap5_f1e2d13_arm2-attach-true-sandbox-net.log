@@ -1,0 +1,48 @@
+{"i": 0, "ok": true, "path": "warm", "create_ms": 22.05, "first_cmd_ms": 18.82, "total_ms": 40.88}
+{"i": 1, "ok": true, "path": "warm", "create_ms": 22.67, "first_cmd_ms": 18.6, "total_ms": 41.27}
+{"i": 2, "ok": true, "path": "warm", "create_ms": 25.74, "first_cmd_ms": 19.47, "total_ms": 45.21}
+{"i": 3, "ok": true, "path": "warm", "create_ms": 68.37, "first_cmd_ms": 70.4, "total_ms": 138.77}
+{"i": 4, "ok": true, "path": "warm", "create_ms": 19.07, "first_cmd_ms": 17.26, "total_ms": 36.34}
+{"i": 5, "ok": true, "path": "warm", "create_ms": 20.76, "first_cmd_ms": 18.17, "total_ms": 38.93}
+{"i": 6, "ok": true, "path": "warm", "create_ms": 64.3, "first_cmd_ms": 46.56, "total_ms": 110.86}
+{"i": 7, "ok": true, "path": "warm", "create_ms": 18.59, "first_cmd_ms": 16.17, "total_ms": 34.76}
+{"i": 8, "ok": true, "path": "warm", "create_ms": 18.66, "first_cmd_ms": 17.18, "total_ms": 35.84}
+{"i": 9, "ok": true, "path": "warm", "create_ms": 56.99, "first_cmd_ms": 24.82, "total_ms": 81.81}
+{"i": 10, "ok": true, "path": "warm", "create_ms": 18.92, "first_cmd_ms": 16.15, "total_ms": 35.07}
+{"i": 11, "ok": true, "path": "warm", "create_ms": 22.74, "first_cmd_ms": 17.83, "total_ms": 40.57}
+{"i": 12, "ok": true, "path": "warm", "create_ms": 76.5, "first_cmd_ms": 26.38, "total_ms": 102.88}
+{"i": 13, "ok": true, "path": "warm", "create_ms": 21.98, "first_cmd_ms": 19.76, "total_ms": 41.74}
+{"i": 14, "ok": true, "path": "warm", "create_ms": 22.8, "first_cmd_ms": 16.23, "total_ms": 39.04}
+[
+  {
+    "name": "all",
+    "n": 15,
+    "ok": 15,
+    "failed": 0,
+    "median_ms": 40.9,
+    "p95_ms": 119.2,
+    "min_ms": 34.8,
+    "max_ms": 138.8,
+    "median_create_ms": 22.7,
+    "median_first_cmd_ms": 18.6
+  },
+  {
+    "name": "warm",
+    "n": 15,
+    "ok": 15,
+    "failed": 0,
+    "median_ms": 40.9,
+    "p95_ms": 119.2,
+    "min_ms": 34.8,
+    "max_ms": 138.8,
+    "median_create_ms": 22.7,
+    "median_first_cmd_ms": 18.6
+  },
+  {
+    "name": "cold",
+    "n": 0,
+    "ok": 0,
+    "failed": 0
+  }
+]
+exit 0

@@ -1,0 +1,8 @@
+---
+- name: Validate sandredu configuration
+  ansible.builtin.import_role:
+    name: service-config-validate
+  vars:
+    service_config_validate_services: "{{ sandredu_services }}"
+    service_name: "{{ project_name }}"
+    service_config_validation: []

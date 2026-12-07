@@ -1,0 +1,5 @@
+#!/bin/sh
+# The desktop at every boot of this template's VMs: sandredu-guest's init starts this file (guest/src/main.rs,
+# start_boot_hooks); its output goes to /run/sandredu-boot/50-desktop.log. No password is set at boot, so Firefox does
+# not start (desktop-start).
+exec /usr/local/bin/desktop-start

@@ -1,0 +1,84 @@
+{
+  "host": "redu",
+  "engine": "firecracker",
+  "engine_version": "v1.17.0",
+  "fingerprint": "fcv1.17.0-af97dfdb6ba3",
+  "template": {
+    "name": "ubuntu-24.04-node",
+    "engine": "firecracker",
+    "kernel": "vmlinux",
+    "kernel_source": "firecracker-ci 20261105-6ea6634994fa-0 vmlinux-6.18.56 sha256 af348226aa2a25b846156150d5cdb5dae3bf2a022f1db176e3a2b9a3249817bf",
+    "rootfs": "rootfs.ext4",
+    "scratch": "scratch.ext4",
+    "rootfs_source": "ubuntu-24.04-server-cloudimg-amd64.squashfs sha256 00b9709d33192c8cfb987fd9522e9a035c73fd125c5a479b125b5d26ffafec67 + node-v26.13.0-linux-x64.tar.xz sha256 d28a96af6c38596f6d9d97c0ee531c13d238d757742387d1928de822d959e997 + libatomic1_14.2.0-4ubuntu2~24.04.1_amd64.deb sha256 fe49cbbc7be753528380c724a8eef5f1e31dffa9221f692c5069048d81c7449d",
+    "guest_agent_sha256": "2468f76e3ce7c46251b40256a3d6b03ff6abd1664641f27779f96b980dc83b3f",
+    "boot_args": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet",
+    "built_at": "2026-11-07T02:05:28Z"
+  },
+  "vcpus": 1,
+  "memory_mb": 512,
+  "started_utc": "2026-11-07T02:24:56Z",
+  "snapshot_files": {
+    "vmstate": 14532,
+    "memory": 536870912,
+    "rootfs": 1832910848,
+    "scratch": 4294967296
+  },
+  "results": [
+    {
+      "name": "warm: resume + claim + first command (node -v)",
+      "n": 30,
+      "median_ms": 14.545,
+      "p95_ms": 16.38,
+      "min_ms": 13.907,
+      "max_ms": 17.21
+    },
+    {
+      "name": "cold: prepare + spawn + load + connect + claim + node -v",
+      "n": 30,
+      "median_ms": 27.272,
+      "p95_ms": 28.373,
+      "min_ms": 25.445,
+      "max_ms": 29.183
+    },
+    {
+      "name": "warm set fill: restore + connect + ping + pause (off path)",
+      "n": 30,
+      "median_ms": 14.188,
+      "p95_ms": 21.148,
+      "min_ms": 12.993,
+      "max_ms": 47.362
+    },
+    {
+      "name": "exec round trip: true",
+      "n": 90,
+      "median_ms": 0.975,
+      "p95_ms": 1.188,
+      "min_ms": 0.768,
+      "max_ms": 3.461
+    },
+    {
+      "name": "exec round trip: node -v",
+      "n": 90,
+      "median_ms": 3.864,
+      "p95_ms": 4.329,
+      "min_ms": 3.268,
+      "max_ms": 6.943
+    },
+    {
+      "name": "guest-side duration of first node -v",
+      "n": 30,
+      "median_ms": 13.455,
+      "p95_ms": 15.147,
+      "min_ms": 12.866,
+      "max_ms": 15.921
+    }
+  ],
+  "firecracker_rss_after_claim": [
+    "41316 kB",
+    "41188 kB",
+    "41184 kB",
+    "41372 kB",
+    "41188 kB"
+  ]
+}

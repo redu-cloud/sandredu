@@ -1,0 +1,3 @@
+as deployed: exit 0
+neutron_plugin_agent openvswitch: exit 2; sandredu needs Neutron with ML2/OVN (neutron_plugin_agent 
+cgroup v2 absent: exit 2; has no cgroup v2 hierarchy at /sys/fs/cgroup (cgroup v1 or a hybrid layout) and per-VM cgroup limits are on: boot it with systemd.unified_cgroup_hierarchy=1, or turn the limits off (sandredu_use_jailer for Firecracker, sandredu_ch_cgroup_limits, sandredu_qemu_cgroup_limits)

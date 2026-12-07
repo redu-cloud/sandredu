@@ -1,0 +1,1 @@
+{"attach": {"volume_id": "3bc2e169-d7e2-44ea-b081-c92cd31f75eb", "mount_path": "/root", "guest_device": "vdc", "formatted": true, "status": "attached"}, "mount": "/dev/vdc /root\n/root", "detach": 204, "detach_ms": 778.5, "after": "0", "ok": true}

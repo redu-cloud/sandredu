@@ -1,0 +1,9 @@
+api: malloc_arena_max = 2
+conductor: malloc_arena_max = 2
+agent: malloc_arena_max = 2
+park_pool_ports = True
+port_pool_size = 6
+(rename_pool_ports not shown: the code's default, false since P24)
+api: lines 'malloc arenas capped at 2' since 2026-11-08 14:39:03: 4
+conductor: lines 'malloc arenas capped at 2' since 2026-11-08 14:39:03: 1
+agent: lines 'malloc arenas capped at 2' since 2026-11-08 14:39:03: 1

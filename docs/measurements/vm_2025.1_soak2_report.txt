@@ -1,0 +1,48 @@
+{"started_utc": "2026-11-07T12:42:33Z", "finished_utc": "2026-11-07T20:42:36Z", "template": "ubuntu-node-v2", "concurrency": 2}
+{"cycles": 42798, "ok": 42798, "failed": 0, "paths": {"warm": 24217, "cold": 18581}, "errors": {}}
+windows (one per --report-every cycles): t_s, cycles, failed in window, create / exec / files / delete median (p95) ms
+       310 s    500   0  create_ms 37.6 (2458.4), exec_ms 25.8 (51.0), files_ms 37.1 (65.9), delete_ms 423.2 (1147.2)
+      1908 s   3000   0  create_ms 50.7 (2525.6), exec_ms 28.2 (51.1), files_ms 39.1 (70.2), delete_ms 438.0 (1241.0)
+      3604 s   5500   0  create_ms 52.6 (2664.5), exec_ms 29.9 (58.4), files_ms 40.9 (78.0), delete_ms 505.8 (1219.5)
+      5317 s   8000   0  create_ms 57.9 (2575.5), exec_ms 29.0 (53.8), files_ms 40.9 (75.8), delete_ms 479.7 (1202.7)
+      7022 s  10500   0  create_ms 47.9 (2521.8), exec_ms 27.9 (50.4), files_ms 39.8 (67.6), delete_ms 477.9 (1185.1)
+      8700 s  13000   0  create_ms 51.9 (2611.7), exec_ms 29.6 (56.3), files_ms 42.4 (77.9), delete_ms 488.5 (1334.4)
+     10382 s  15500   0  create_ms 61.1 (2626.2), exec_ms 29.2 (51.2), files_ms 41.6 (69.1), delete_ms 479.4 (1183.4)
+     12085 s  18000   0  create_ms 59.2 (2701.6), exec_ms 29.7 (54.5), files_ms 41.7 (73.6), delete_ms 526.6 (1320.4)
+     13743 s  20500   0  create_ms 52.6 (2469.0), exec_ms 29.5 (52.0), files_ms 41.6 (74.9), delete_ms 483.4 (1282.2)
+     15404 s  23000   0  create_ms 50.2 (2602.0), exec_ms 29.7 (54.0), files_ms 41.3 (72.5), delete_ms 494.0 (1228.1)
+     17100 s  25500   0  create_ms 49.5 (2527.9), exec_ms 29.4 (57.1), files_ms 41.2 (72.4), delete_ms 515.9 (1310.4)
+     18816 s  28000   0  create_ms 48.6 (2477.8), exec_ms 29.8 (58.5), files_ms 41.1 (76.2), delete_ms 483.0 (1287.5)
+     20493 s  30500   0  create_ms 54.6 (2662.3), exec_ms 29.7 (55.5), files_ms 43.0 (71.6), delete_ms 499.3 (1264.7)
+     22158 s  33000   0  create_ms 49.5 (2498.6), exec_ms 28.3 (56.9), files_ms 40.6 (70.6), delete_ms 484.3 (1215.1)
+     23842 s  35500   0  create_ms 48.5 (2660.9), exec_ms 28.4 (50.5), files_ms 40.0 (72.0), delete_ms 447.1 (1276.0)
+     25538 s  38000   0  create_ms 42.8 (2551.6), exec_ms 27.9 (54.5), files_ms 40.0 (67.5), delete_ms 477.0 (1246.6)
+     27237 s  40500   0  create_ms 51.0 (2540.5), exec_ms 29.7 (52.2), files_ms 40.8 (70.7), delete_ms 503.8 (1264.0)
+     28588 s  42500   0  create_ms 49.3 (2660.2), exec_ms 29.1 (56.8), files_ms 41.5 (73.7), delete_ms 496.7 (1319.9)
+samples: 98 from 2026-11-07T12:42:33Z to 2026-11-07T20:44:06Z (8.03 h)
+  api: rss_mb 419.8 -> 480.0 (+7.5/h), threads 39 -> 55 (+2.0/h), fds 112 -> 168 (+7.0/h), procs 7 -> 7 (+0.0/h)
+  conductor: rss_mb 86.3 -> 106.4 (+2.5/h), threads 22 -> 73 (+6.4/h), fds 12 -> 14 (+0.2/h), procs 2 -> 2 (+0.0/h)
+  agent: rss_mb 87.4 -> 181.2 (+11.7/h), threads 23 -> 104 (+10.1/h), fds 28 -> 60 (+4.0/h), procs 2 -> 2 (+0.0/h)
+  vmm: rss_mb 1.4 -> 1.4 (+0.0/h), threads 1 -> 1 (+0.0/h), fds 3 -> 3 (+0.0/h), procs 1 -> 1 (+0.0/h)
+  vmm_children: rss_mb 292.9 -> 293.1 (+0.0/h), threads 51 -> 51 (+0.0/h), fds 506 -> 506 (+0.0/h), procs 9 -> 9 (+0.0/h)
+  vmm_standby: 
+  netns: 5 -> 5 (+0.0/h)
+  br_int_ports: 6 -> 6 (+0.0/h)
+  state_mb: 3195 -> 3407 (+26.4/h)
+  mem_available_mb: 4198 -> 3824 (-46.6/h)
+after the first 15 minutes (2026-11-07T12:57:34Z to 2026-11-07T20:44:06Z, 7.78 h):
+  api: rss_mb 442.8 -> 480.0 (+4.8/h), threads 54 -> 55, fds 172 -> 168
+  conductor: rss_mb 100.8 -> 106.4 (+0.7/h), threads 72 -> 73, fds 13 -> 14
+  agent: rss_mb 104.2 -> 181.2 (+9.9/h), threads 109 -> 104, fds 59 -> 60
+  vmm: rss_mb 1.4 -> 1.4 (+0.0/h), threads 1 -> 1, fds 3 -> 3
+  vmm_children: rss_mb 274.4 -> 293.1 (+2.4/h), threads 64 -> 51, fds 452 -> 506
+  mem_available_mb: 4052 -> 3824
+consistency:
+sandredu_sandboxes{status="warm",engine="cloud-hypervisor"} 2
+sandredu_sandboxes{status="warm",engine="firecracker"} 2
+sandredu_warm_vms{host="sandredu-aio",template="83574652-ae44-471a-ad93-297e40b812ee",vcpus="1",memory_mb="512"} 2
+sandredu_warm_vms{host="sandredu-aio",template="8503f86f-8aff-4e89-8462-1301a3da82e5",vcpus="1",memory_mb="512"} 2
+sandboxes listed: 0 set()
+host sandredu-aio warm 4 allocations on sandredu's provider: 4
+neutron ports sandredu:sandbox 4
+neutron ports sandredu:pool 3

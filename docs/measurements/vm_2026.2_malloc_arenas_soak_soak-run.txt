@@ -1,0 +1,13 @@
+soak 4 h, concurrency 2, out /home/sandredu/soak-20261108T1440, sampler pid 493358, start 14:40:08
+soak exit 0 at 18:40:09
+sandredu_sandboxes{status="warm",engine="cloud-hypervisor"} 2
+sandredu_sandboxes{status="warm",engine="firecracker"} 2
+sandredu_warm_vms{host="sandredu-aio",template="f317de25-42d3-4c08-8bf0-b4d5a4ce8c78",vcpus="1",memory_mb="512"} 2
+sandredu_warm_vms{host="sandredu-aio",template="f6e28ac4-0f04-4df9-801e-d4ea9e9051e7",vcpus="1",memory_mb="512"} 2
+sandboxes listed: 0 set()
+host sandredu-aio warm 4 allocations on sandredu's provider: 4
+neutron ports sandredu:sandbox 2
+neutron ports sandredu:pool 10
+sandbox directories on the host: 4 with an owner process answering: 4
+firecracker processes: 2, owner processes: 0, with --standby (some of them handed a sandbox): 6
+done 18:41:42

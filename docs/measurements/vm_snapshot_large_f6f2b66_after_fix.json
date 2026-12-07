@@ -1,0 +1,1 @@
+{"ok": false, "memory_mb": 2112, "seconds": {"template_active": 0.0, "create": 4.6, "snapshot": 2.7, "create_from_snapshot": 0.5}, "checks": {"guest_memtotal_mb": 2050, "snapshot": {"status": "available", "size_bytes": 2216919040, "memory_mb": 2112}, "size_past_int32": true, "child_has_the_file": true, "snapshot_rows_left": [["8c980869-8ed2-40e6-b3f9-741a85b93ffc", "creating"]]}}

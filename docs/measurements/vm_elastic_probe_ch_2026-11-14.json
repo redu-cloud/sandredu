@@ -1,0 +1,1440 @@
+{
+ "what": "tools/probe_elastic_engines.py --only ch in the test VM's vmm container (Cloud Hypervisor v54.0, KVM, the template ubuntu-node-ch's kernel 6.18.56 and rootfs, no network), 2026-11-14. Four runs as the probe grew: run1 every variant (its balloon resize test filled tmpfs before growing, so that guest ran out of memory: superseded by run4); run2 the variants with the memory file made sparse after the snapshot; run3 (not kept: tmpfs's default size capped the fill) and run4 a shrink to 512 MiB with 600 MiB in tmpfs at 1024 MiB.",
+ "run1_all_variants": {
+  "started": "2026-11-14T12:44:57Z",
+  "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet",
+  "cloud-hypervisor": {
+   "version": "v54.0",
+   "plain": {
+    "cpus": {
+     "boot_vcpus": 1,
+     "max_vcpus": 1
+    },
+    "memory": {
+     "size": 512
+    },
+    "balloon_mib": 0,
+    "cmdline_extra": "",
+    "build_boot_to_guest_ms": 360.6,
+    "build_guest": {
+     "memtotal_mb": 481,
+     "online": "0",
+     "present": "0"
+    },
+    "build_rss": {
+     "VmRSS": 78,
+     "RssAnon": 73,
+     "RssFile": 5
+    },
+    "snapshot_ms": 1935.2,
+    "snapshot_files": {
+     "config.json": {
+      "mib": 0.0,
+      "allocated_mib": 0.0
+     },
+     "memory-ranges": {
+      "mib": 512.0,
+      "allocated_mib": 512.0
+     },
+     "state.json": {
+      "mib": 0.0,
+      "allocated_mib": 0.0
+     }
+    },
+    "clones": [
+     {
+      "restore_ms": 19.1,
+      "snapshot_load_ms": 8.7,
+      "rss_after_restore": {
+       "VmRSS": 8,
+       "RssAnon": 1,
+       "RssFile": 7
+      },
+      "first_guest_ms": 14.8,
+      "guest": {
+       "memtotal_mb": 481,
+       "online": "0",
+       "present": "0"
+      },
+      "rss_after_command": {
+       "VmRSS": 30,
+       "RssAnon": 3,
+       "RssFile": 26
+      },
+      "log": [
+       "k_wq4/ch-plain-c0/restore\", prefault: false, memory_restore_mode: CopyOnWrite, net_fds: None, vfio_fds: None, iommufd_fd: None, resume: true, zone_updates: [] }",
+       "cloud-hypervisor:   0.007598s: <vmm> INFO:event_monitor/src/lib.rs:113 -- Event: source = vm event = restored "
+      ]
+     },
+     {
+      "restore_ms": 12.7,
+      "snapshot_load_ms": 5.8,
+      "rss_after_restore": {
+       "VmRSS": 7,
+       "RssAnon": 1,
+       "RssFile": 6
+      },
+      "first_guest_ms": 14.4,
+      "guest": {
+       "memtotal_mb": 481,
+       "online": "0",
+       "present": "0"
+      },
+      "rss_after_command": {
+       "VmRSS": 30,
+       "RssAnon": 3,
+       "RssFile": 26
+      },
+      "log": [
+       "k_wq4/ch-plain-c1/restore\", prefault: false, memory_restore_mode: CopyOnWrite, net_fds: None, vfio_fds: None, iommufd_fd: None, resume: true, zone_updates: [] }",
+       "cloud-hypervisor:   0.006057s: <vmm> INFO:event_monitor/src/lib.rs:113 -- Event: source = vm event = restored "
+      ]
+     },
+     {
+      "restore_ms": 14.5,
+      "snapshot_load_ms": 7.4,
+      "rss_after_restore": {
+       "VmRSS": 8,
+       "RssAnon": 1,
+       "RssFile": 6
+      },
+      "first_guest_ms": 19.1,
+      "guest": {
+       "memtotal_mb": 481,
+       "online": "0",
+       "present": "0"
+      },
+      "rss_after_command": {
+       "VmRSS": 30,
+       "RssAnon": 3,
+       "RssFile": 26
+      },
+      "log": [
+       "k_wq4/ch-plain-c2/restore\", prefault: false, memory_restore_mode: CopyOnWrite, net_fds: None, vfio_fds: None, iommufd_fd: None, resume: true, zone_updates: [] }",
+       "cloud-hypervisor:   0.006295s: <vmm> INFO:event_monitor/src/lib.rs:113 -- Event: source = vm event = restored "
+      ],
+      "resize": {}
+     }
+    ]
+   },
+   "virtio-mem": {
+    "cpus": {
+     "boot_vcpus": 4,
+     "max_vcpus": 4
+    },
+    "memory": {
+     "size": 512,
+     "hotplug_method": "VirtioMem",
+     "hotplug_size": 1536
+    },
+    "balloon_mib": 0,
+    "cmdline_extra": " maxcpus=1 memhp_default_state=online_movable",
+    "build_boot_to_guest_ms": 284.9,
+    "build_guest": {
+     "memtotal_mb": 480,
+     "online": "0",
+     "present": "0-3"
+    },
+    "build_rss": {
+     "VmRSS": 74,
+     "RssAnon": 69,
+     "RssFile": 4
+    },
+    "snapshot_ms": 674.3,
+    "snapshot_files": {
+     "config.json": {
+      "mib": 0.0,
+      "allocated_mib": 0.0
+     },
+     "memory-ranges": {
+      "mib": 512.0,
+      "allocated_mib": 512.0
+     },
+     "state.json": {
+      "mib": 0.1,
+      "allocated_mib": 0.1
+     }
+    },
+    "clones": [
+     {
+      "restore_ms": 924.2,
+      "snapshot_load_ms": 915.9,
+      "rss_after_restore": {
+       "VmRSS": 518,
+       "RssAnon": 513,
+       "RssFile": 4
+      },
+      "first_guest_ms": 0.4,
+      "guest": {
+       "memtotal_mb": 480,
+       "online": "0",
+       "present": "0-3"
+      },
+      "rss_after_command": {
+       "VmRSS": 518,
+       "RssAnon": 513,
+       "RssFile": 4
+      },
+      "log": [
+       "/ch-virtio-mem-c0/restore\", prefault: false, memory_restore_mode: CopyOnWrite, net_fds: None, vfio_fds: None, iommufd_fd: None, resume: true, zone_updates: [] }",
+       ": <vmm> WARN:vmm/src/vm.rs:1405 -- Restore (mode=copyonwrite): requires non-resizable private RAM without passthrough, NUMA binding or KSM, falling back to copy",
+       "cloud-hypervisor:   0.915100s: <vmm> INFO:event_monitor/src/lib.rs:113 -- Event: source = vm event = restored "
+      ]
+     },
+     {
+      "restore_ms": 181.0,
+      "snapshot_load_ms": 172.4,
+      "rss_after_restore": {
+       "VmRSS": 518,
+       "RssAnon": 513,
+       "RssFile": 5
+      },
+      "first_guest_ms": 0.3,
+      "guest": {
+       "memtotal_mb": 480,
+       "online": "0",
+       "present": "0-3"
+      },
+      "rss_after_command": {
+       "VmRSS": 518,
+       "RssAnon": 513,
+       "RssFile": 5
+      },
+      "log": [
+       "/ch-virtio-mem-c1/restore\", prefault: false, memory_restore_mode: CopyOnWrite, net_fds: None, vfio_fds: None, iommufd_fd: None, resume: true, zone_updates: [] }",
+       ": <vmm> WARN:vmm/src/vm.rs:1405 -- Restore (mode=copyonwrite): requires non-resizable private RAM without passthrough, NUMA binding or KSM, falling back to copy",
+       "cloud-hypervisor:   0.170631s: <vmm> INFO:event_monitor/src/lib.rs:113 -- Event: source = vm event = restored "
+      ]
+     },
+     {
+      "restore_ms": 115.9,
+      "snapshot_load_ms": 106.7,
+      "rss_after_restore": {
+       "VmRSS": 518,
+       "RssAnon": 513,
+       "RssFile": 5
+      },
+      "first_guest_ms": 0.8,
+      "guest": {
+       "memtotal_mb": 480,
+       "online": "0",
+       "present": "0-3"
+      },
+      "rss_after_command": {
+       "VmRSS": 518,
+       "RssAnon": 513,
+       "RssFile": 5
+      },
+      "log": [
+       "/ch-virtio-mem-c2/restore\", prefault: false, memory_restore_mode: CopyOnWrite, net_fds: None, vfio_fds: None, iommufd_fd: None, resume: true, zone_updates: [] }",
+       ": <vmm> WARN:vmm/src/vm.rs:1405 -- Restore (mode=copyonwrite): requires non-resizable private RAM without passthrough, NUMA binding or KSM, falling back to copy",
+       "cloud-hypervisor:   0.104795s: <vmm> INFO:event_monitor/src/lib.rs:113 -- Event: source = vm event = restored "
+      ],
+      "resize": {
+       "up_1024": {
+        "vmm": {
+         "ms": 21.1,
+         "memory_actual_mib": 1024,
+         "reached": true
+        },
+        "total_ms": 21.8,
+        "guest": {
+         "memtotal_mb": 992,
+         "online": "0",
+         "present": "0-3"
+        },
+        "rss": {
+         "VmRSS": 520,
+         "RssAnon": 515,
+         "RssFile": 5
+        }
+       },
+       "down_512": {
+        "vmm": {
+         "ms": 21.4,
+         "memory_actual_mib": 512,
+         "reached": true
+        },
+        "total_ms": 22.9,
+        "guest": {
+         "memtotal_mb": 480,
+         "online": "0",
+         "present": "0-3"
+        },
+        "rss": {
+         "VmRSS": 518,
+         "RssAnon": 513,
+         "RssFile": 5
+        }
+       },
+       "up_2048": {
+        "vmm": {
+         "ms": 20.7,
+         "memory_actual_mib": 2048,
+         "reached": true
+        },
+        "total_ms": 21.4,
+        "guest": {
+         "memtotal_mb": 2016,
+         "online": "0",
+         "present": "0-3"
+        },
+        "rss": {
+         "VmRSS": 520,
+         "RssAnon": 515,
+         "RssFile": 5
+        }
+       },
+       "down_512_again": {
+        "vmm": {
+         "ms": 20.7,
+         "memory_actual_mib": 512,
+         "reached": true
+        },
+        "total_ms": 22.0,
+        "guest": {
+         "memtotal_mb": 480,
+         "online": "0",
+         "present": "0-3"
+        },
+        "rss": {
+         "VmRSS": 518,
+         "RssAnon": 513,
+         "RssFile": 5
+        }
+       },
+       "cpus_up_2": {
+        "ms": 22.2,
+        "exit": 0,
+        "online": 2,
+        "stderr": ""
+       },
+       "cpus_down_1": {
+        "ms": 32.9,
+        "exit": 0,
+        "online": 1,
+        "stderr": ""
+       }
+      }
+     }
+    ]
+   },
+   "balloon": {
+    "cpus": {
+     "boot_vcpus": 4,
+     "max_vcpus": 4
+    },
+    "memory": {
+     "size": 2048
+    },
+    "balloon_mib": 1536,
+    "cmdline_extra": " maxcpus=1",
+    "build_boot_to_guest_ms": 332.0,
+    "build_balloon": {
+     "ms": 267.7,
+     "memory_actual_mib": 512,
+     "reached": true
+    },
+    "build_guest": {
+     "memtotal_mb": 454,
+     "online": "0",
+     "present": "0-3"
+    },
+    "build_rss": {
+     "VmRSS": 122,
+     "RssAnon": 117,
+     "RssFile": 5
+    },
+    "snapshot_ms": 2794.5,
+    "snapshot_files": {
+     "config.json": {
+      "mib": 0.0,
+      "allocated_mib": 0.0
+     },
+     "memory-ranges": {
+      "mib": 2048.0,
+      "allocated_mib": 2048.1
+     },
+     "state.json": {
+      "mib": 0.1,
+      "allocated_mib": 0.1
+     }
+    },
+    "clones": [
+     {
+      "restore_ms": 39.2,
+      "snapshot_load_ms": 25.0,
+      "rss_after_restore": {
+       "VmRSS": 6,
+       "RssAnon": 1,
+       "RssFile": 5
+      },
+      "first_guest_ms": 60.5,
+      "guest": {
+       "memtotal_mb": 454,
+       "online": "0",
+       "present": "0-3"
+      },
+      "rss_after_command": {
+       "VmRSS": 33,
+       "RssAnon": 3,
+       "RssFile": 29
+      },
+      "log": [
+       "wq4/ch-balloon-c0/restore\", prefault: false, memory_restore_mode: CopyOnWrite, net_fds: None, vfio_fds: None, iommufd_fd: None, resume: true, zone_updates: [] }",
+       "cloud-hypervisor:   0.020972s: <vmm> INFO:event_monitor/src/lib.rs:113 -- Event: source = vm event = restored "
+      ]
+     },
+     {
+      "restore_ms": 16.2,
+      "snapshot_load_ms": 8.5,
+      "rss_after_restore": {
+       "VmRSS": 7,
+       "RssAnon": 1,
+       "RssFile": 6
+      },
+      "first_guest_ms": 15.4,
+      "guest": {
+       "memtotal_mb": 454,
+       "online": "0",
+       "present": "0-3"
+      },
+      "rss_after_command": {
+       "VmRSS": 32,
+       "RssAnon": 3,
+       "RssFile": 28
+      },
+      "log": [
+       "wq4/ch-balloon-c1/restore\", prefault: false, memory_restore_mode: CopyOnWrite, net_fds: None, vfio_fds: None, iommufd_fd: None, resume: true, zone_updates: [] }",
+       "cloud-hypervisor:   0.008808s: <vmm> INFO:event_monitor/src/lib.rs:113 -- Event: source = vm event = restored "
+      ]
+     },
+     {
+      "restore_ms": 17.5,
+      "snapshot_load_ms": 10.2,
+      "rss_after_restore": {
+       "VmRSS": 8,
+       "RssAnon": 1,
+       "RssFile": 7
+      },
+      "first_guest_ms": 17.2,
+      "guest": {
+       "memtotal_mb": 454,
+       "online": "0",
+       "present": "0-3"
+      },
+      "rss_after_command": {
+       "VmRSS": 32,
+       "RssAnon": 3,
+       "RssFile": 28
+      },
+      "log": [
+       "wq4/ch-balloon-c2/restore\", prefault: false, memory_restore_mode: CopyOnWrite, net_fds: None, vfio_fds: None, iommufd_fd: None, resume: true, zone_updates: [] }",
+       "cloud-hypervisor:   0.008142s: <vmm> INFO:event_monitor/src/lib.rs:113 -- Event: source = vm event = restored "
+      ],
+      "error": "GuestUnavailable: guest connection closed",
+      "trace": "line 227, in ch_resizes\n  File \"<stdin>\", line 84, in cpus\n  File \"/var/lib/kolla/venv/lib/python3.12/site-packages/sandredu/guest_client.py\", line 212, in exec\n    resp = self.request(\n           ^^^^^^^^^^^^^\n  File \"/var/lib/kolla/venv/lib/python3.12/site-packages/sandredu/guest_client.py\", line 161, in request\n    frame = self._recv()\n            ^^^^^^^^^^^^\n  File \"/var/lib/kolla/venv/lib/python3.12/site-packages/sandredu/guest_client.py\", line 141, in _recv\n    (n,) = struct.unpack(\">I\", _recv_exact(sock, 4))\n                               ^^^^^^^^^^^^^^^^^^^^\n  File \"/var/lib/kolla/venv/lib/python3.12/site-packages/sandredu/guest_client.py\", line 44, in _recv_exact\n    raise GuestUnavailable(\"guest connection closed\")\nsandredu.guest_client.GuestUnavailable: guest connection closed\n"
+     }
+    ]
+   },
+   "cpu-hotplug": {
+    "cpus": {
+     "boot_vcpus": 1,
+     "max_vcpus": 4
+    },
+    "memory": {
+     "size": 512
+    },
+    "balloon_mib": 0,
+    "cmdline_extra": "",
+    "build_boot_to_guest_ms": 251.5,
+    "build_guest": {
+     "memtotal_mb": 480,
+     "online": "0",
+     "present": "0"
+    },
+    "build_rss": {
+     "VmRSS": 78,
+     "RssAnon": 73,
+     "RssFile": 5
+    },
+    "snapshot_ms": 469.9,
+    "snapshot_files": {
+     "config.json": {
+      "mib": 0.0,
+      "allocated_mib": 0.0
+     },
+     "memory-ranges": {
+      "mib": 512.0,
+      "allocated_mib": 512.0
+     },
+     "state.json": {
+      "mib": 0.0,
+      "allocated_mib": 0.0
+     }
+    },
+    "clones": [
+     {
+      "restore_ms": 18.4,
+      "snapshot_load_ms": 11.4,
+      "rss_after_restore": {
+       "VmRSS": 9,
+       "RssAnon": 1,
+       "RssFile": 8
+      },
+      "first_guest_ms": 16.3,
+      "guest": {
+       "memtotal_mb": 480,
+       "online": "0",
+       "present": "0"
+      },
+      "rss_after_command": {
+       "VmRSS": 31,
+       "RssAnon": 3,
+       "RssFile": 27
+      },
+      "log": [
+       "ch-cpu-hotplug-c0/restore\", prefault: false, memory_restore_mode: CopyOnWrite, net_fds: None, vfio_fds: None, iommufd_fd: None, resume: true, zone_updates: [] }",
+       "cloud-hypervisor:   0.009554s: <vmm> INFO:event_monitor/src/lib.rs:113 -- Event: source = vm event = restored "
+      ]
+     },
+     {
+      "restore_ms": 14.4,
+      "snapshot_load_ms": 7.2,
+      "rss_after_restore": {
+       "VmRSS": 8,
+       "RssAnon": 1,
+       "RssFile": 7
+      },
+      "first_guest_ms": 15.3,
+      "guest": {
+       "memtotal_mb": 480,
+       "online": "0",
+       "present": "0"
+      },
+      "rss_after_command": {
+       "VmRSS": 31,
+       "RssAnon": 3,
+       "RssFile": 27
+      },
+      "log": [
+       "ch-cpu-hotplug-c1/restore\", prefault: false, memory_restore_mode: CopyOnWrite, net_fds: None, vfio_fds: None, iommufd_fd: None, resume: true, zone_updates: [] }",
+       "cloud-hypervisor:   0.006087s: <vmm> INFO:event_monitor/src/lib.rs:113 -- Event: source = vm event = restored "
+      ]
+     },
+     {
+      "restore_ms": 13.4,
+      "snapshot_load_ms": 7.2,
+      "rss_after_restore": {
+       "VmRSS": 6,
+       "RssAnon": 1,
+       "RssFile": 5
+      },
+      "first_guest_ms": 16.5,
+      "guest": {
+       "memtotal_mb": 480,
+       "online": "0",
+       "present": "0"
+      },
+      "rss_after_command": {
+       "VmRSS": 31,
+       "RssAnon": 3,
+       "RssFile": 27
+      },
+      "log": [
+       "ch-cpu-hotplug-c2/restore\", prefault: false, memory_restore_mode: CopyOnWrite, net_fds: None, vfio_fds: None, iommufd_fd: None, resume: true, zone_updates: [] }",
+       "cloud-hypervisor:   0.007242s: <vmm> INFO:event_monitor/src/lib.rs:113 -- Event: source = vm event = restored "
+      ],
+      "resize": {
+       "vmm_up_2_ms": 0.9,
+       "guest_sees_cpu1": {
+        "ms": 16.1,
+        "facts": {
+         "memtotal_mb": 480,
+         "online": "0",
+         "present": "0-1"
+        }
+       },
+       "online_2": {
+        "ms": 275.0,
+        "exit": 0,
+        "online": 2,
+        "stderr": ""
+       },
+       "vmm_down_1_ms": 0.3,
+       "after_down": {
+        "memtotal_mb": 480,
+        "online": "0",
+        "present": "0"
+       }
+      }
+     }
+    ]
+   }
+  },
+  "ended": "2026-11-14T12:46:25Z"
+ },
+ "run2_sparse": {
+  "started": "2026-11-14T12:48:26Z",
+  "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet",
+  "cloud-hypervisor": {
+   "version": "v54.0",
+   "virtio-mem-sparse": {
+    "cpus": {
+     "boot_vcpus": 4,
+     "max_vcpus": 4
+    },
+    "memory": {
+     "size": 512,
+     "hotplug_method": "VirtioMem",
+     "hotplug_size": 1536
+    },
+    "balloon_mib": 0,
+    "cmdline_extra": " maxcpus=1 memhp_default_state=online_movable",
+    "sparse": true,
+    "build_boot_to_guest_ms": 250.2,
+    "build_guest": {
+     "memtotal_mb": 480,
+     "online": "0",
+     "present": "0-3",
+     "available_mb": 454
+    },
+    "build_rss": {
+     "VmRSS": 78,
+     "RssAnon": 73,
+     "RssFile": 5
+    },
+    "snapshot_ms": 409.7,
+    "snapshot_files": {
+     "config.json": {
+      "mib": 0.0,
+      "allocated_mib": 0.0
+     },
+     "memory-ranges": {
+      "mib": 512.0,
+      "allocated_mib": 512.0
+     },
+     "state.json": {
+      "mib": 0.1,
+      "allocated_mib": 0.1
+     }
+    },
+    "sparse_ms": 325.8,
+    "snapshot_files_sparse": {
+     "config.json": {
+      "mib": 0.0,
+      "allocated_mib": 0.0
+     },
+     "memory-ranges": {
+      "mib": 512.0,
+      "allocated_mib": 56.6
+     },
+     "state.json": {
+      "mib": 0.1,
+      "allocated_mib": 0.1
+     }
+    },
+    "clones": [
+     {
+      "restore_ms": 29.5,
+      "snapshot_load_ms": 22.6,
+      "rss_after_restore": {
+       "VmRSS": 78,
+       "RssAnon": 73,
+       "RssFile": 5
+      },
+      "first_guest_ms": 1.3,
+      "guest": {
+       "memtotal_mb": 480,
+       "online": "0",
+       "present": "0-3",
+       "available_mb": 454
+      },
+      "rss_after_command": {
+       "VmRSS": 78,
+       "RssAnon": 73,
+       "RssFile": 5
+      },
+      "log": [
+       "tio-mem-sparse-c0/restore\", prefault: false, memory_restore_mode: CopyOnWrite, net_fds: None, vfio_fds: None, iommufd_fd: None, resume: true, zone_updates: [] }",
+       ": <vmm> WARN:vmm/src/vm.rs:1405 -- Restore (mode=copyonwrite): requires non-resizable private RAM without passthrough, NUMA binding or KSM, falling back to copy",
+       "cloud-hypervisor:   0.022907s: <vmm> INFO:event_monitor/src/lib.rs:113 -- Event: source = vm event = restored "
+      ]
+     },
+     {
+      "restore_ms": 33.9,
+      "snapshot_load_ms": 27.2,
+      "rss_after_restore": {
+       "VmRSS": 78,
+       "RssAnon": 73,
+       "RssFile": 5
+      },
+      "first_guest_ms": 1.7,
+      "guest": {
+       "memtotal_mb": 480,
+       "online": "0",
+       "present": "0-3",
+       "available_mb": 454
+      },
+      "rss_after_command": {
+       "VmRSS": 78,
+       "RssAnon": 73,
+       "RssFile": 5
+      },
+      "log": [
+       "tio-mem-sparse-c1/restore\", prefault: false, memory_restore_mode: CopyOnWrite, net_fds: None, vfio_fds: None, iommufd_fd: None, resume: true, zone_updates: [] }",
+       ": <vmm> WARN:vmm/src/vm.rs:1405 -- Restore (mode=copyonwrite): requires non-resizable private RAM without passthrough, NUMA binding or KSM, falling back to copy",
+       "cloud-hypervisor:   0.027421s: <vmm> INFO:event_monitor/src/lib.rs:113 -- Event: source = vm event = restored "
+      ]
+     },
+     {
+      "restore_ms": 30.4,
+      "snapshot_load_ms": 23.5,
+      "rss_after_restore": {
+       "VmRSS": 78,
+       "RssAnon": 73,
+       "RssFile": 5
+      },
+      "first_guest_ms": 2.6,
+      "guest": {
+       "memtotal_mb": 480,
+       "online": "0",
+       "present": "0-3",
+       "available_mb": 454
+      },
+      "rss_after_command": {
+       "VmRSS": 78,
+       "RssAnon": 73,
+       "RssFile": 5
+      },
+      "log": [
+       "tio-mem-sparse-c2/restore\", prefault: false, memory_restore_mode: CopyOnWrite, net_fds: None, vfio_fds: None, iommufd_fd: None, resume: true, zone_updates: [] }",
+       ": <vmm> WARN:vmm/src/vm.rs:1405 -- Restore (mode=copyonwrite): requires non-resizable private RAM without passthrough, NUMA binding or KSM, falling back to copy",
+       "cloud-hypervisor:   0.023559s: <vmm> INFO:event_monitor/src/lib.rs:113 -- Event: source = vm event = restored "
+      ],
+      "resize": {
+       "up_1024": {
+        "vmm": {
+         "ms": 20.7,
+         "memory_actual_mib": 1024,
+         "reached": true
+        },
+        "total_ms": 21.3,
+        "guest": {
+         "memtotal_mb": 992,
+         "online": "0",
+         "present": "0-3",
+         "available_mb": 950
+        },
+        "rss": {
+         "VmRSS": 88,
+         "RssAnon": 83,
+         "RssFile": 5
+        }
+       },
+       "down_512": {
+        "vmm": {
+         "ms": 20.9,
+         "memory_actual_mib": 512,
+         "reached": true
+        },
+        "total_ms": 22.0,
+        "guest": {
+         "memtotal_mb": 480,
+         "online": "0",
+         "present": "0-3",
+         "available_mb": 446
+        },
+        "rss": {
+         "VmRSS": 86,
+         "RssAnon": 81,
+         "RssFile": 5
+        }
+       },
+       "up_2048": {
+        "vmm": {
+         "ms": 20.8,
+         "memory_actual_mib": 2048,
+         "reached": true
+        },
+        "total_ms": 21.4,
+        "guest": {
+         "memtotal_mb": 2016,
+         "online": "0",
+         "present": "0-3",
+         "available_mb": 1946
+        },
+        "rss": {
+         "VmRSS": 104,
+         "RssAnon": 99,
+         "RssFile": 5
+        }
+       },
+       "down_512_again": {
+        "vmm": {
+         "ms": 20.8,
+         "memory_actual_mib": 512,
+         "reached": true
+        },
+        "total_ms": 21.7,
+        "guest": {
+         "memtotal_mb": 480,
+         "online": "0",
+         "present": "0-3",
+         "available_mb": 442
+        },
+        "rss": {
+         "VmRSS": 102,
+         "RssAnon": 97,
+         "RssFile": 5
+        }
+       },
+       "cpus_up_2": {
+        "ms": 30.8,
+        "exit": 0,
+        "online": 2,
+        "stderr": ""
+       },
+       "cpus_down_1": {
+        "ms": 15.8,
+        "exit": 0,
+        "online": 1,
+        "stderr": ""
+       }
+      }
+     }
+    ]
+   },
+   "balloon-sparse": {
+    "cpus": {
+     "boot_vcpus": 4,
+     "max_vcpus": 4
+    },
+    "memory": {
+     "size": 2048
+    },
+    "balloon_mib": 1536,
+    "cmdline_extra": " maxcpus=1",
+    "sparse": true,
+    "build_boot_to_guest_ms": 290.4,
+    "build_balloon": {
+     "ms": 269.1,
+     "memory_actual_mib": 512,
+     "reached": true
+    },
+    "build_guest": {
+     "memtotal_mb": 454,
+     "online": "0",
+     "present": "0-3",
+     "available_mb": 344
+    },
+    "build_rss": {
+     "VmRSS": 121,
+     "RssAnon": 116,
+     "RssFile": 5
+    },
+    "snapshot_ms": 2402.5,
+    "snapshot_files": {
+     "config.json": {
+      "mib": 0.0,
+      "allocated_mib": 0.0
+     },
+     "memory-ranges": {
+      "mib": 2048.0,
+      "allocated_mib": 2048.1
+     },
+     "state.json": {
+      "mib": 0.1,
+      "allocated_mib": 0.1
+     }
+    },
+    "sparse_ms": 1379.1,
+    "snapshot_files_sparse": {
+     "config.json": {
+      "mib": 0.0,
+      "allocated_mib": 0.0
+     },
+     "memory-ranges": {
+      "mib": 2048.0,
+      "allocated_mib": 81.9
+     },
+     "state.json": {
+      "mib": 0.1,
+      "allocated_mib": 0.1
+     }
+    },
+    "clones": [
+     {
+      "restore_ms": 25.0,
+      "snapshot_load_ms": 8.9,
+      "rss_after_restore": {
+       "VmRSS": 7,
+       "RssAnon": 1,
+       "RssFile": 6
+      },
+      "first_guest_ms": 29.4,
+      "guest": {
+       "memtotal_mb": 454,
+       "online": "0",
+       "present": "0-3",
+       "available_mb": 344
+      },
+      "rss_after_command": {
+       "VmRSS": 32,
+       "RssAnon": 4,
+       "RssFile": 27
+      },
+      "log": [
+       "balloon-sparse-c0/restore\", prefault: false, memory_restore_mode: CopyOnWrite, net_fds: None, vfio_fds: None, iommufd_fd: None, resume: true, zone_updates: [] }",
+       "cloud-hypervisor:   0.009196s: <vmm> INFO:event_monitor/src/lib.rs:113 -- Event: source = vm event = restored "
+      ]
+     },
+     {
+      "restore_ms": 25.1,
+      "snapshot_load_ms": 16.0,
+      "rss_after_restore": {
+       "VmRSS": 8,
+       "RssAnon": 1,
+       "RssFile": 7
+      },
+      "first_guest_ms": 29.4,
+      "guest": {
+       "memtotal_mb": 454,
+       "online": "0",
+       "present": "0-3",
+       "available_mb": 344
+      },
+      "rss_after_command": {
+       "VmRSS": 33,
+       "RssAnon": 4,
+       "RssFile": 29
+      },
+      "log": [
+       "balloon-sparse-c1/restore\", prefault: false, memory_restore_mode: CopyOnWrite, net_fds: None, vfio_fds: None, iommufd_fd: None, resume: true, zone_updates: [] }",
+       "cloud-hypervisor:   0.015193s: <vmm> INFO:event_monitor/src/lib.rs:113 -- Event: source = vm event = restored "
+      ]
+     },
+     {
+      "restore_ms": 16.6,
+      "snapshot_load_ms": 8.0,
+      "rss_after_restore": {
+       "VmRSS": 7,
+       "RssAnon": 1,
+       "RssFile": 6
+      },
+      "first_guest_ms": 35.6,
+      "guest": {
+       "memtotal_mb": 454,
+       "online": "0",
+       "present": "0-3",
+       "available_mb": 344
+      },
+      "rss_after_command": {
+       "VmRSS": 33,
+       "RssAnon": 4,
+       "RssFile": 29
+      },
+      "log": [
+       "balloon-sparse-c2/restore\", prefault: false, memory_restore_mode: CopyOnWrite, net_fds: None, vfio_fds: None, iommufd_fd: None, resume: true, zone_updates: [] }",
+       "cloud-hypervisor:   0.008736s: <vmm> INFO:event_monitor/src/lib.rs:113 -- Event: source = vm event = restored "
+      ],
+      "resize": {
+       "up_1024": {
+        "vmm": {
+         "ms": 375.1,
+         "memory_actual_mib": 1024,
+         "reached": true
+        },
+        "total_ms": 375.4,
+        "guest": {
+         "memtotal_mb": 966,
+         "online": "0",
+         "present": "0-3",
+         "available_mb": 665
+        },
+        "rss": {
+         "VmRSS": 41,
+         "RssAnon": 12,
+         "RssFile": 29
+        }
+       },
+       "down_512": {
+        "vmm": {
+         "ms": 105.8,
+         "memory_actual_mib": 512,
+         "reached": true
+        },
+        "total_ms": 106.1,
+        "guest": {
+         "memtotal_mb": 454,
+         "online": "0",
+         "present": "0-3",
+         "available_mb": 345
+        },
+        "rss": {
+         "VmRSS": 41,
+         "RssAnon": 12,
+         "RssFile": 29
+        }
+       },
+       "up_2048": {
+        "vmm": {
+         "ms": 828.7,
+         "memory_actual_mib": 2048,
+         "reached": true
+        },
+        "total_ms": 828.9,
+        "guest": {
+         "memtotal_mb": 1990,
+         "online": "0",
+         "present": "0-3",
+         "available_mb": 1661
+        },
+        "rss": {
+         "VmRSS": 58,
+         "RssAnon": 29,
+         "RssFile": 28
+        }
+       },
+       "down_512_again": {
+        "vmm": {
+         "ms": 265.9,
+         "memory_actual_mib": 512,
+         "reached": true
+        },
+        "total_ms": 266.1,
+        "guest": {
+         "memtotal_mb": 454,
+         "online": "0",
+         "present": "0-3",
+         "available_mb": 344
+        },
+        "rss": {
+         "VmRSS": 57,
+         "RssAnon": 28,
+         "RssFile": 28
+        }
+       }
+      },
+      "error": "GuestUnavailable: guest connection closed",
+      "trace": "6, in ch_variant\n  File \"<stdin>\", line 228, in ch_resizes\n  File \"/var/lib/kolla/venv/lib/python3.12/site-packages/sandredu/guest_client.py\", line 212, in exec\n    resp = self.request(\n           ^^^^^^^^^^^^^\n  File \"/var/lib/kolla/venv/lib/python3.12/site-packages/sandredu/guest_client.py\", line 161, in request\n    frame = self._recv()\n            ^^^^^^^^^^^^\n  File \"/var/lib/kolla/venv/lib/python3.12/site-packages/sandredu/guest_client.py\", line 141, in _recv\n    (n,) = struct.unpack(\">I\", _recv_exact(sock, 4))\n                               ^^^^^^^^^^^^^^^^^^^^\n  File \"/var/lib/kolla/venv/lib/python3.12/site-packages/sandredu/guest_client.py\", line 44, in _recv_exact\n    raise GuestUnavailable(\"guest connection closed\")\nsandredu.guest_client.GuestUnavailable: guest connection closed\n",
+      "serial": "[   11.595698] Out of memory: Killed process 619 (sandredu-guest) total-vm:7124kB, anon-rss:0kB, file-rss:56kB, shmem-rss:0kB, UID:0 pgtables:40kB oom_score_adj:0\n[   11.601032] Out of memory: Killed process 669 (head) total-vm:6136kB, anon-rss:0kB, f"
+     }
+    ]
+   }
+  },
+  "ended": "2026-11-14T12:48:39Z"
+ },
+ "run4_shrink_under_use": {
+  "started": "2026-11-14T12:53:55Z",
+  "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet",
+  "cloud-hypervisor": {
+   "version": "v54.0",
+   "virtio-mem-sparse": {
+    "cpus": {
+     "boot_vcpus": 4,
+     "max_vcpus": 4
+    },
+    "memory": {
+     "size": 512,
+     "hotplug_method": "VirtioMem",
+     "hotplug_size": 1536
+    },
+    "balloon_mib": 0,
+    "cmdline_extra": " maxcpus=1 memhp_default_state=online_movable",
+    "sparse": true,
+    "build_boot_to_guest_ms": 227.6,
+    "build_guest": {
+     "memtotal_mb": 480,
+     "online": "0",
+     "present": "0-3",
+     "available_mb": 453
+    },
+    "build_rss": {
+     "VmRSS": 78,
+     "RssAnon": 73,
+     "RssFile": 5
+    },
+    "snapshot_ms": 394.2,
+    "snapshot_files": {
+     "config.json": {
+      "mib": 0.0,
+      "allocated_mib": 0.0
+     },
+     "memory-ranges": {
+      "mib": 512.0,
+      "allocated_mib": 512.0
+     },
+     "state.json": {
+      "mib": 0.1,
+      "allocated_mib": 0.1
+     }
+    },
+    "sparse_ms": 315.0,
+    "snapshot_files_sparse": {
+     "config.json": {
+      "mib": 0.0,
+      "allocated_mib": 0.0
+     },
+     "memory-ranges": {
+      "mib": 512.0,
+      "allocated_mib": 55.7
+     },
+     "state.json": {
+      "mib": 0.1,
+      "allocated_mib": 0.1
+     }
+    },
+    "clones": [
+     {
+      "restore_ms": 28.9,
+      "snapshot_load_ms": 21.8,
+      "rss_after_restore": {
+       "VmRSS": 78,
+       "RssAnon": 73,
+       "RssFile": 5
+      },
+      "first_guest_ms": 0.9,
+      "guest": {
+       "memtotal_mb": 480,
+       "online": "0",
+       "present": "0-3",
+       "available_mb": 453
+      },
+      "rss_after_command": {
+       "VmRSS": 78,
+       "RssAnon": 73,
+       "RssFile": 5
+      },
+      "log": [
+       "tio-mem-sparse-c0/restore\", prefault: false, memory_restore_mode: CopyOnWrite, net_fds: None, vfio_fds: None, iommufd_fd: None, resume: true, zone_updates: [] }",
+       ": <vmm> WARN:vmm/src/vm.rs:1405 -- Restore (mode=copyonwrite): requires non-resizable private RAM without passthrough, NUMA binding or KSM, falling back to copy",
+       "cloud-hypervisor:   0.022021s: <vmm> INFO:event_monitor/src/lib.rs:113 -- Event: source = vm event = restored "
+      ],
+      "resize": {
+       "up_1024": {
+        "vmm": {
+         "ms": 20.8,
+         "memory_actual_mib": 1024,
+         "reached": true
+        },
+        "total_ms": 21.1,
+        "guest": {
+         "memtotal_mb": 992,
+         "online": "0",
+         "present": "0-3",
+         "available_mb": 949
+        },
+        "rss": {
+         "VmRSS": 88,
+         "RssAnon": 83,
+         "RssFile": 5
+        }
+       },
+       "down_512": {
+        "vmm": {
+         "ms": 20.6,
+         "memory_actual_mib": 512,
+         "reached": true
+        },
+        "total_ms": 22.0,
+        "guest": {
+         "memtotal_mb": 480,
+         "online": "0",
+         "present": "0-3",
+         "available_mb": 445
+        },
+        "rss": {
+         "VmRSS": 86,
+         "RssAnon": 81,
+         "RssFile": 5
+        }
+       },
+       "up_2048": {
+        "vmm": {
+         "ms": 20.7,
+         "memory_actual_mib": 2048,
+         "reached": true
+        },
+        "total_ms": 21.3,
+        "guest": {
+         "memtotal_mb": 2016,
+         "online": "0",
+         "present": "0-3",
+         "available_mb": 1945
+        },
+        "rss": {
+         "VmRSS": 104,
+         "RssAnon": 99,
+         "RssFile": 5
+        }
+       },
+       "down_512_again": {
+        "vmm": {
+         "ms": 20.8,
+         "memory_actual_mib": 512,
+         "reached": true
+        },
+        "total_ms": 21.8,
+        "guest": {
+         "memtotal_mb": 480,
+         "online": "0",
+         "present": "0-3",
+         "available_mb": 445
+        },
+        "rss": {
+         "VmRSS": 102,
+         "RssAnon": 97,
+         "RssFile": 5
+        }
+       },
+       "cpus_up_2": {
+        "ms": 29.9,
+        "exit": 0,
+        "online": 2,
+        "stderr": ""
+       },
+       "cpus_down_1": {
+        "ms": 32.8,
+        "exit": 0,
+        "online": 1,
+        "stderr": ""
+       },
+       "used_up_1024": {
+        "vmm": {
+         "ms": 20.8,
+         "memory_actual_mib": 1024,
+         "reached": true
+        }
+       },
+       "used_fill_600": "0",
+       "used_guest": {
+        "memtotal_mb": 992,
+        "online": "0",
+        "present": "0-3",
+        "available_mb": 346
+       },
+       "used_down_512": {
+        "vmm": {
+         "ms": 10013.0,
+         "memory_actual_mib": 768,
+         "reached": false
+        },
+        "total_ms": 10014.5
+       },
+       "used_down_512_guest": {
+        "memtotal_mb": 736,
+        "online": "0",
+        "present": "0-3",
+        "available_mb": 102
+       },
+       "used_dmesg": ""
+      }
+     }
+    ]
+   },
+   "balloon-sparse": {
+    "cpus": {
+     "boot_vcpus": 4,
+     "max_vcpus": 4
+    },
+    "memory": {
+     "size": 2048
+    },
+    "balloon_mib": 1536,
+    "cmdline_extra": " maxcpus=1",
+    "sparse": true,
+    "build_boot_to_guest_ms": 293.3,
+    "build_balloon": {
+     "ms": 268.2,
+     "memory_actual_mib": 512,
+     "reached": true
+    },
+    "build_guest": {
+     "memtotal_mb": 454,
+     "online": "0",
+     "present": "0-3",
+     "available_mb": 353
+    },
+    "build_rss": {
+     "VmRSS": 114,
+     "RssAnon": 109,
+     "RssFile": 4
+    },
+    "snapshot_ms": 2689.5,
+    "snapshot_files": {
+     "config.json": {
+      "mib": 0.0,
+      "allocated_mib": 0.0
+     },
+     "memory-ranges": {
+      "mib": 2048.0,
+      "allocated_mib": 2048.1
+     },
+     "state.json": {
+      "mib": 0.1,
+      "allocated_mib": 0.1
+     }
+    },
+    "sparse_ms": 1184.3,
+    "snapshot_files_sparse": {
+     "config.json": {
+      "mib": 0.0,
+      "allocated_mib": 0.0
+     },
+     "memory-ranges": {
+      "mib": 2048.0,
+      "allocated_mib": 82.0
+     },
+     "state.json": {
+      "mib": 0.1,
+      "allocated_mib": 0.1
+     }
+    },
+    "clones": [
+     {
+      "restore_ms": 26.0,
+      "snapshot_load_ms": 9.7,
+      "rss_after_restore": {
+       "VmRSS": 6,
+       "RssAnon": 1,
+       "RssFile": 5
+      },
+      "first_guest_ms": 22.2,
+      "guest": {
+       "memtotal_mb": 454,
+       "online": "0",
+       "present": "0-3",
+       "available_mb": 353
+      },
+      "rss_after_command": {
+       "VmRSS": 31,
+       "RssAnon": 4,
+       "RssFile": 27
+      },
+      "log": [
+       "balloon-sparse-c0/restore\", prefault: false, memory_restore_mode: CopyOnWrite, net_fds: None, vfio_fds: None, iommufd_fd: None, resume: true, zone_updates: [] }",
+       "cloud-hypervisor:   0.009215s: <vmm> INFO:event_monitor/src/lib.rs:113 -- Event: source = vm event = restored "
+      ],
+      "resize": {
+       "up_1024": {
+        "vmm": {
+         "ms": 352.5,
+         "memory_actual_mib": 1024,
+         "reached": true
+        },
+        "total_ms": 353.0,
+        "guest": {
+         "memtotal_mb": 966,
+         "online": "0",
+         "present": "0-3",
+         "available_mb": 658
+        },
+        "rss": {
+         "VmRSS": 40,
+         "RssAnon": 12,
+         "RssFile": 27
+        }
+       },
+       "down_512": {
+        "vmm": {
+         "ms": 104.0,
+         "memory_actual_mib": 512,
+         "reached": true
+        },
+        "total_ms": 104.9,
+        "guest": {
+         "memtotal_mb": 454,
+         "online": "0",
+         "present": "0-3",
+         "available_mb": 353
+        },
+        "rss": {
+         "VmRSS": 39,
+         "RssAnon": 12,
+         "RssFile": 27
+        }
+       },
+       "up_2048": {
+        "vmm": {
+         "ms": 794.0,
+         "memory_actual_mib": 2048,
+         "reached": true
+        },
+        "total_ms": 794.4,
+        "guest": {
+         "memtotal_mb": 1990,
+         "online": "0",
+         "present": "0-3",
+         "available_mb": 1661
+        },
+        "rss": {
+         "VmRSS": 57,
+         "RssAnon": 29,
+         "RssFile": 27
+        }
+       },
+       "down_512_again": {
+        "vmm": {
+         "ms": 265.6,
+         "memory_actual_mib": 512,
+         "reached": true
+        },
+        "total_ms": 265.8,
+        "guest": {
+         "memtotal_mb": 454,
+         "online": "0",
+         "present": "0-3",
+         "available_mb": 352
+        },
+        "rss": {
+         "VmRSS": 56,
+         "RssAnon": 29,
+         "RssFile": 27
+        }
+       },
+       "cpus_up_2": {
+        "ms": 316.5,
+        "exit": 0,
+        "online": 2,
+        "stderr": ""
+       },
+       "cpus_down_1": {
+        "ms": 45.9,
+        "exit": 0,
+        "online": 1,
+        "stderr": ""
+       },
+       "used_up_1024": {
+        "vmm": {
+         "ms": 102.4,
+         "memory_actual_mib": 1024,
+         "reached": true
+        }
+       },
+       "used_fill_600": "0",
+       "used_guest": {
+        "memtotal_mb": 966,
+        "online": "0",
+        "present": "0-3",
+        "available_mb": 265
+       },
+       "used_down_512": {
+        "vmm": {
+         "ms": 10001.2,
+         "memory_actual_mib": 723,
+         "reached": false
+        },
+        "total_ms": 10001.5
+       }
+      },
+      "error": "GuestUnavailable: guest connection closed",
+      "trace": "ine 249, in ch_resizes\n  File \"<stdin>\", line 75, in facts\n  File \"/var/lib/kolla/venv/lib/python3.12/site-packages/sandredu/guest_client.py\", line 212, in exec\n    resp = self.request(\n           ^^^^^^^^^^^^^\n  File \"/var/lib/kolla/venv/lib/python3.12/site-packages/sandredu/guest_client.py\", line 161, in request\n    frame = self._recv()\n            ^^^^^^^^^^^^\n  File \"/var/lib/kolla/venv/lib/python3.12/site-packages/sandredu/guest_client.py\", line 141, in _recv\n    (n,) = struct.unpack(\">I\", _recv_exact(sock, 4))\n                               ^^^^^^^^^^^^^^^^^^^^\n  File \"/var/lib/kolla/venv/lib/python3.12/site-packages/sandredu/guest_client.py\", line 44, in _recv_exact\n    raise GuestUnavailable(\"guest connection closed\")\nsandredu.guest_client.GuestUnavailable: guest connection closed\n",
+      "serial": "[   24.110759] Out of memory: Killed process 620 (sandredu-guest) total-vm:2976kB, anon-rss:0kB, file-rss:56kB, shmem-rss:0kB, UID:0 pgtables:52kB oom_score_adj:0\n"
+     }
+    ]
+   }
+  },
+  "ended": "2026-11-14T12:54:31Z"
+ }
+}

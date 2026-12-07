@@ -1,0 +1,2 @@
+agent started 2026-11-12 18:17:00; sandredu_agent Up 2 minutes (healthy)
+host-check CRITICAL lines since then: 0

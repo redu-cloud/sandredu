@@ -1,0 +1,4 @@
+/etc/kolla/sandredu-api/sandredu.conf:0
+/etc/kolla/sandredu-conductor/sandredu.conf:0
+/etc/kolla/sandredu-conductor/sandredu.conf:warm_plan_interval = 2
+network deleted

@@ -1,0 +1,73 @@
+---
+# Standalone play for sandredu, run with kolla-ansible's own environment:
+#   kolla-ansible deploy -i <inventory> --playbook <kolla-ansible share>/ansible/sandredu.yml
+# install-into-kolla-ansible.sh copies this file next to site.yml so group_vars, plugins and roles resolve.
+# Upstream, the last play becomes an entry in site.yml and enable_sandredu joins the group_by list there.
+- name: Gather facts
+  import_playbook: gather-facts.yml
+
+# Tagged `always`, as site.yml's: without it `--tags loadbalancer` (or `--tags sandredu`) skipped this play, the
+# groups below did not exist, and every later play matched no host and did nothing.
+- name: Group hosts based on configuration
+  hosts: all
+  gather_facts: false
+  tags: always
+  tasks:
+    - name: Group hosts based on Kolla action
+      ansible.builtin.group_by:
+        key: "kolla_action_{{ kolla_action }}"
+      changed_when: false
+
+    - name: Group hosts based on enabled services
+      ansible.builtin.group_by:
+        key: "{{ item }}"
+      changed_when: false
+      loop:
+        - "enable_sandredu_{{ enable_sandredu | default(false) | bool }}"
+        - "enable_loadbalancer_{{ enable_loadbalancer | default(false) | bool }}"
+
+# As site.yml's loadbalancer play does for each service: HAProxy's frontends for sandredu's API on the VIP, and with
+# ProxySQL the database user sandredu's services log in as (loadbalancer-config imports haproxy-config and
+# proxysql-config). Without it, a deploy with ProxySQL (2025.1's default) stopped at the database sync, and nothing
+# listened on the VIP at the catalog's endpoints; the single-node test VM had both turned off (found by the review
+# for the three-machine test, 2026-11-12).
+- name: Configure the loadbalancer for sandredu
+  gather_facts: false
+  hosts:
+    - loadbalancer
+    - "&enable_loadbalancer_True"
+  serial: '{{ kolla_serial|default("0") }}'
+  tags:
+    - sandredu
+    - loadbalancer
+  tasks:
+    - name: HAProxy frontends and the ProxySQL user for sandredu
+      ansible.builtin.include_role:
+        name: sandredu
+        tasks_from: loadbalancer
+      when:
+        - enable_sandredu | default(false) | bool
+        - kolla_action in ['deploy', 'reconfigure', 'upgrade', 'config']
+    - name: Restart the loadbalancer containers whose configuration changed
+      ansible.builtin.include_role:
+        name: loadbalancer
+        tasks_from: check-containers
+      when:
+        - enable_sandredu | default(false) | bool
+        - enable_haproxy | bool
+        - kolla_action in ['deploy', 'reconfigure', 'upgrade']
+
+- name: Apply role sandredu
+  gather_facts: false
+  hosts:
+    - sandredu-api
+    - sandredu-conductor
+    - sandredu-agent
+    - "&enable_sandredu_True"
+  serial: '{{ serial|default("0") }}'
+  max_fail_percentage: >-
+    {{ sandredu_max_fail_percentage |
+       default(kolla_max_fail_percentage) |
+       default(100) }}
+  roles:
+    - { role: sandredu, tags: sandredu }

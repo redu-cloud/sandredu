@@ -1,0 +1,3 @@
+exit 2
+2026-11-12 18:19:31.744 1067 CRITICAL sandredu.cmd.agent [-] this host cannot run sandredu-agent as configured: the integration bridge br-sandredu-missing does not exist ([agent] ovs_bridge)
+2026-11-12 18:19:31.745 1067 CRITICAL sandredu.cmd.agent [-] sandredu-agent refuses to start (1 problem(s) above; docs/install/manual.md, Requirements)

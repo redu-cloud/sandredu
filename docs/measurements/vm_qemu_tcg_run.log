@@ -1,0 +1,36 @@
+== in the containers 16:56:37
+deployed: c76f0240950a6d062010c5c9ae29fdd81dbaf274
+sandredu_agent /dev/kvm: ls: cannot access '/dev/kvm': No such file or directory
+sandredu_agent /dev/vhost-vsock: crw-rw---- 1 root 993 10, 241 Nov 12 16:54 /dev/vhost-vsock
+sandredu_agent qemu: QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)
+sandredu_vmm /dev/kvm: ls: cannot access '/dev/kvm': No such file or directory
+sandredu_vmm /dev/vhost-vsock: crw-rw---- 1 root 993 10, 241 Nov 12 16:54 /dev/vhost-vsock
+sandredu_vmm qemu: QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18)
+qemu -accel kvm in sandredu_vmm: exit 1: Could not access KVM kernel module: No such file or directory qemu-system-x86_64: -accel kvm: failed to initialize kvm: No such file or directory 
+vhost_vsock: loaded, persisted: # Ansible managed
+vhost_vsock 
+agent configuration: engines = qemu; [qemu] qemu_bin = /usr/bin/qemu-system-x86_64 accel = tcg cgroup_limits = True unprivileged = True  
+== template ubuntu-node-qemu 16:56:42
+75b41a22-11ee-4ad0-bc1d-5d3c0551b1f8
+  }
+]
+== end to end 16:56:53
+{"template": "ubuntu-node-qemu", "create": {"ms": 543.4, "path": "warm", "host": "sandredu-aio"}, "command": {"exit_code": 0, "stdout": "sandredu-guest\n6.18.56+\n QEMU TCG CPU version 2.5+", "ms": 479.1}, "files": {"put_get_equal": true, "guest_size": "65536"}, "dns": {"exit_code": 0, "stdout": "2a04:4e42:200::223 pypi.org", "ms": 211.3}, "allowed_site": {"exit_code": 0, "stdout": "200", "ms": 1112.8}, "refused_site": {"exit_code": 35, "stdout": "000", "ms": 660.1}, "metadata": {"exit_code": 52, "stdout": "000", "ms": 189.5}, "denied_command": {"status": 403}, "events": {"egress.connect": 2, "egress.refused": 0, "exec.request": 0, "rule.deny": 0}, "denied_hosts": [], "refused_reasons": [], "delete": {"gone": 404, "ms": 188.2}, "ok": false}
+== link-local refused 16:56:57
+{"template": "ubuntu-node-qemu", "metadata": {"exit_code": 52, "stdout": "000"}, "metadata_by_name": {"exit_code": 0, "stdout": "403"}, "site": {"exit_code": 0, "stdout": "200"}, "dns": {"exit_code": 0, "stdout": "2a04:4e42:600::223 pypi.org"}, "refused_records": [{"reason": "local", "refused": {"busy": 0, "rate": 0, "local": 1}, "dst_ip": "169.254.169.254", "dst_port": 80, "max_connections": 256, "connect_rate": 50.0}], "ok": false}
+== isolation 16:57:03
+{"a": "10.250.0.66", "b": "10.250.2.249", "a_host": "sandredu-aio", "b_host": "sandredu-aio", "client": {"status": 200, "exit_code": 3, "stdout": "timeout\n"}, "server": {"exit_code": 0, "signal": null, "stdout": "", "stderr": "", "stdout_truncated": false, "stderr_truncated": false, "duration_ms": 9626.939, "timings": {"api_total_ms": 9633.4, "shim_round_trip_ms": 9631.009}}, "result": "isolated"}
+== warm create to first command, 20, quiet host 16:57:14
+    "failed": 0
+  }
+]
+== exec, 100 16:58:15
+{"n": 100, "ok": 100, "failed": 0, "median_ms": 36.75, "p95_ms": 103.81, "p99_ms": 159.33, "min_ms": 25.84, "max_ms": 166.77, "median_guest_cmd_ms": 29.41}
+== cold, 1 then 5 16:58:21
+7ce12c3a-4c20-447d-a244-f4a38dda448d
+  }
+]
+    "median_first_cmd_ms": 408.4
+  }
+]
+== run done 16:58:45

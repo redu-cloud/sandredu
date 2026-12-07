@@ -1,0 +1,147 @@
+#!/usr/bin/env bash
+# Build the desktop-browser template's root filesystem without host root:
+#   1. verified downloads: the Ubuntu 24.04 base tarball (SHA256SUMS signed by the Ubuntu CD image key, checked with
+#      gpgv) and Mozilla's apt key (fingerprint checked);
+#   2. `podman build` (rootless) of the Containerfile: Xfce, TigerVNC, noVNC, Firefox from Mozilla's apt repository;
+#   3. `podman export` unpacked inside `podman unshare` (a user namespace where you are uid 0, so file owners are
+#      kept), the guest agent added as /sbin/sandredu-guest (init), then `mkfs.ext4 -d` into rootfs.ext4.
+# Output: <cache>/templates/desktop-browser/{rootfs.ext4, template.json, packages.txt}
+# The kernel is not built here: the template reuses the guest kernel image already in Glance (README).
+#
+# Usage: templates/desktop-browser/build.sh
+# Environment:
+#   SANDREDU_CACHE   downloads, work and output (default: the main checkout's .cache, shared by its worktrees)
+#   GUEST_BIN        the guest agent, with boot hooks (default: guest/target/x86_64-unknown-linux-musl/release/
+#                    sandredu-guest of this checkout; build it first, see CONTRIBUTING.md)
+#   IMAGE            the podman image to build (default: localhost/sandredu-desktop-browser:build)
+#   BUILD_LAYERS     1 keeps podman's build cache between runs (faster rebuilds, more disk); default 0
+#   MIN_FREE_GB      disk that must stay free on the host after each step (default 30)
+#   IMAGE_ONLY       1 builds the podman image only (enough for smoke-test.sh), no root filesystem
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+TOP="$(git -C "$HERE" rev-parse --show-toplevel)"
+MAIN="$(cd "$(git -C "$HERE" rev-parse --path-format=absolute --git-common-dir)/.." && pwd)"
+CACHE="${SANDREDU_CACHE:-$MAIN/.cache}"
+GUEST_BIN="${GUEST_BIN:-$TOP/guest/target/x86_64-unknown-linux-musl/release/sandredu-guest}"
+IMAGE="${IMAGE:-localhost/sandredu-desktop-browser:build}"
+BUILD_LAYERS="${BUILD_LAYERS:-0}"
+MIN_FREE_GB="${MIN_FREE_GB:-30}"
+NAME=desktop-browser
+
+UBUNTU_BASE_URL="https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release"
+UBUNTU_BASE="ubuntu-base-24.04.5-base-amd64.tar.gz"
+UBUNTU_KEYRING=/usr/share/keyrings/ubuntu-archive-keyring.gpg     # holds the Ubuntu CD image key (2012)
+MOZILLA_KEY_URL="https://packages.mozilla.org/apt/repo-signing-key.gpg"
+MOZILLA_FPR="35BAA0B33E9EB396F59CA838C0BA5CE6DC6315A3"            # https://support.mozilla.org/kb/install-firefox-linux
+BOOT_ARGS="console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet"
+
+DL_UB="$CACHE/downloads/ubuntu-base-noble"
+DL_MOZ="$CACHE/downloads/mozilla-apt"
+WORK="$CACHE/work/$NAME"
+OUT="$CACHE/templates/$NAME"
+
+need_disk() {   # $1: GB the next step may write
+    local free_gb
+    free_gb=$(( $(df -Pk "$CACHE" | awk 'NR==2 {print $4}') / 1024 / 1024 ))
+    if [ "$free_gb" -lt $(( MIN_FREE_GB + $1 )) ]; then
+        echo "build.sh: ${free_gb} GB free; the next step needs about $1 GB and ${MIN_FREE_GB} GB must stay free" >&2
+        exit 1
+    fi
+}
+
+[ -x "$GUEST_BIN" ] || { echo "build.sh: no guest agent at $GUEST_BIN (build it first, see CONTRIBUTING.md)" >&2; exit 1; }
+# the boot hooks are what start the desktop at boot: a guest agent without them would leave it to the warm-up alone
+grep -q /etc/sandredu/boot.d "$GUEST_BIN" \
+    || { echo "build.sh: $GUEST_BIN has no boot hooks (/etc/sandredu/boot.d); rebuild it from this checkout" >&2; exit 1; }
+mkdir -p "$DL_UB" "$DL_MOZ" "$WORK" "$OUT"
+
+# 1. downloads, verified
+curl -fsSL -o "$DL_UB/SHA256SUMS" "$UBUNTU_BASE_URL/SHA256SUMS"
+curl -fsSL -o "$DL_UB/SHA256SUMS.gpg" "$UBUNTU_BASE_URL/SHA256SUMS.gpg"
+gpgv --keyring "$UBUNTU_KEYRING" "$DL_UB/SHA256SUMS.gpg" "$DL_UB/SHA256SUMS"
+if [ ! -f "$DL_UB/$UBUNTU_BASE" ]; then
+    curl -fsSL -o "$DL_UB/$UBUNTU_BASE.part" "$UBUNTU_BASE_URL/$UBUNTU_BASE"
+    mv -f "$DL_UB/$UBUNTU_BASE.part" "$DL_UB/$UBUNTU_BASE"
+fi
+(cd "$DL_UB" && grep " \*$UBUNTU_BASE\$" SHA256SUMS | sed 's/ \*/  /' | sha256sum -c -)
+[ -f "$DL_MOZ/repo-signing-key.gpg" ] || curl -fsSL -o "$DL_MOZ/repo-signing-key.gpg" "$MOZILLA_KEY_URL"
+got_fpr=$(gpg --show-keys --with-colons "$DL_MOZ/repo-signing-key.gpg" | awk -F: '$1=="fpr" {print $10; exit}')
+[ "$got_fpr" = "$MOZILLA_FPR" ] || { echo "build.sh: Mozilla key fingerprint $got_fpr, expected $MOZILLA_FPR" >&2; exit 1; }
+echo "build.sh: Mozilla key fingerprint $got_fpr OK"
+
+# 2. the image (the previous output goes first: it is rebuilt below, and the disk is needed)
+rm -f "$OUT/rootfs.ext4" "$OUT/template.json"
+need_disk 2
+CTX="$WORK/context"
+rm -rf "$CTX"; mkdir -p "$CTX"
+cp -a "$HERE/Containerfile" "$HERE/apt" "$HERE/rootfs" "$CTX/"
+ln -f "$DL_UB/$UBUNTU_BASE" "$CTX/$UBUNTU_BASE" 2>/dev/null || cp -f "$DL_UB/$UBUNTU_BASE" "$CTX/$UBUNTU_BASE"
+cp -f "$DL_MOZ/repo-signing-key.gpg" "$CTX/mozilla-repo-signing-key.asc"
+layers=false; [ "$BUILD_LAYERS" = 1 ] && layers=true
+podman build --layers="$layers" --pull=never --build-arg "UBUNTU_BASE=$UBUNTU_BASE" -t "$IMAGE" -f "$CTX/Containerfile" "$CTX"
+rm -rf "$CTX"
+podman run --rm --network=none "$IMAGE" dpkg-query -W -f '${Package} ${Version}\n' >"$OUT/packages.txt"
+FIREFOX_VERSION=$(awk '$1=="firefox" {print $2}' "$OUT/packages.txt")
+
+if [ "${IMAGE_ONLY:-0}" = 1 ]; then
+    echo "build.sh: image $IMAGE built (IMAGE_ONLY=1: no root filesystem)"
+    exit 0
+fi
+
+# 3. the root filesystem (about 1.4 GB unpacked, then 1.2 GB in the ext4 image, measured 19 Nov)
+need_disk 3
+EXPORT_CTR="sandredu-desktop-browser-export-$$"
+podman create --name "$EXPORT_CTR" --network=none "$IMAGE" /bin/true >/dev/null
+trap 'podman rm -f "$EXPORT_CTR" >/dev/null 2>&1 || true' EXIT
+# The step runs in the user namespace; its stdin is the exported container's tar.
+UNSHARE_STEP=$(cat <<'EOS'
+GUEST="$1"; WORK="$2"; OUT="$3"
+R="$WORK/root"
+rm -rf "$R"; mkdir -p "$R"
+# device nodes cannot be made in a user namespace; the guest mounts devtmpfs on /dev at boot
+tar -x -p --numeric-owner --exclude='./dev/*' --exclude='dev/*' -f - -C "$R"
+install -m 0755 -o 0 -g 0 "$GUEST" "$R/sbin/sandredu-guest"
+mkdir -p "$R/overlay" "$R/newroot" "$R/lower" "$R/root"
+# podman leaves its own versions of these three; a sandbox's are set here (resolver: scripts/build-template.sh)
+echo sandbox >"$R/etc/hostname"
+printf '127.0.0.1 localhost\n127.0.1.1 sandbox\n::1 localhost ip6-localhost ip6-loopback\n' >"$R/etc/hosts"
+rm -f "$R/etc/resolv.conf"; printf 'nameserver 169.254.0.1\n' >"$R/etc/resolv.conf"
+# no machine id in the image: desktop-start makes one in the template boot
+: >"$R/etc/machine-id"; rm -f "$R/var/lib/dbus/machine-id"
+rm -rf "$R/var/cache/apt/archives/"*.deb "$R/var/lib/apt/lists/"* "$R/tmp/"* "$R/var/tmp/"*
+# sanity: what the guest needs to boot and what the desktop needs to start
+for f in sbin/sandredu-guest usr/bin/bash usr/local/bin/desktop-start etc/sandredu/boot.d/50-desktop usr/bin/Xtigervnc \
+         usr/lib/firefox/firefox; do
+    [ -x "$R/$f" ] || { echo "build.sh: $f missing in the root filesystem" >&2; exit 1; }
+done
+SIZE_MB=$(( $(du -sm "$R" | cut -f1) * 12 / 10 + 256 ))
+rm -f "$OUT/rootfs.ext4"
+mkfs.ext4 -q -F -L sandredu-root -O ^has_journal -d "$R" "$OUT/rootfs.ext4" "${SIZE_MB}M"
+rm -rf "$R"
+EOS
+)
+podman export "$EXPORT_CTR" | podman unshare bash -euo pipefail -c "$UNSHARE_STEP" unshare-step "$GUEST_BIN" "$WORK" "$OUT"
+podman rm -f "$EXPORT_CTR" >/dev/null; trap - EXIT
+
+cat >"$OUT/template.json" <<EOF
+{
+  "name": "$NAME",
+  "engine": "firecracker",
+  "rootfs": "rootfs.ext4",
+  "kernel": "the guest kernel image already in Glance (the one ubuntu-node uses): see README.md",
+  "vcpus": 2,
+  "memory_mb": 2048,
+  "disk_gb": 4,
+  "warmup": [["/usr/local/bin/desktop-start"]],
+  "boot_hooks": ["/etc/sandredu/boot.d/50-desktop"],
+  "ports": {"novnc": 6080},
+  "rootfs_source": "$UBUNTU_BASE sha256 $(sha256sum "$DL_UB/$UBUNTU_BASE" | cut -d' ' -f1) (SHA256SUMS signature checked) + Ubuntu archive packages + firefox $FIREFOX_VERSION from packages.mozilla.org (key $MOZILLA_FPR); package list in packages.txt",
+  "guest_agent_sha256": "$(sha256sum "$GUEST_BIN" | cut -d' ' -f1)",
+  "rootfs_sha256": "$(sha256sum "$OUT/rootfs.ext4" | cut -d' ' -f1)",
+  "boot_args": "$BOOT_ARGS",
+  "built_at": "$(date -u +%FT%TZ)"
+}
+EOF
+ls -la "$OUT"
+du -sh --apparent-size "$OUT/rootfs.ext4"; du -sh "$OUT/rootfs.ext4"
+echo "build.sh: image $IMAGE kept for smoke-test.sh; remove it with: podman rmi $IMAGE"

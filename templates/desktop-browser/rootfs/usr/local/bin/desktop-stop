@@ -1,0 +1,26 @@
+#!/bin/bash
+# desktop-stop: stop the sandbox desktop (every process of the user "desktop": Firefox, Xfce, noVNC, the VNC
+# server). desktop-start brings it back. The password file stays.
+set -u
+DESKTOP_USER=${DESKTOP_USER:-desktop}
+[ "$(id -u)" = 0 ] || { echo "desktop-stop: run as root" >&2; exit 1; }
+uid=$(id -u "$DESKTOP_USER") || exit 1
+pkill -TERM -u "$uid" 2>/dev/null
+for _ in $(seq 1 25); do
+    pgrep -u "$uid" >/dev/null || break
+    sleep 0.2
+done
+# Then KILL, and wait until they are gone: a process still exiting keeps its port (6080) and its display, and a
+# desktop-start right after would find it "running" (measured in a microVM clone, where exits are slow: the port
+# answered 18 ms after the next start, the old websockify).
+pkill -KILL -u "$uid" 2>/dev/null
+for _ in $(seq 1 50); do
+    pgrep -u "$uid" >/dev/null || break
+    sleep 0.2
+done
+if pgrep -u "$uid" >/dev/null; then
+    echo "desktop-stop: processes of $DESKTOP_USER still running after KILL: $(pgrep -u "$uid" -l | paste -sd' ')" >&2
+    exit 1
+fi
+rm -f /tmp/.X1-lock /tmp/.X11-unix/X1 "/run/user/$uid/bus"
+echo "desktop-stop: stopped"

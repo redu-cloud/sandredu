@@ -1,0 +1,39 @@
+name: Bug report
+description: Something in sandredu does not work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you saw (commands, API calls, errors).
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: >-
+        The relevant lines of sandredu-api, -conductor, -agent logs or the sandbox's event log. Remove secrets.
+        For a hang, a thread dump (kill -USR2 <pid> of the agent, conductor, vmm or owner process); for memory
+        that grows, two memory reports an hour apart (kill -USR1 <pid>); operator guide section 8.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: sandredu version or commit
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installed with
+      options: [Kolla-Ansible, manual install, other]
+  - type: input
+    id: openstack
+    attributes:
+      label: OpenStack release
+      placeholder: 2026.2
+  - type: dropdown
+    id: engine
+    attributes:
+      label: Engine
+      options: [Firecracker, Cloud Hypervisor, other]

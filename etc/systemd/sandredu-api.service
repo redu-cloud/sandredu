@@ -1,0 +1,18 @@
+[Unit]
+Description=sandredu API (uWSGI)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=sandredu
+Group=sandredu
+ExecStart=/opt/sandredu/bin/uwsgi --ini /etc/sandredu/sandredu-api-uwsgi.ini
+Restart=on-failure
+# /run/sandredu, owned by the service user: [oslo_concurrency] lock_path (oslo.messaging's queue manager locks there)
+RuntimeDirectory=sandredu
+RuntimeDirectoryPreserve=yes
+# SIGTERM (the default KillSignal): with die-on-term uWSGI finishes running requests and exits 0 (measured: 1.3 s);
+# SIGQUIT would make it reload instead, which fails with the pyuwsgi wheel. No ExecReload for the same reason.
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,17 @@
+== firecracker: warm create to first command, 20, quiet host 17:05:24
+    "failed": 0
+  }
+]
+== firecracker: exec, 100 17:05:42
+{"n": 100, "ok": 100, "failed": 0, "median_ms": 9.3, "p95_ms": 16.84, "p99_ms": 21.83, "min_ms": 5.75, "max_ms": 22.03, "median_guest_cmd_ms": 1.77}
+== firecracker: cold, 1 then 5 17:05:45
+fc9f8f43-8ae5-4b41-adc5-148e5b7da06d
+  }
+]
+    "median_first_cmd_ms": 108.3
+  }
+]
+== firecracker: end to end, link-local refused 17:05:55
+{"template": "ubuntu-node-v2", "create": {"ms": 269.8, "path": "warm", "host": "sandredu-aio"}, "command": {"exit_code": 0, "stdout": "sandredu-guest\n6.18.56+\n AMD EPYC", "ms": 54.4}, "files": {"put_get_equal": true, "guest_size": "65536"}, "dns": {"exit_code": 0, "stdout": "2a04:4e42:600::223 pypi.org", "ms": 34.6}, "allowed_site": {"exit_code": 0, "stdout": "200", "ms": 495.1}, "refused_site": {"exit_code": 35, "stdout": "000", "ms": 91.8}, "metadata": {"exit_code": 56, "stdout": "000", "ms": 14.0}, "denied_command": {"status": 403}, "events": {"egress.connect": 2, "egress.refused": 1, "exec.request": 7, "rule.deny": 2}, "denied_hosts": ["github.com"], "refused_reasons": ["local"], "delete": {"gone": 404, "ms": 133.6}, "ok": true}
+{"template": "ubuntu-node-v2", "metadata": {"exit_code": 52, "stdout": "000"}, "metadata_by_name": {"exit_code": 0, "stdout": "403"}, "site": {"exit_code": 28, "stdout": "200"}, "dns": {"exit_code": 0, "stdout": "2a04:4e42:400::223 pypi.org"}, "refused_records": [{"reason": "local", "refused": {"busy": 0, "rate": 0, "local": 1}, "dst_ip": "169.254.169.254", "dst_port": 80, "max_connections": 256, "connect_rate": 50.0}], "ok": false}
+== compare done 17:06:04

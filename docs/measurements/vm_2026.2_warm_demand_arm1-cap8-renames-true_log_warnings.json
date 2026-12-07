@@ -1,0 +1,14 @@
+{
+ "/var/log/kolla/sandredu/sandredu-agent.log": {
+  "total": 0,
+  "kinds": []
+ },
+ "/var/log/kolla/sandredu/sandredu-conductor.log": {
+  "total": 0,
+  "kinds": []
+ },
+ "/var/log/kolla/sandredu/sandredu-api.log": {
+  "total": 0,
+  "kinds": []
+ }
+}

@@ -1,0 +1,2 @@
+exit 2; sandredu_sandbox_security_group is empty, so sandboxes of different projects could reach each other on the shared sandbox network: keep the default (sandredu-sandboxes, egress only) or name a group of yours
+check resources left: 0 networks, 0 groups, 0 ports

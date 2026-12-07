@@ -1,0 +1,42 @@
+{
+  "started_utc": "2026-11-07T23:32:20Z",
+  "finished_utc": "2026-11-07T23:32:38Z",
+  "template": "ubuntu-node-v2",
+  "concurrency": 1,
+  "summary": {
+    "cycles": 24,
+    "ok": 24,
+    "failed": 0,
+    "paths": {
+      "warm": 14,
+      "cold": 10
+    },
+    "errors": {},
+    "first_errors": []
+  },
+  "reports": [
+    {
+      "t_s": 17.7,
+      "cycles": 24,
+      "ok": 24,
+      "failed": 0,
+      "window": 24,
+      "window_failed": 0,
+      "window_cold": 10,
+      "create_ms_median": 135.0,
+      "create_ms_p95": 2267.4,
+      "exec_ms_median": 72.4,
+      "exec_ms_p95": 174.7,
+      "files_ms_median": 35.0,
+      "files_ms_p95": 100.8,
+      "delete_ms_median": 152.3,
+      "delete_ms_p95": 220.8,
+      "total_ms_median": 474.0,
+      "total_ms_p95": 2610.4,
+      "create_ms_median_warm": 55.5,
+      "exec_ms_median_warm": 26.0,
+      "create_ms_median_cold": 414.9,
+      "exec_ms_median_cold": 147.4
+    }
+  ]
+}

@@ -1,0 +1,459 @@
+---
+sandredu_services:
+  sandredu-api:
+    container_name: sandredu_api
+    group: sandredu-api
+    enabled: true
+    image: "{{ sandredu_api_image_full }}"
+    volumes: "{{ sandredu_api_default_volumes + sandredu_api_extra_volumes }}"
+    dimensions: "{{ sandredu_api_dimensions }}"
+    healthcheck: "{{ sandredu_api_healthcheck }}"
+    wsgi: "sandredu.wsgi.api:application"
+    haproxy:
+      sandredu_api:
+        enabled: "{{ enable_sandredu }}"
+        mode: "http"
+        external: false
+        port: "{{ sandredu_api_port }}"
+        listen_port: "{{ sandredu_api_listen_port }}"
+        frontend_http_extra:
+          - "timeout client {{ haproxy_sandredu_api_client_timeout }}"
+          - "timeout http-keep-alive {{ haproxy_sandredu_api_keepalive_timeout }}"
+        backend_http_extra:
+          - "timeout server {{ haproxy_sandredu_api_server_timeout }}"
+          - "http-reuse safe"
+          - "option httpchk GET /healthcheck"
+          - "http-check expect status 200"
+      sandredu_api_external:
+        enabled: "{{ enable_sandredu }}"
+        mode: "http"
+        external: true
+        external_fqdn: "{{ sandredu_external_fqdn }}"
+        port: "{{ sandredu_api_public_port }}"
+        listen_port: "{{ sandredu_api_listen_port }}"
+        frontend_http_extra:
+          - "timeout client {{ haproxy_sandredu_api_client_timeout }}"
+          - "timeout http-keep-alive {{ haproxy_sandredu_api_keepalive_timeout }}"
+        backend_http_extra:
+          - "timeout server {{ haproxy_sandredu_api_server_timeout }}"
+          - "http-reuse safe"
+          - "option httpchk GET /healthcheck"
+          - "http-check expect status 200"
+  # Terminals (docs/terminal.md): the websocket proxy, from the API's image, on the API hosts. Its own frontends: a
+  # websocket lives as long as its terminal (HAProxy's tunnel timeout), unlike an API request.
+  sandredu-wsproxy:
+    container_name: sandredu_wsproxy
+    group: sandredu-api
+    enabled: "{{ enable_sandredu_wsproxy | bool }}"
+    image: "{{ sandredu_api_image_full }}"
+    volumes: "{{ sandredu_wsproxy_default_volumes + sandredu_api_extra_volumes }}"
+    dimensions: "{{ sandredu_api_dimensions }}"
+    healthcheck: "{{ sandredu_wsproxy_healthcheck }}"
+    haproxy:
+      sandredu_wsproxy:
+        enabled: "{{ enable_sandredu_wsproxy | bool }}"
+        mode: "http"
+        external: false
+        port: "{{ sandredu_wsproxy_port }}"
+        listen_port: "{{ sandredu_wsproxy_listen_port }}"
+        backend_http_extra:
+          - "timeout tunnel {{ haproxy_sandredu_wsproxy_tunnel_timeout }}"
+          - "option httpchk GET /healthcheck"
+          - "http-check expect status 200"
+      sandredu_wsproxy_external:
+        enabled: "{{ enable_sandredu_wsproxy | bool }}"
+        mode: "http"
+        external: true
+        external_fqdn: "{{ sandredu_external_fqdn }}"
+        port: "{{ sandredu_wsproxy_public_port }}"
+        listen_port: "{{ sandredu_wsproxy_listen_port }}"
+        backend_http_extra:
+          - "timeout tunnel {{ haproxy_sandredu_wsproxy_tunnel_timeout }}"
+          - "option httpchk GET /healthcheck"
+          - "http-check expect status 200"
+  sandredu-conductor:
+    container_name: sandredu_conductor
+    group: sandredu-conductor
+    enabled: true
+    image: "{{ sandredu_conductor_image_full }}"
+    volumes: "{{ sandredu_conductor_default_volumes + sandredu_conductor_extra_volumes }}"
+    dimensions: "{{ sandredu_conductor_dimensions }}"
+    healthcheck: "{{ sandredu_conductor_healthcheck }}"
+  sandredu-agent:
+    container_name: sandredu_agent
+    group: sandredu-agent
+    enabled: true
+    # KVM, TAP devices, network namespaces, OVS ports and nftables need a privileged container (as nova_libvirt
+    # and neutron agents have).
+    privileged: true
+    image: "{{ sandredu_agent_image_full }}"
+    volumes: "{{ sandredu_agent_default_volumes + sandredu_agent_extra_volumes }}"
+    dimensions: "{{ sandredu_agent_dimensions }}"
+    healthcheck: "{{ sandredu_agent_healthcheck }}"
+  # Parent of every owner process (sandredu-shim + Firecracker) on the host. Long-lived on purpose, like
+  # nova_libvirt for QEMU: its config never includes sandredu.conf, so reconfiguring sandredu does not restart it,
+  # and restarting sandredu_agent leaves running sandboxes alone (docs/decisions.md P9).
+  sandredu-vmm:
+    container_name: sandredu_vmm
+    group: sandredu-agent
+    enabled: true
+    privileged: true
+    image: "{{ sandredu_agent_image_full }}"
+    volumes: "{{ sandredu_vmm_default_volumes + sandredu_agent_extra_volumes }}"
+    dimensions: "{{ sandredu_vmm_dimensions }}"
+    healthcheck: "{{ sandredu_vmm_healthcheck }}"
+
+####################
+# Database
+####################
+sandredu_database_name: "sandredu"
+sandredu_database_user: "{% if use_preconfigured_databases | bool and use_common_mariadb_user | bool %}{{ database_user }}{% else %}sandredu{% endif %}"
+sandredu_database_address: "{{ database_address | put_address_in_context('url') }}:{{ database_port }}"
+sandredu_database_shard_root_user: "{% if enable_proxysql | bool %}root_shard_{{ sandredu_database_shard_id }}{% else %}{{ database_user }}{% endif %}"
+sandredu_database_shard_id: "{{ mariadb_default_database_shard_id | int }}"
+sandredu_database_shard:
+  users:
+    - user: "{{ sandredu_database_user }}"
+      password: "{{ sandredu_database_password }}"
+      shard_id: "{{ sandredu_database_shard_id }}"
+  # one rule with both keys: Kolla 2026.x's proxysql-config writes a query rule for its schema and one for its user;
+  # 2025.1's reads `schema` of every rule, and a rule with only `user` stopped the deploy there ("'dict object' has
+  # no attribute 'schema'", measured in the three-VM test, 2026-11-13)
+  rules:
+    - schema: "{{ sandredu_database_name }}"
+      user: "{{ sandredu_database_user }}"
+      shard_id: "{{ sandredu_database_shard_id }}"
+
+####################
+# Images
+####################
+sandredu_tag: "{{ openstack_tag }}"
+sandredu_image_url: "{{ docker_image_url }}"
+sandredu_api_image: "{{ sandredu_image_url }}sandredu-api"
+sandredu_api_tag: "{{ sandredu_tag }}"
+sandredu_api_image_full: "{{ sandredu_api_image }}:{{ sandredu_api_tag }}"
+sandredu_conductor_image: "{{ sandredu_image_url }}sandredu-conductor"
+sandredu_conductor_tag: "{{ sandredu_tag }}"
+sandredu_conductor_image_full: "{{ sandredu_conductor_image }}:{{ sandredu_conductor_tag }}"
+sandredu_agent_image: "{{ sandredu_image_url }}sandredu-agent"
+sandredu_agent_tag: "{{ sandredu_tag }}"
+sandredu_agent_image_full: "{{ sandredu_agent_image }}:{{ sandredu_agent_tag }}"
+
+sandredu_api_dimensions: "{{ default_container_dimensions }}"
+sandredu_conductor_dimensions: "{{ default_container_dimensions }}"
+sandredu_agent_dimensions: "{{ default_container_dimensions }}"
+# sandredu_vmm holds every owner process and VMM of the host, so a memory limit here caps all its sandboxes
+# together; its own variable, so that a limit set for the agent does not
+sandredu_vmm_dimensions: "{{ default_container_dimensions }}"
+
+sandredu_api_enable_healthchecks: "{{ enable_container_healthchecks }}"
+sandredu_api_healthcheck_test: ["CMD-SHELL", "healthcheck_curl http://{{ api_interface_address | put_address_in_context('url') }}:{{ sandredu_api_listen_port }}"]
+sandredu_api_healthcheck:
+  interval: "{{ default_container_healthcheck_interval }}"
+  retries: "{{ default_container_healthcheck_retries }}"
+  start_period: "{{ default_container_healthcheck_start_period }}"
+  test: "{% if sandredu_api_enable_healthchecks | bool %}{{ sandredu_api_healthcheck_test }}{% else %}NONE{% endif %}"
+  timeout: "{{ default_container_healthcheck_timeout }}"
+# its HTTP health endpoint, as the API's check asks the API. The listen check (healthcheck_listen) never passed on
+# production (27 Nov 2026), for a reason not traced: not the 15-character process name, since it matches the whole
+# command line (pgrep -f; it passed on the build PC for a process named sandredu-wsproxy).
+sandredu_wsproxy_healthcheck_test: ["CMD-SHELL", "healthcheck_curl http://{{ api_interface_address | put_address_in_context('url') }}:{{ sandredu_wsproxy_listen_port }}/healthcheck"]
+sandredu_wsproxy_healthcheck:
+  interval: "{{ default_container_healthcheck_interval }}"
+  retries: "{{ default_container_healthcheck_retries }}"
+  start_period: "{{ default_container_healthcheck_start_period }}"
+  test: "{% if sandredu_api_enable_healthchecks | bool %}{{ sandredu_wsproxy_healthcheck_test }}{% else %}NONE{% endif %}"
+  timeout: "{{ default_container_healthcheck_timeout }}"
+sandredu_conductor_enable_healthchecks: "{{ enable_container_healthchecks }}"
+sandredu_conductor_healthcheck_test: ["CMD-SHELL", "healthcheck_port sandredu-conductor {{ om_rpc_port }}"]
+sandredu_conductor_healthcheck:
+  interval: "{{ default_container_healthcheck_interval }}"
+  retries: "{{ default_container_healthcheck_retries }}"
+  start_period: "{{ default_container_healthcheck_start_period }}"
+  test: "{% if sandredu_conductor_enable_healthchecks | bool %}{{ sandredu_conductor_healthcheck_test }}{% else %}NONE{% endif %}"
+  timeout: "{{ default_container_healthcheck_timeout }}"
+sandredu_agent_enable_healthchecks: "{{ enable_container_healthchecks }}"
+sandredu_agent_healthcheck_test: ["CMD-SHELL", "healthcheck_port sandredu-agent {{ om_rpc_port }}"]
+sandredu_agent_healthcheck:
+  interval: "{{ default_container_healthcheck_interval }}"
+  retries: "{{ default_container_healthcheck_retries }}"
+  start_period: "{{ default_container_healthcheck_start_period }}"
+  test: "{% if sandredu_agent_enable_healthchecks | bool %}{{ sandredu_agent_healthcheck_test }}{% else %}NONE{% endif %}"
+  timeout: "{{ default_container_healthcheck_timeout }}"
+
+sandredu_api_default_volumes:
+  - "{{ node_config_directory }}/sandredu-api/:{{ container_config_directory }}/:ro"
+  - "kolla_logs:/var/log/kolla/"
+  - "{{ (kolla_dev_repos_directory | regex_replace('/+$', '')) ~ '/sandredu:/dev-mode/sandredu' if sandredu_dev_mode | bool else '' }}"
+sandredu_wsproxy_default_volumes:
+  - "{{ node_config_directory }}/sandredu-wsproxy/:{{ container_config_directory }}/:ro"
+  - "kolla_logs:/var/log/kolla/"
+  - "{{ (kolla_dev_repos_directory | regex_replace('/+$', '')) ~ '/sandredu:/dev-mode/sandredu' if sandredu_dev_mode | bool else '' }}"
+sandredu_conductor_default_volumes:
+  - "{{ node_config_directory }}/sandredu-conductor/:{{ container_config_directory }}/:ro"
+  - "kolla_logs:/var/log/kolla/"
+  # template builds unpack images here (docs/oci-templates.md); a build's directory goes when it ends
+  - "{{ 'sandredu_template_builds:/var/lib/sandredu/template-builds' if sandredu_template_builds | bool else '' }}"
+  - "{{ (kolla_dev_repos_directory | regex_replace('/+$', '')) ~ '/sandredu:/dev-mode/sandredu' if sandredu_dev_mode | bool else '' }}"
+sandredu_agent_default_volumes:
+  - "{{ node_config_directory }}/sandredu-agent/:{{ container_config_directory }}/:ro"
+  - "kolla_logs:/var/log/kolla/"
+  - "/dev:/dev"
+  - "/lib/modules:/lib/modules:ro"
+  - "/run/netns:/run/netns:shared"
+  - "/run/openvswitch:/run/openvswitch:shared"
+  # templates, snapshots (memory files) and sandbox disks: local disk, never Ceph (docs/decisions.md P5)
+  - "{{ sandredu_state_path }}:/var/lib/sandredu:shared"
+  - "{{ (kolla_dev_repos_directory | regex_replace('/+$', '')) ~ '/sandredu:/dev-mode/sandredu' if sandredu_dev_mode | bool else '' }}"
+  # Cinder volumes over iSCSI (docs/volumes.md): os-brick's iscsiadm reads the host's initiator name there and talks
+  # to Kolla's iscsid container, as nova_compute does
+  - "{{ 'iscsi_info:/etc/iscsi' if enable_iscsid | bool else '' }}"
+
+sandredu_vmm_default_volumes:
+  - "{{ node_config_directory }}/sandredu-vmm/:{{ container_config_directory }}/:ro"
+  - "kolla_logs:/var/log/kolla/"
+  - "/dev:/dev"
+  - "/lib/modules:/lib/modules:ro"
+  - "/run/netns:/run/netns:shared"
+  - "{{ sandredu_state_path }}:/var/lib/sandredu:shared"
+  - "{{ (kolla_dev_repos_directory | regex_replace('/+$', '')) ~ '/sandredu:/dev-mode/sandredu' if sandredu_dev_mode | bool else '' }}"
+sandredu_vmm_healthcheck:
+  interval: "{{ default_container_healthcheck_interval }}"
+  retries: "{{ default_container_healthcheck_retries }}"
+  start_period: "{{ default_container_healthcheck_start_period }}"
+  test: "{% if sandredu_agent_enable_healthchecks | bool %}{{ sandredu_vmm_healthcheck_test }}{% else %}NONE{% endif %}"
+  timeout: "{{ default_container_healthcheck_timeout }}"
+sandredu_vmm_healthcheck_test: ["CMD-SHELL", "test -S /var/lib/sandredu/vmm.sock"]
+
+sandredu_extra_volumes: "{{ default_extra_volumes }}"
+sandredu_api_extra_volumes: "{{ sandredu_extra_volumes }}"
+sandredu_conductor_extra_volumes: "{{ sandredu_extra_volumes }}"
+sandredu_agent_extra_volumes: "{{ sandredu_extra_volumes }}"
+
+####################
+# OpenStack
+####################
+sandredu_internal_endpoint: "{{ sandredu_internal_fqdn | kolla_url(internal_protocol, sandredu_api_port) }}"
+sandredu_public_endpoint: "{{ sandredu_external_fqdn | kolla_url(public_protocol, sandredu_api_public_port) }}"
+sandredu_logging_debug: "{{ openstack_logging_debug }}"
+sandredu_keystone_user: "sandredu"
+# keystonemiddleware's include_service_catalog (default true): with it, each token is validated with its whole service
+# catalog, cached so (encrypted in memcached), and every request is given it as an X-Service-Catalog header. Nothing in
+# sandredu reads a caller's catalog (its service clients find endpoints through their own credentials), so it is asked
+# for without one (3 Dec 2026; tests/unit/test_token_catalog_off.py).
+sandredu_include_service_catalog: false
+openstack_sandredu_auth: "{{ openstack_auth }}"
+sandredu_api_workers: "{{ openstack_service_workers }}"
+sandredu_api_threads: 8
+# Seconds an API request may take: the longest exec ([api] max_exec_timeout_ms, an hour) plus a minute. Used for
+# uWSGI's HTTP router (http-timeout) and HAProxy's client and server timeouts on sandredu's frontends, which are
+# otherwise 60 s and 1m (kolla-ansible@stable/2026.2:ansible/roles/loadbalancer/defaults/main.yml:165-166), as
+# Kolla's Glance role raises them for uploads (ansible/roles/glance/defaults/main.yml:120-121).
+sandredu_api_request_timeout: 3660
+haproxy_sandredu_api_client_timeout: "{{ sandredu_api_request_timeout }}s"
+haproxy_sandredu_api_server_timeout: "{{ sandredu_api_request_timeout }}s"
+# Kept connections between HAProxy and the API's HTTP router (2 Dec 2026; operator guide, "Tuning for speed"). Off, as
+# Kolla's uWSGI template has it: the router answers every request with Connection: close, so each request through
+# HAProxy opens a new connection to the router and a client's kept connection to HAProxy gains little. On: the router
+# keeps them (http-keepalive) sandredu_api_keepalive_idle_s, which must stay longer than HAProxy keeps an idle connection
+# to a server (it closes them within seconds: pool-purge-delay, 5 s by default, closes half of the idle ones each time);
+# HAProxy keeps a client's idle connection haproxy_sandredu_api_keepalive_timeout (Kolla's default), which must stay
+# longer than the client keeps one (redu: 4 s). In that order (client < HAProxy < router) neither side sends a request
+# on a connection the other has just closed (HAProxy would answer it 502): tools/check_api_keepalive.py.
+sandredu_api_keepalive: false
+sandredu_api_keepalive_idle_s: "{{ sandredu_api_request_timeout }}"
+haproxy_sandredu_api_keepalive_timeout: "10s"
+# how long a deploy or upgrade waits at its end for the API to answer at its internal endpoint (tasks/wait_api.yml)
+sandredu_api_wait_retries: 30
+sandredu_api_wait_delay: 2
+# Kolla's database_max_pool_size is 1; with 8 request threads per API process that makes concurrent creates wait for
+# the one pooled connection or open throwaway overflow connections (measured in the burst test, RUNLOG 03:34).
+sandredu_api_database_max_pool_size: "{{ sandredu_api_threads }}"
+# [database] connection_recycle_time of sandredu's services. Kolla's database_connection_recycle_time is 10 s, so each
+# API process replaced its database connections every 10 s, and a request that met one paid for a new connection (TCP,
+# TLS and a login through ProxySQL): on production, 3 of 10 warm creates opened 1 or 2 and took 42 to 63 ms, the others
+# 33 to 50 ms (one API's request timing lines, 2 Dec 2026, 10:57 UTC). oslo.db pings a connection when it is taken
+# from the pool and replaces a dead one, and ProxySQL keeps an idle client connection 8 hours (its mysql-wait_timeout
+# default; Kolla does not set it), Kolla's HAProxy MariaDB frontend an hour (timeout client 3600s), so 10 minutes
+# changes only how often a connection is replaced.
+sandredu_database_connection_recycle_time: 600
+
+# Templates from container images (docs/oci-templates.md): off until an operator turns them on. On, projects may build
+# private templates from images (POST /v1/templates/builds); the conductors build them. Needs the guest agent at
+# {{ node_custom_config }}/sandredu/sandredu-guest (built from guest/ for x86_64 musl; the role copies it into the
+# conductors) and the guest kernel's Glance image id (a public image, as the cloud's templates use).
+sandredu_template_builds: "no"
+sandredu_template_builds_kernel_image_id: ""
+sandredu_template_builds_allowed_registries: []
+# Public addresses a build's registry must not reach from the control plane, beyond the private, loopback and other
+# non-public ranges every build refuses already: the servers' own public addresses, the floating IP ranges, anything
+# that trusts these servers' addresses ([template_builds] deny_cidrs; IPv4 or IPv6 networks, e.g. ["203.0.113.7/32"]).
+sandredu_template_builds_deny_cidrs: []
+
+# Terminals (docs/terminal.md): off until an operator turns them on. On, the role runs sandredu_wsproxy on the API hosts
+# behind HAProxy (internal and external frontends on sandredu_wsproxy_port) and the API answers terminal requests
+# with sandredu_wsproxy_public_url. A terminal's websocket stays open while it is used, up to the session's idle
+# timeout ([terminal] max_idle_timeout_s, 4 h): HAProxy's tunnel timeout is a little longer.
+enable_sandredu_wsproxy: "no"
+sandredu_wsproxy_port: 9072
+sandredu_wsproxy_public_port: "{{ sandredu_wsproxy_port }}"
+sandredu_wsproxy_listen_port: "{{ sandredu_wsproxy_port }}"
+sandredu_wsproxy_public_url: "{{ 'wss' if kolla_enable_tls_external | bool else 'ws' }}://{{ sandredu_external_fqdn | put_address_in_context('url') }}:{{ sandredu_wsproxy_public_port }}"
+# One number and one unit: HAProxy 2.8 reads "4h5m" as 4h with a warning, and newer versions refuse it (measured
+# with Ubuntu 24.04's haproxy 2.8.30, `haproxy -c`, 2026-11-27). 14700 s is 4 h 5 min.
+haproxy_sandredu_wsproxy_tunnel_timeout: "14700s"
+# A terminal's bytes after its upgrade carry no signature between the proxy and the agent: without TLS on the agents'
+# data path (sandredu_enable_tls_backend) anyone on that network could read and type into the session. Off: the API
+# answers 501 for terminals of hosts with a plain data path. Turn on only for a management network you trust.
+sandredu_wsproxy_allow_plain_agents: "no"
+
+sandredu_ks_services:
+  - name: "sandredu"
+    type: "sandbox"
+    description: "Agent sandboxes (microVMs)"
+    endpoints:
+      - {'interface': 'internal', 'url': '{{ sandredu_internal_endpoint }}'}
+      - {'interface': 'public', 'url': '{{ sandredu_public_endpoint }}'}
+
+sandredu_ks_users:
+  - project: "service"
+    user: "{{ sandredu_keystone_user }}"
+    password: "{{ sandredu_keystone_password }}"
+    role: "admin"
+
+####################
+# sandredu settings
+####################
+sandredu_state_path: "/var/lib/sandredu"
+sandredu_engines: ["firecracker"]
+# The name this host has for sandredu ([DEFAULT] host, [placement] compute_node_name, its data path key): Nova's
+# hypervisor name, as Kolla's nova-cell role takes it (ansible_facts.nodename). It must also be the OVN chassis
+# hostname (openvswitch_hostname, the FQDN by default); the precheck says so when they differ.
+sandredu_host: "{{ ansible_facts.nodename }}"
+sandredu_capacity_mode: "shared"
+sandredu_agent_disk_gb: 100
+sandredu_agent_max_sandboxes: 200
+# Seconds between usage ticks ([agent] usage_interval_s): each sends sandbox.usage for every claimed sandbox on the
+# host and its totals to the conductor, which keeps them for GET /v1/usage. It is how fresh those totals are, so how far
+# a spend cap read from them can be passed. 300 is a proposal for redu's sandbox billing (19 Nov 2026); sandredu's own
+# default is 3600. 0: no periodic ones (the final one at each destroy still goes).
+sandredu_agent_usage_interval_s: 300
+# Seconds a claimed sandbox stays paused before it is suspended to disk ([agent] idle_suspend_s; docs/admin/
+# operator-guide.md, "Suspend to disk"). 0: off. Set it only once every conductor and API runs this release or later.
+sandredu_agent_idle_suspend_s: 0
+# IPv4 networks no sandbox may reach through its egress proxy, before its own rules, except its own port's subnet
+# ([agent] egress_deny_cidrs): the cloud's internal ranges, for example ["10.0.0.0/8"] (docs/network.md, "The
+# platform's deny list")
+sandredu_egress_deny_cidrs: []
+# The host's own address and port pairs ("ADDRESS:PORT", IPv4) a sandbox may reach all the same through its egress
+# proxy, which refuses the host's own addresses otherwise ([agent] egress_host_allow): a public entry point the cloud
+# serves on a host's address, for example ["203.0.113.20:443", "203.0.113.20:80"] (docs/network.md)
+sandredu_agent_egress_host_allow: []
+# The direct command endpoint of a sandbox on a network of its owner's ([agent] direct_port, docs/direct.md): its owner
+# process serves POST /exec on this port of the sandbox's address to the holder of the sandbox's token, which the
+# create's answer carries. The project's security group must let the port in from its own sandboxes there. 0: off.
+sandredu_agent_direct_port: 0
+sandredu_network_enabled: true
+sandredu_sandbox_network_id: ""
+# The external network floating IPs for sandboxes come from when a request names none (decision D14); empty: the
+# caller names one
+sandredu_floating_network_id: ""
+# Security group of the ports sandredu creates on the shared sandbox network, created by the role in the service
+# project with egress rules only: without it the service project's default group lets sandboxes of different projects
+# reach each other (measured, RUNLOG 2026-11-07 06:4x; issue #5). Empty: no group set by sandredu.
+sandredu_sandbox_security_group: "sandredu-sandboxes"
+sandredu_warm_per_template: 2
+# above sandredu_warm_per_template: the default seam grows warm sets with demand up to this many per template and
+# host, for at most 5 % cold creates ([seam] warm_max_per_template, proposal P21); 0: fixed sets
+sandredu_warm_max_per_template: 0
+# Warm VMs already plugged into a project's own network while it has a live sandbox there and created there lately
+# ([seam] warm_on_networks, docs/warm-networks.md section 11): a create there claims one with no move and no port.
+# Turn on only once every agent, API and conductor runs a release that has it.
+sandredu_warm_on_networks: false
+# with it: warm VMs per (project, network, template, size, groups), in all, at most this many such VMs on a host, and
+# at most this many for one project over all its networks (never billed, never in its quota)
+sandredu_warm_per_network: 2
+sandredu_warm_network_max_per_host: 4
+sandredu_warm_network_max_per_project: 4
+# Seconds an API process keeps Neutron's answer to a project about a network and a security group a create named
+# ([api] caller_check_cache_s): about a round trip each per create on a network of the owner's; 0 asks every time
+sandredu_api_caller_check_cache_s: 0
+# each Firecracker VM in its own jailer chroot as uid 42500 (every measured run used it: docs/report.md)
+sandredu_use_jailer: true
+# Cloud Hypervisor confinement (it has no jailer): Landlock, per-VM cgroup limits, and the jailer's uid when the
+# jailer is on (docs/engines.md)
+sandredu_ch_landlock: true
+sandredu_ch_cgroup_limits: true
+sandredu_ch_unprivileged: "{{ sandredu_use_jailer }}"
+# the qemu engine (sandredu_engines: [..., "qemu"]): tcg runs without KVM (software emulation), kvm or auto use it;
+# the same confinement as Cloud Hypervisor (docs/engines.md)
+sandredu_qemu_accel: "tcg"
+sandredu_qemu_cgroup_limits: true
+sandredu_qemu_unprivileged: "{{ sandredu_use_jailer }}"
+# Cinder volumes one Firecracker sandbox can have (docs/volumes.md): placeholder drives in every snapshot; on with
+# Cinder, 0 (off) without it
+sandredu_volume_slots: "{{ 2 if enable_cinder | bool else 0 }}"
+# Cinder volumes on Ceph RBD (docs/volumes.md, "Ceph RBD"): the agent maps each one with the host kernel's RBD client
+# (`rbd map`), so the hosts load the rbd module, and the agent gets the cluster's ceph.conf and the keyring of the user
+# Cinder's connections name (Kolla's ceph_cinder_user), from /etc/kolla/config/sandredu/ or, as nova-compute has them,
+# /etc/kolla/config/nova/ (each also per host, in a directory named after it)
+sandredu_cinder_rbd: "{{ enable_cinder | bool and cinder_backend_ceph | bool }}"
+sandredu_ceph_cluster: "{{ ceph_cluster }}"
+sandredu_ceph_user: "{{ ceph_cinder_user }}"
+# vmm: owner processes run under sandredu_vmm and survive agent restarts; local: under the agent (dev only)
+sandredu_shim_launcher: "vmm"
+# owner processes sandredu_vmm keeps started ahead of need, with sandredu imported: a sandbox's owner process then
+# skips the interpreter's start and the imports (an owner start took 22.8 ms instead of 79.9 on the bare host); each
+# waiting one holds about 10 MB of private memory; 0 turns it off. It is the agent's [agent] vmm_standby, which the
+# agent sends the vmm: a change restarts the agent, never the vmm (whose restart ends every sandbox on the host)
+sandredu_vmm_standby: 2
+# keep a recycled pool port's OVS interface between sandboxes, parked in its own namespace ([agent] park_pool_ports):
+# a sandbox whose port comes from the pool then moves no network device out of the host's root namespace, which
+# Nova's libvirt 10.0 (Kolla's Ubuntu Noble nova_libvirt) answers with an mdevctl thread each (issue #19)
+sandredu_park_pool_ports: false
+# rename a pool port in Neutron to the sandbox that takes it and back ([agent] rename_pool_ports); false (the default
+# since P24): a recycled port costs Neutron no call and is reused once OVN has released its conntrack zone (issue #20)
+sandredu_rename_pool_ports: false
+# warm VMs left running until claimed: none, public (templates admins published) or all (docs/decisions.md P16)
+sandredu_keep_warm_running: "public"
+# The openstack CLI's credentials in the kolla_toolbox container on 2025.1 (registered limits, the security group):
+# Kolla 2026.x provides clouds.yaml entries for them, 2025.1 only the openstack_auth dict (measured 2026-11-07: neither
+# openstack_auth_cloud nor openstack_auth_cloud_system is defined there). The password is passed separately.
+sandredu_cli_auth_project: "{{ ['--os-cloud', openstack_auth_cloud] if openstack_auth_cloud is defined else
+  ['--os-auth-url', openstack_auth.auth_url, '--os-username', openstack_auth.username,
+   '--os-project-name', openstack_auth.project_name, '--os-user-domain-name', openstack_auth.user_domain_name,
+   '--os-project-domain-name', openstack_auth.domain_name | default('default'),
+   '--os-interface', 'internal', '--os-region-name', openstack_region_name]
+  + (['--os-cacert', openstack_cacert] if openstack_cacert | default('') | length > 0 else []) }}"
+sandredu_cli_auth_system: "{{ ['--os-cloud', openstack_auth_cloud_system] if openstack_auth_cloud_system is defined else
+  ['--os-auth-url', openstack_auth.auth_url, '--os-username', openstack_auth.username,
+   '--os-user-domain-name', openstack_auth.user_domain_name, '--os-system-scope', 'all',
+   '--os-interface', 'internal', '--os-region-name', openstack_region_name]
+  + (['--os-cacert', openstack_cacert] if openstack_cacert | default('') | length > 0 else []) }}"
+
+# Quotas through Keystone unified limits (oslo.limit); the registered limits below are created at deploy time.
+sandredu_quota_driver: "unified_limits"
+sandredu_registered_limits:
+  sandboxes: 20
+  sandbox_vcpus: 40
+  sandbox_memory_mb: 40960
+  sandbox_disk_gb: 400
+# P14: the API reaches agents over signed HTTP on the internal network for claim, exec, files, actions and events
+# (RPC stays for control calls and is the fallback). "rpc" turns it off.
+sandredu_data_path: "direct"
+
+####################
+# Kolla dev mode: the source in {{ kolla_dev_repos_directory }}/sandredu is pip-installed at container start
+####################
+sandredu_dev_mode: "{{ kolla_dev_mode }}"
+
+####################
+# Notifications
+####################
+sandredu_notification_topics:
+  - name: notifications
+    enabled: "{{ enable_ceilometer | bool }}"
+sandredu_enabled_notification_topics: "{{ sandredu_notification_topics | selectattr('enabled', 'equalto', true) | list }}"
+
+sandredu_database_enable_tls_internal: "{{ database_enable_tls_internal | bool }}"
+sandredu_copy_certs: "{{ kolla_copy_ca_into_containers | bool or sandredu_database_enable_tls_internal | bool or sandredu_enable_tls_backend | bool }}"

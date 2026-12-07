@@ -1,0 +1,1 @@
+network 33f2d6d4-ce47-41fc-a499-0b1de0a6bea8 subnet 6b2f0561-5e67-4b52-9101-999fbe3ebb64 template ubuntu-node-v2 iterations 15 gap 5 s

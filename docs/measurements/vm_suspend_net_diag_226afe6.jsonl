@@ -1,0 +1,8 @@
+{"ns": "sbx-5a4763b04e8", "ns_exists": true}
+{"cycle": 0, "before": ["", 4], "before_s": 8.22, "after": ["ok", 0], "after_s": 0.54}
+{"cycle": 1, "before": ["ok", 0], "before_s": 0.27, "after": ["ok", 0], "after_s": 1.06}
+{"cycle": 2, "before": ["ok", 0], "before_s": 0.26, "after": ["ok", 0], "after_s": 0.59}
+{"cycle": 3, "before": ["ok", 0], "before_s": 0.29, "after": ["ok", 0], "after_s": 0.57}
+{"cycle": 4, "before": ["ok", 0], "before_s": 0.27, "after": ["ok", 0], "after_s": 1.0}
+{"cycle": 5, "before": ["ok", 0], "before_s": 0.74, "after": ["", 4], "after_s": 8.32, "host_tap0_stats64": {"rx": {"bytes": 112718, "packets": 1675, "errors": 0, "dropped": 0}, "tx": {"bytes": 2695088, "packets": 1832, "errors": 0, "dropped": 0}}, "host_tap0_mtu": 1442, "guest_eth0_stats64": {"rx": {"bytes": 2695354, "packets": 1835, "errors": 0, "dropped": 0}, "tx": {"bytes": 112808, "packets": 1676, "errors": 0, "dropped": 0}}, "guest_eth0_mtu": 1442, "after_retry": ["ok", 0]}
+{"deleted": "5a4763b0-4e88-46e2-9a87-77521c94e47f"}

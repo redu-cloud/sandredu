@@ -1,0 +1,15 @@
+#!/bin/bash
+# docker-stop: stop dockerd the way a shutdown does (it stops its running containers first, then its containerd).
+# Docker's data stays on the scratch disk; docker-start brings dockerd back.
+set -u
+[ "$(id -u)" = 0 ] || { echo "docker-stop: run as root" >&2; exit 1; }
+pkill -TERM -x dockerd 2>/dev/null
+for _ in $(seq 1 100); do                          # 20 s: dockerd gives each container 10 s to stop, all at once
+    pgrep -x dockerd >/dev/null || break
+    sleep 0.2
+done
+if pgrep -x dockerd >/dev/null; then
+    echo "docker-stop: dockerd is still running after 20 s (log: /var/log/docker/dockerd.log)" >&2
+    exit 1
+fi
+echo "docker-stop: stopped"

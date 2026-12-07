@@ -1,0 +1,17 @@
+{
+ "host": "sandredu-aio",
+ "engines": [
+  "firecracker",
+  "cloud-hypervisor"
+ ],
+ "as_deployed": [],
+ "missing_bridge": [
+  "the integration bridge br-sandredu-missing does not exist ([agent] ovs_bridge)"
+ ],
+ "chassis_of_another_name": [
+  "the OVN chassis here is named sandredu-aio (Open vSwitch external_ids:hostname) but the agent binds ports to not-sandredu-aio ([DEFAULT] host): Neutron binds a port only to a chassis of that name, so give both the same name"
+ ],
+ "qemu_without_its_binary": [
+  "engine qemu: QEMU not found at /nonexistent/qemu-system-x86_64 ([qemu] qemu_bin)"
+ ]
+}

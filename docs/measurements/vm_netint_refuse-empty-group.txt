@@ -1,0 +1,3 @@
+exit 2
+2026-11-12 20:43:04.619 1198 CRITICAL sandredu.cmd.agent [-] this host cannot run sandredu-agent as configured: [neutron] security_groups is empty, so the shared sandbox network's ports get the service project's default group, which lets sandboxes of different projects reach each other (measured 2026-11-07): set an egress-only group (the Kolla role makes sandredu-sandboxes; docs/install/manual.md)
+2026-11-12 20:43:04.619 1198 CRITICAL sandredu.cmd.agent [-] sandredu-agent refuses to start (1 problem(s) above; docs/install/manual.md, Requirements)

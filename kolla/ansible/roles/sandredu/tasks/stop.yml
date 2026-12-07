@@ -1,0 +1,7 @@
+---
+- name: Stop sandredu containers
+  ansible.builtin.import_role:
+    name: service-stop
+  vars:
+    project_services: "{{ sandredu_services }}"
+    service_name: "{{ project_name }}"

@@ -1,0 +1,128 @@
+---
+- name: Precheck sandredu configuration
+  ansible.builtin.import_role:
+    name: service-precheck
+  vars:
+    service_precheck_services: "{{ sandredu_services }}"
+    service_name: "{{ project_name }}"
+
+- name: Get container facts
+  become: true
+  kolla_container_facts:
+    action: get_containers
+    container_engine: "{{ kolla_container_engine }}"
+    name:
+      - sandredu_api
+      - sandredu_agent
+  check_mode: false
+  register: container_facts
+
+- name: Checking free port for sandredu API
+  ansible.builtin.wait_for:
+    host: "{{ api_interface_address }}"
+    port: "{{ sandredu_api_listen_port }}"
+    connect_timeout: 1
+    timeout: 1
+    state: stopped
+  when:
+    - container_facts.containers['sandredu_api'] is not defined
+    - inventory_hostname in groups['sandredu-api']
+
+- name: Checking free port for the sandredu agent data path
+  ansible.builtin.wait_for:
+    host: "{{ api_interface_address }}"
+    port: "{{ sandredu_agent_data_path_port }}"
+    connect_timeout: 1
+    timeout: 1
+    state: stopped
+  when:
+    - sandredu_data_path == 'direct'
+    - container_facts.containers['sandredu_agent'] is not defined
+    - inventory_hostname in groups['sandredu-agent']
+
+- name: Checking KVM is available on sandredu agent hosts
+  ansible.builtin.stat:
+    path: /dev/kvm
+  register: sandredu_kvm
+  when: inventory_hostname in groups['sandredu-agent']
+
+# The agent binds its sandboxes' ports to this name (binding:host_id), which ML2/OVN accepts only when an OVN chassis
+# carries it, and Kolla names the chassis after the FQDN (openvswitch_hostname); Nova's hypervisor is the node name.
+# A host named pc1 with the FQDN pc1.lan would get sandboxes without a network (review for issue #14, 2026-11-12).
+- name: Checking sandredu's host name matches the OVN chassis and Nova's hypervisor
+  ansible.builtin.assert:
+    that:
+      - sandredu_host == (openvswitch_hostname | default(ansible_facts.fqdn))
+      - sandredu_host == ansible_facts.nodename
+    fail_msg: >-
+      sandredu_host is {{ sandredu_host }}, the OVN chassis is {{ openvswitch_hostname | default(ansible_facts.fqdn) }}
+      and Nova's hypervisor {{ ansible_facts.nodename }} on {{ inventory_hostname }}: give the host one name for all
+      (hostnamectl set-hostname, /etc/hosts) or set sandredu_host and openvswitch_hostname to the same name
+    quiet: true
+  when: inventory_hostname in groups['sandredu-agent']
+
+# Firecracker and Cloud Hypervisor need KVM; the qemu engine needs it only with sandredu_qemu_accel kvm
+- name: Fail when /dev/kvm is missing
+  ansible.builtin.fail:
+    msg: "sandredu-agent needs /dev/kvm on {{ inventory_hostname }} for {{ sandredu_engines | join(', ') }}"
+  when:
+    - inventory_hostname in groups['sandredu-agent']
+    - not sandredu_kvm.stat.exists
+    - (sandredu_engines | difference(['qemu']) | length > 0) or sandredu_qemu_accel == 'kvm'
+
+# Sandbox ports are bound by ML2/OVN and set up by ovn-controller (docs/network.md). With ML2/OVS a deployment went
+# through and then every port waited 30 s for ovn-installed, with security groups not proven to apply; with Linux
+# bridge every sandbox start failed (read in code, 2026-11-12). The agent refuses such a host at start as well.
+- name: Checking Neutron uses ML2/OVN for sandredu's sandbox ports
+  ansible.builtin.fail:
+    msg: >-
+      sandredu needs Neutron with ML2/OVN (neutron_plugin_agent "ovn"), and this cloud has neutron_plugin_agent
+      "{{ neutron_plugin_agent }}": ML2/OVS and Linux bridge are not supported (docs/network.md). Without sandbox
+      networks, set sandredu_network_enabled to false.
+  run_once: true
+  when:
+    - sandredu_network_enabled | bool
+    - enable_neutron | bool
+    - neutron_plugin_agent != 'ovn'
+
+# The engines' binaries in the agent image, the guest kernel and the guest agent are x86_64.
+- name: Checking sandredu agent hosts are x86_64
+  ansible.builtin.fail:
+    msg: "sandredu runs on x86_64 hosts only, and {{ inventory_hostname }} is {{ ansible_facts.architecture }}"
+  when:
+    - inventory_hostname in groups['sandredu-agent']
+    - ansible_facts.architecture != 'x86_64'
+
+- name: Checking cgroup v2 on sandredu agent hosts
+  ansible.builtin.stat:
+    path: /sys/fs/cgroup/cgroup.controllers
+  register: sandredu_cgroup2
+  when: inventory_hostname in groups['sandredu-agent']
+
+# Per-VM limits write cpu.max and memory.max (cgroup v2) and Firecracker's jailer runs with --cgroup-version 2: on
+# cgroup v1 every VM start failed.
+- name: Fail when per-VM cgroup limits are on without cgroup v2
+  ansible.builtin.fail:
+    msg: >-
+      {{ inventory_hostname }} has no cgroup v2 hierarchy at /sys/fs/cgroup (cgroup v1 or a hybrid layout) and per-VM
+      cgroup limits are on: boot it with systemd.unified_cgroup_hierarchy=1, or turn the limits off
+      (sandredu_use_jailer for Firecracker, sandredu_ch_cgroup_limits, sandredu_qemu_cgroup_limits)
+  when:
+    - inventory_hostname in groups['sandredu-agent']
+    - not sandredu_cgroup2.stat.exists
+    - >-
+      ('firecracker' in sandredu_engines and sandredu_use_jailer | bool)
+      or ('cloud-hypervisor' in sandredu_engines and sandredu_ch_cgroup_limits | bool)
+      or ('qemu' in sandredu_engines and sandredu_qemu_cgroup_limits | bool)
+
+# Ports on the shared sandbox network get this group; without one they got the service project's default group, which
+# let sandboxes of different projects reach each other (measured 2026-11-07). The agent refuses that at start too.
+- name: Checking sandbox ports get an isolating security group
+  ansible.builtin.fail:
+    msg: >-
+      sandredu_sandbox_security_group is empty, so sandboxes of different projects could reach each other on the
+      shared sandbox network: keep the default (sandredu-sandboxes, egress only) or name a group of yours
+  run_once: true
+  when:
+    - sandredu_network_enabled | bool
+    - sandredu_sandbox_security_group | length == 0

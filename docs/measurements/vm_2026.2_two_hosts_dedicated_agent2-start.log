@@ -1,0 +1,15 @@
+Nov 08 00:10:41 sandredu-aio sandredu-agent[1844324]:   from eventlet import event
+Nov 08 00:11:02 sandredu-aio sandredu-agent[1845188]: Creating regular file /var/lib/sandredu-2/images/scratch-4096M.ext4.part
+Nov 08 00:15:10 sandredu-aio systemd[1]: Stopping sandredu-agent2.service - /opt/sandredu/bin/sandredu-agent --config-file /etc/sandredu-2/sandredu.conf...
+Nov 08 00:15:16 sandredu-aio systemd[1]: sandredu-agent2.service: Deactivated successfully.
+Nov 08 00:15:16 sandredu-aio systemd[1]: Stopped sandredu-agent2.service - /opt/sandredu/bin/sandredu-agent --config-file /etc/sandredu-2/sandredu.conf.
+Nov 08 00:15:16 sandredu-aio systemd[1]: sandredu-agent2.service: Consumed 7.389s CPU time.
+Nov 08 08:26:04 sandredu-aio systemd[1]: Started sandredu-agent2.service - /opt/sandredu/bin/sandredu-agent --config-file /etc/sandredu-2/sandredu.conf.
+Nov 08 08:26:05 sandredu-aio sandredu-agent[947237]: /opt/sandredu/lib/python3.12/site-packages/oslo_service/backend/_eventlet/loopingcall.py:19: EventletDeprecationWarning:
+Nov 08 08:26:05 sandredu-aio sandredu-agent[947237]: Eventlet is deprecated. It is currently being maintained in bugfix mode, and
+Nov 08 08:26:05 sandredu-aio sandredu-agent[947237]: we strongly recommend against using it for new projects.
+Nov 08 08:26:05 sandredu-aio sandredu-agent[947237]: If you are already using Eventlet, we recommend migrating to a different
+Nov 08 08:26:05 sandredu-aio sandredu-agent[947237]: framework.  For more detail see
+Nov 08 08:26:05 sandredu-aio sandredu-agent[947237]: https://eventlet.readthedocs.io/en/latest/asyncio/migration.html
+Nov 08 08:26:05 sandredu-aio sandredu-agent[947237]:   from eventlet import event
+Nov 08 08:26:14 sandredu-aio sandredu-agent[947568]: Creating regular file /var/lib/sandredu-2/images/scratch-4096M.ext4.part

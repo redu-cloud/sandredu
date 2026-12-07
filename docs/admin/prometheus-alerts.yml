@@ -1,0 +1,75 @@
+# Example Prometheus alerting rules for sandredu, on the metrics `GET /v1/metrics` exports (an admin token; any API
+# process answers the same, the values come from the database). Load with `rule_files:` in prometheus.yml and adjust
+# the durations to your report interval and paging policy. Operator guide section 8 lists the metrics; section 3 says
+# what a host that is down or disabled means.
+#
+# Not here: 503 and 504 rates of the API, which come from your load balancer's metrics (HAProxy in Kolla), and the
+# hosts' own resources (node_exporter): alert on those as for any OpenStack API and hypervisor.
+groups:
+  - name: sandredu
+    rules:
+      - alert: SandreduHostDown
+        # no conductor accepted a report from the agent within [conductor] host_down_after_s (60 s); a disabled
+        # (drained) host is expected to be quiet
+        expr: sandredu_host_up == 0 and on(host) sandredu_host_disabled == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "sandredu agent on {{ $labels.host }} is not reporting"
+          description: >-
+            No new sandboxes or warm VMs go to {{ $labels.host }}, and calls to its sandboxes answer 503 once a
+            status call to the agent fails too. Check sandredu_agent there (podman logs, or journalctl -u
+            sandredu-agent), RabbitMQ, and the host's clock (operator guide sections 3 and 9).
+
+      - alert: SandreduWarmBuildsFailing
+        # a host, template and size whose warm builds failed several times in a row: the planner pauses it with a
+        # growing backoff, so creates of that template there go cold
+        expr: sandredu_warm_build_failures >= 3
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "warm VMs of template {{ $labels.template }} fail to build on {{ $labels.host }}"
+          description: >-
+            {{ $value }} failed builds in a row for size {{ $labels.size }}. The agent's log says why (a broken
+            template, Placement or Neutron errors, the vmm). GET /v1/hosts shows warm_backoff (operator guide
+            section 9).
+
+      - alert: SandreduNoWarmVMs
+        # every create goes cold (about half a second, more when the port pool is empty) while templates exist
+        expr: (sum(sandredu_warm_vms) or vector(0)) == 0 and on() sandredu_templates > 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "no warm VMs on any host"
+          description: >-
+            Templates exist but no warm VM is ready anywhere: hosts down or disabled, no Placement room, warm
+            builds paused, or every template set to --warm 0. See SandreduHostDown and SandreduWarmBuildsFailing,
+            and operator guide section 2 (warm sets) and 6 (capacity).
+
+      - alert: SandreduSandboxesInError
+        # sandboxes whose owner process or VM ended under them (a vmm restart, a host reboot, a crash); users see
+        # their fault in GET /v1/sandboxes/{id}, and the reconciler deletes them when they expire
+        expr: sum(sandredu_sandboxes{status="error"}) > 0
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $value }} sandboxes in error"
+          description: >-
+            Look for a vmm restart or a host reboot (operator guide section 9, "sandboxes in error"). Drain a host
+            before anything restarts its sandredu_vmm.
+
+      - alert: SandreduMetricsMissing
+        # the scrape fails or the API answers without the metrics (a failing database answers 503)
+        expr: absent(sandredu_templates)
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "sandredu metrics are missing"
+          description: >-
+            GET /v1/metrics did not answer with sandredu's metrics: the API, its token or the database. The API
+            answers 503 when a dependency is down (operator guide section 8).

@@ -1,0 +1,583 @@
+{
+ "what": "tools/probe_elastic_engines.py --only qemu in the test VM's vmm container (QEMU 8.2.2 from Ubuntu, q35, the template ubuntu-node-ch's kernel 6.18.56 and rootfs, no network, the rootfs drive with file.locking=off), 2026-11-14: three boots each, plain and elastic, under TCG and KVM; then the vCPU part and the memory part booted on their own under KVM and TCG, without and with swiotlb=noforce on the kernel's command line (with the memory part).",
+ "boots": {
+  "started": "2026-11-14T12:50:09Z",
+  "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet",
+  "qemu": {
+   "version": "8.2.2",
+   "tcg": {
+    "plain": [
+     {
+      "accel": "tcg",
+      "elastic": false,
+      "boot_to_guest_ms": 2141.7,
+      "guest": {
+       "memtotal_mb": 481,
+       "online": "0",
+       "present": "0",
+       "available_mb": 452
+      },
+      "rss": {
+       "VmRSS": 198,
+       "RssAnon": 156,
+       "RssFile": 41
+      }
+     },
+     {
+      "accel": "tcg",
+      "elastic": false,
+      "boot_to_guest_ms": 1946.2,
+      "guest": {
+       "memtotal_mb": 481,
+       "online": "0",
+       "present": "0",
+       "available_mb": 452
+      },
+      "rss": {
+       "VmRSS": 199,
+       "RssAnon": 157,
+       "RssFile": 41
+      }
+     },
+     {
+      "accel": "tcg",
+      "elastic": false,
+      "boot_to_guest_ms": 2138.8,
+      "guest": {
+       "memtotal_mb": 481,
+       "online": "0",
+       "present": "0",
+       "available_mb": 449
+      },
+      "rss": {
+       "VmRSS": 199,
+       "RssAnon": 157,
+       "RssFile": 42
+      }
+     }
+    ],
+    "elastic": [
+     {
+      "accel": "tcg",
+      "elastic": true,
+      "boot_to_guest_ms": 2163.6,
+      "guest": {
+       "memtotal_mb": 415,
+       "online": "0",
+       "present": "0-3",
+       "available_mb": 385
+      },
+      "rss": {
+       "VmRSS": 256,
+       "RssAnon": 214,
+       "RssFile": 41
+      },
+      "resize": {
+       "up_1024": {
+        "ms": 43.7,
+        "plugged_mib": 512,
+        "guest": {
+         "memtotal_mb": 927,
+         "online": "0",
+         "present": "0-3",
+         "available_mb": 881
+        },
+        "rss": {
+         "VmRSS": 268,
+         "RssAnon": 226,
+         "RssFile": 42
+        }
+       },
+       "down_512": {
+        "ms": 43.6,
+        "plugged_mib": 0,
+        "guest": {
+         "memtotal_mb": 415,
+         "online": "0",
+         "present": "0-3",
+         "available_mb": 377
+        },
+        "rss": {
+         "VmRSS": 268,
+         "RssAnon": 226,
+         "RssFile": 42
+        }
+       },
+       "up_2048": {
+        "ms": 43.5,
+        "plugged_mib": 1536,
+        "guest": {
+         "memtotal_mb": 1951,
+         "online": "0",
+         "present": "0-3",
+         "available_mb": 1877
+        },
+        "rss": {
+         "VmRSS": 285,
+         "RssAnon": 243,
+         "RssFile": 42
+        }
+       },
+       "down_512_again": {
+        "ms": 108.1,
+        "plugged_mib": 0,
+        "guest": {
+         "memtotal_mb": 415,
+         "online": "0",
+         "present": "0-3",
+         "available_mb": 373
+        },
+        "rss": {
+         "VmRSS": 285,
+         "RssAnon": 243,
+         "RssFile": 42
+        }
+       },
+       "cpus_up_2": {
+        "ms": 992.9,
+        "exit": 0,
+        "online": 2,
+        "stderr": ""
+       },
+       "guest_after_up": {
+        "memtotal_mb": 415,
+        "online": "0-1",
+        "present": "0-3",
+        "available_mb": 371
+       },
+       "cpus_down_1": {
+        "ms": 277.7,
+        "exit": 0,
+        "online": 1,
+        "stderr": ""
+       }
+      }
+     },
+     {
+      "accel": "tcg",
+      "elastic": true,
+      "boot_to_guest_ms": 2289.8,
+      "guest": {
+       "memtotal_mb": 415,
+       "online": "0",
+       "present": "0-3",
+       "available_mb": 390
+      },
+      "rss": {
+       "VmRSS": 256,
+       "RssAnon": 214,
+       "RssFile": 42
+      }
+     },
+     {
+      "accel": "tcg",
+      "elastic": true,
+      "boot_to_guest_ms": 2234.2,
+      "guest": {
+       "memtotal_mb": 415,
+       "online": "0",
+       "present": "0-3",
+       "available_mb": 390
+      },
+      "rss": {
+       "VmRSS": 252,
+       "RssAnon": 210,
+       "RssFile": 42
+      }
+     }
+    ]
+   },
+   "kvm": {
+    "plain": [
+     {
+      "accel": "kvm",
+      "elastic": false,
+      "boot_to_guest_ms": 651.8,
+      "guest": {
+       "memtotal_mb": 481,
+       "online": "0",
+       "present": "0",
+       "available_mb": 449
+      },
+      "rss": {
+       "VmRSS": 138,
+       "RssAnon": 97,
+       "RssFile": 41
+      }
+     },
+     {
+      "accel": "kvm",
+      "elastic": false,
+      "boot_to_guest_ms": 535.9,
+      "guest": {
+       "memtotal_mb": 481,
+       "online": "0",
+       "present": "0",
+       "available_mb": 452
+      },
+      "rss": {
+       "VmRSS": 138,
+       "RssAnon": 97,
+       "RssFile": 41
+      }
+     },
+     {
+      "accel": "kvm",
+      "elastic": false,
+      "boot_to_guest_ms": 558.6,
+      "guest": {
+       "memtotal_mb": 481,
+       "online": "0",
+       "present": "0",
+       "available_mb": 444
+      },
+      "rss": {
+       "VmRSS": 136,
+       "RssAnon": 95,
+       "RssFile": 41
+      }
+     }
+    ],
+    "elastic": [
+     {
+      "accel": "kvm",
+      "elastic": true,
+      "boot_to_guest_ms": 720.0,
+      "guest": {
+       "memtotal_mb": 415,
+       "online": "0",
+       "present": "0-3",
+       "available_mb": 380
+      },
+      "rss": {
+       "VmRSS": 201,
+       "RssAnon": 160,
+       "RssFile": 41
+      },
+      "resize": {
+       "up_1024": {
+        "ms": 22.8,
+        "plugged_mib": 512,
+        "guest": {
+         "memtotal_mb": 927,
+         "online": "0",
+         "present": "0-3",
+         "available_mb": 876
+        },
+        "rss": {
+         "VmRSS": 211,
+         "RssAnon": 170,
+         "RssFile": 41
+        }
+       },
+       "down_512": {
+        "ms": 22.6,
+        "plugged_mib": 0,
+        "guest": {
+         "memtotal_mb": 415,
+         "online": "0",
+         "present": "0-3",
+         "available_mb": 372
+        },
+        "rss": {
+         "VmRSS": 209,
+         "RssAnon": 168,
+         "RssFile": 41
+        }
+       },
+       "up_2048": {
+        "ms": 22.9,
+        "plugged_mib": 1536,
+        "guest": {
+         "memtotal_mb": 1951,
+         "online": "0",
+         "present": "0-3",
+         "available_mb": 1871
+        },
+        "rss": {
+         "VmRSS": 227,
+         "RssAnon": 186,
+         "RssFile": 41
+        }
+       },
+       "down_512_again": {
+        "ms": 23.0,
+        "plugged_mib": 0,
+        "guest": {
+         "memtotal_mb": 415,
+         "online": "0",
+         "present": "0-3",
+         "available_mb": 360
+        },
+        "rss": {
+         "VmRSS": 225,
+         "RssAnon": 184,
+         "RssFile": 41
+        }
+       },
+       "cpus_up_2": {
+        "ms": 22.1,
+        "exit": 0,
+        "online": 2,
+        "stderr": ""
+       },
+       "guest_after_up": {
+        "memtotal_mb": 415,
+        "online": "0-1",
+        "present": "0-3",
+        "available_mb": 363
+       },
+       "cpus_down_1": {
+        "ms": 24.3,
+        "exit": 0,
+        "online": 1,
+        "stderr": ""
+       }
+      }
+     },
+     {
+      "accel": "kvm",
+      "elastic": true,
+      "boot_to_guest_ms": 595.0,
+      "guest": {
+       "memtotal_mb": 415,
+       "online": "0",
+       "present": "0-3",
+       "available_mb": 379
+      },
+      "rss": {
+       "VmRSS": 201,
+       "RssAnon": 159,
+       "RssFile": 41
+      }
+     },
+     {
+      "accel": "kvm",
+      "elastic": true,
+      "boot_to_guest_ms": 574.3,
+      "guest": {
+       "memtotal_mb": 415,
+       "online": "0",
+       "present": "0-3",
+       "available_mb": 378
+      },
+      "rss": {
+       "VmRSS": 203,
+       "RssAnon": 162,
+       "RssFile": 41
+      }
+     }
+    ]
+   }
+  },
+  "ended": "2026-11-14T12:50:32Z"
+ },
+ "split_without": {
+  "started": "2026-11-14T12:55:00Z",
+  "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet",
+  "qemu": {
+   "version": "8.2.2",
+   "kvm": {
+    "cpus_only": [
+     {
+      "accel": "kvm",
+      "elastic": true,
+      "cpus_el": true,
+      "mem_el": false,
+      "boot_to_guest_ms": 555.2,
+      "guest": {
+       "memtotal_mb": 480,
+       "online": "0",
+       "present": "0-3",
+       "available_mb": 453
+      },
+      "rss": {
+       "VmRSS": 134,
+       "RssAnon": 93,
+       "RssFile": 41
+      },
+      "dmesg_swiotlb": []
+     }
+    ],
+    "memory_only": [
+     {
+      "accel": "kvm",
+      "elastic": true,
+      "cpus_el": false,
+      "mem_el": true,
+      "boot_to_guest_ms": 687.3,
+      "guest": {
+       "memtotal_mb": 416,
+       "online": "0",
+       "present": "0",
+       "available_mb": 388
+      },
+      "rss": {
+       "VmRSS": 201,
+       "RssAnon": 159,
+       "RssFile": 41
+      },
+      "dmesg_swiotlb": [
+       "[    0.009110] software IO TLB: area num 1.",
+       "[    0.385520] PCI-DMA: Using software bounce buffering for IO (SWIOTLB)",
+       "[    0.385521] software IO TLB: mapped [mem 0x000000001b400000-0x000000001f400000] (64MB)"
+      ]
+     }
+    ]
+   },
+   "tcg": {
+    "cpus_only": [
+     {
+      "accel": "tcg",
+      "elastic": true,
+      "cpus_el": true,
+      "mem_el": false,
+      "boot_to_guest_ms": 2275.3,
+      "guest": {
+       "memtotal_mb": 480,
+       "online": "0",
+       "present": "0-3",
+       "available_mb": 449
+      },
+      "rss": {
+       "VmRSS": 193,
+       "RssAnon": 151,
+       "RssFile": 42
+      },
+      "dmesg_swiotlb": []
+     }
+    ],
+    "memory_only": [
+     {
+      "accel": "tcg",
+      "elastic": true,
+      "cpus_el": false,
+      "mem_el": true,
+      "boot_to_guest_ms": 2195.2,
+      "guest": {
+       "memtotal_mb": 416,
+       "online": "0",
+       "present": "0",
+       "available_mb": 385
+      },
+      "rss": {
+       "VmRSS": 261,
+       "RssAnon": 219,
+       "RssFile": 41
+      },
+      "dmesg_swiotlb": [
+       "[    0.035070] software IO TLB: area num 1.",
+       "[    0.922290] PCI-DMA: Using software bounce buffering for IO (SWIOTLB)",
+       "[    0.922332] software IO TLB: mapped [mem 0x000000001b400000-0x000000001f400000] (64MB)"
+      ]
+     }
+    ]
+   }
+  },
+  "ended": "2026-11-14T12:55:08Z"
+ },
+ "split_swiotlb_noforce": {
+  "started": "2026-11-14T12:55:08Z",
+  "cmdline": "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet",
+  "qemu": {
+   "version": "8.2.2",
+   "kvm": {
+    "cpus_only": [
+     {
+      "accel": "kvm",
+      "elastic": true,
+      "cpus_el": true,
+      "mem_el": false,
+      "boot_to_guest_ms": 611.4,
+      "guest": {
+       "memtotal_mb": 480,
+       "online": "0",
+       "present": "0-3",
+       "available_mb": 453
+      },
+      "rss": {
+       "VmRSS": 138,
+       "RssAnon": 97,
+       "RssFile": 41
+      },
+      "dmesg_swiotlb": []
+     }
+    ],
+    "memory_only": [
+     {
+      "accel": "kvm",
+      "elastic": true,
+      "cpus_el": false,
+      "mem_el": true,
+      "boot_to_guest_ms": 680.8,
+      "guest": {
+       "memtotal_mb": 481,
+       "online": "0",
+       "present": "0",
+       "available_mb": 452
+      },
+      "rss": {
+       "VmRSS": 139,
+       "RssAnon": 97,
+       "RssFile": 41
+      },
+      "dmesg_swiotlb": [
+       "[    0.000000] Command line: console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memhp_default_state=online_movable swiotlb=noforce",
+       "[    0.009568] Kernel command line: console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memhp_default_state=online_movable swiotlb=noforce",
+       "[    0.379721] PCI-DMA: Using software bounce buffering for IO (SWIOTLB)"
+      ]
+     }
+    ]
+   },
+   "tcg": {
+    "cpus_only": [
+     {
+      "accel": "tcg",
+      "elastic": true,
+      "cpus_el": true,
+      "mem_el": false,
+      "boot_to_guest_ms": 2160.4,
+      "guest": {
+       "memtotal_mb": 480,
+       "online": "0",
+       "present": "0-3",
+       "available_mb": 453
+      },
+      "rss": {
+       "VmRSS": 192,
+       "RssAnon": 150,
+       "RssFile": 41
+      },
+      "dmesg_swiotlb": []
+     }
+    ],
+    "memory_only": [
+     {
+      "accel": "tcg",
+      "elastic": true,
+      "cpus_el": false,
+      "mem_el": true,
+      "boot_to_guest_ms": 2052.8,
+      "guest": {
+       "memtotal_mb": 481,
+       "online": "0",
+       "present": "0",
+       "available_mb": 452
+      },
+      "rss": {
+       "VmRSS": 199,
+       "RssAnon": 157,
+       "RssFile": 41
+      },
+      "dmesg_swiotlb": [
+       "[    0.000000] Command line: console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memhp_default_state=online_movable swiotlb=noforce",
+       "[    0.029297] Kernel command line: console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet memhp_default_state=online_movable swiotlb=noforce",
+       "[    0.827646] PCI-DMA: Using software bounce buffering for IO (SWIOTLB)"
+      ]
+     }
+    ]
+   }
+  },
+  "ended": "2026-11-14T12:55:15Z"
+ }
+}
