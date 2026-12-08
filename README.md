@@ -4,6 +4,8 @@
 [![OpenStack 2025.1, 2026.2](https://img.shields.io/badge/OpenStack-2025.1%20%7C%202026.2-red.svg)](docs/install/README.md)
 [![Engines: Firecracker, Cloud Hypervisor, QEMU](https://img.shields.io/badge/engines-Firecracker%20%7C%20Cloud%20Hypervisor%20%7C%20QEMU-orange.svg)](docs/engines.md)
 
+<a href="https://www.producthunt.com/posts/redu-cloud-sandboxes?utm_source=badge-featured&utm_medium=badge"><img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1348010&theme=light" alt="redu.cloud Sandboxes - Featured on Product Hunt" width="250" height="54"></a>
+
 **Sandboxes for AI agents as an OpenStack service.** sandredu creates microVM sandboxes in tens of milliseconds by
 handing out a VM that was restored from a snapshot ahead of time, and runs them on the same hosts, networks and
 identity as the rest of an OpenStack cloud: Keystone for auth and quotas, Placement for capacity (shared with Nova,
