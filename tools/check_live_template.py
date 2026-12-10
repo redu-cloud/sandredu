@@ -77,7 +77,7 @@ WORK.mkdir(parents=True, exist_ok=True)
 scratch = WORK / "scratch.ext4"
 subprocess.run(["truncate", "-s", "2G", str(scratch)], check=True)
 subprocess.run(["mkfs.ext4", "-q", "-F", "-L", "sandredu-scratch", str(scratch)], check=True)
-# the template's size, or MEMORY_MB (production's [seam] min_memory_mb raises a smaller one: 1024)
+# the template's size, or MEMORY_MB (a cloud's [seam] min_memory_mb may raise a smaller one)
 import os  # noqa: E402
 vcpus = int(meta.get("vcpus") or 1)
 memory_mb = max(int(meta.get("memory_mb") or 512), int(os.environ.get("MEMORY_MB") or 0))

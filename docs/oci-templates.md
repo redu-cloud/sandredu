@@ -10,8 +10,8 @@ unpacked WITHOUT running anything from the image, the guest agent added as `/sbi
 `scripts/build-template.sh` does, the root filesystem made, uploaded to Glance as the project's private image and
 registered with the existing template create (`API.template_create` already takes a project's private Glance rootfs
 and a kernel). Size and layer limits, a build log, clear failure reasons, cleanup on failure. Then agent templates
-(Claude Code, Codex, OpenCode preinstalled) built the same way, ready for an operator to publish (publishing on
-production is the operator's call).
+(Claude Code, Codex, OpenCode preinstalled) built the same way, ready for an operator to publish (publishing is
+the operator's call).
 
 ## The API (what redu calls)
 
@@ -79,8 +79,8 @@ the addresses as RFC 8305's happy eyeballs does (`Fetcher._tcp_connect`): the tw
 0.25 s while none has connected (at once when one fails), at most two under way at once, each with 5 s to connect, at
 most 16 addresses; an address whose socket cannot be made (a kernel without IPv6) is skipped; the first with a peer is
 used, and it reads with the 60 s timeout. Two at a time, not all: more made a tenant's registry name a fast scanner of
-other hosts' silent ports from the control plane's address (its review, 27 Nov). On production (27 Nov 2026) IPv6 TCP
-from the controllers got no answer, and one 60 s connect per address in the resolver's order (IPv6 first) left a Docker
+other hosts' silent ports from the control plane's address (its review, 27 Nov). Where IPv6 TCP
+gets no answer, one 60 s connect per address in the resolver's order (IPv6 first) left a Docker
 Hub build in "pulling" for minutes; measured in `tests/unit/test_oci_connect.py`, an address that never answers before a
 working one costs 0.25 s. Only `https`. A redirect (registries send blobs to a CDN) is checked the same way at every
 hop, and the registry's token never follows it to another host. `[template_builds] allowed_registries` limits the
@@ -115,7 +115,7 @@ builder's. A build checks both caps again with its own size when it registers it
 (its image deleted): two builds that raced past the API's check cannot both end, and no build ends over the room. The
 image is the service project's (the tenant's project is its `sandredu_project` property): a tenant who owned it could
 protect it in Glance, so that the template's delete left it while the template no longer counted. A built template
-from before the size was kept (none on production: builds were never on) counts at its build's row, or 20 GiB once
+from before the size was kept counts at its build's row, or 20 GiB once
 that row is gone. A build that goes
 over one fails at once with the limit named. Every failure is one fixed-words line in `error` (what failed, not a
 traceback; the conductor's log has the rest under the build id), and the build's directory is removed, and an image

@@ -25,7 +25,7 @@ from sandredu.shim.client import ShimError
 
 IDLE_MAX_S = 50.0   # below the agent's 120 s keep-alive timeout
 # Idle connections kept per agent in an API process. One pool per process, shared by its threads (3 Dec 2026: with a
-# pool per thread, 203 of 578 calls on production opened a new connection, about 0.5 ms each, the API having 8 threads
+# pool per thread, 203 of 578 calls on a live cloud opened a new connection, about 0.5 ms each, the API having 8 threads
 # in each of its processes); the agent's [data_path] max_connections bounds every process's together.
 IDLE_PER_HOST = 8
 

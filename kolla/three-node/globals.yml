@@ -1,6 +1,6 @@
 ---
 # Kolla-Ansible 2025.1 (release 20.x from PyPI) for the three-PC test of sandredu.
-# Shaped like redu's own 2025.1 globals (Ubuntu, podman, OVN, HAProxy with keepalived, config COPY_ALWAYS), minus what
+# A multinode layout (Ubuntu, podman, OVN, HAProxy with keepalived, config COPY_ALWAYS), minus what
 # three small PCs cannot carry:
 #   - no Ceph (no spare disks): Glance keeps images on node 1's disk (its file backend; make-inventory.sh runs Glance
 #     on node 1 only), Nova keeps instance disks on each node's disk, and there is no Cinder;

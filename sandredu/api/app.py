@@ -264,7 +264,7 @@ def _caller_check(ctx, kind: str, rid: str, path: str, key: str) -> Any:
     the same way. An admin's answers are kept apart, under the admin flag in the key: Neutron shows an admin every
     project's groups, and kept for the admin's project alone they would let a member of it name a group it cannot see
     (security review of 2 Dec 2026, finding 3). Never kept at all (that fix's first form), every create of an admin's
-    on a network of its own asked Neutron once per group: 285 to 405 ms of the seam check, measured on production on
+    on a network of its own asked Neutron once per group: 285 to 405 ms of the seam check, measured on a live cloud on
     2 Dec 2026 22:22 UTC (an operator's own project, where its user has the admin role)."""
     ttl = float(CONF.api.caller_check_cache_s or 0)
     if ttl <= 0 or not ctx.project_id:
@@ -484,10 +484,9 @@ def _caller_refresh_ahead(ctx) -> int:
     return len(due)
 
 
-# A new API process's checks kept ahead at its start (7 Dec 2026). redu's speed test right after release 17 (7 Dec 2026 00:33 UTC) had five
-# starts of 75 to 92 ms in its first two minutes against 29 at the median: as many as the six new API processes less the
-# one the test's own runner sandbox had already used, each with 49.5 to 66.3 ms of `other` against 5.1 at the median
-# (measured: redu's timing lines, redu-sandbox-benchmark analysis/timing-0033.json). A process's first create of a
+# A new API process's checks kept ahead at its start (7 Dec 2026). A speed test right after a release (7 Dec 2026 00:33 UTC) had a few
+# starts of 75 to 92 ms in its first two minutes against 29 at the median, each a new API process's first create, each
+# with 49.5 to 66.3 ms of `other` against 5.1 at the median (measured: redu's timing lines). A process's first create of a
 # project on a network asks Neutron with the caller's token on the create's path (46 to 87 ms in run 26) and keeps the
 # answer only in its own memory, so every new process asks again. Now, at its start (API.warm_up), it asks Neutron as
 # the service user for the networks its projects' live sandboxes are on and the security groups they were made with by
@@ -586,9 +585,9 @@ def _with_later(resp: Any, ctx, jobs: list) -> Any:
 
 # The service's Neutron adapter of the caller checks, one per process, and Neutron's endpoint once read from the
 # catalog. Made on every check before 3 Dec 2026, each cold check (a process's first create of a project on a network,
-# or its first after CALLER_CHECK_STALE_MAX_S) first asked Keystone for a new service token: on production, 5 of 41
+# or its first after CALLER_CHECK_STALE_MAX_S) first asked Keystone for a new service token: on a live cloud, 5 of 41
 # creates took 367 to 817 ms on 3 Dec 2026 17:03 UTC, each with its group check (checks_ms 320 to 402) and its direct
-# check (in agent_claim_ms, 324 to 431 beside an agent call of 5 to 10 ms), and py-spy on a production host put that time
+# check (in agent_claim_ms, 324 to 431 beside an agent call of 5 to 10 ms), and py-spy on a host put that time
 # under keystoneauth1 get_auth_ref (measured: redu's log of the engine's create timings, RUNLOG 2026-12-03). Kept, a
 # cold check is the one GET with the caller's token; keystoneauth renews the service token itself when it is needed.
 _CALLER_NEUTRON: Optional[Any] = None
@@ -1513,7 +1512,7 @@ class API:
         """At process start, in one background thread (build_app): the public templates cached for the projects active
         in the last quota.WARM_UP_DAYS days (at most quota.WARM_UP_PROJECTS, the most recent first), a create's reads
         run once (their statements compiled), then those projects' limits fetched (quota.prefetch). Measured 2 Dec
-        2026 on production right after the API processes restarted: the first creates of a project in a new process
+        2026 on a live cloud right after the API processes restarted: the first creates of a project in a new process
         spent 130 to 240 ms fetching its limits and up to 66 ms on a first template lookup; once warm, 2 to 7 ms of
         checks. Only where limits come from Keystone (unified_limits): elsewhere (noop, tests) nothing of that runs.
         Before all that, where the caller checks' answers are kept ([api] caller_check_cache_s), those of the live

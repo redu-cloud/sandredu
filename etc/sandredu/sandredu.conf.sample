@@ -2688,8 +2688,7 @@
 # at it and such creates are warm hits; warm targets a driver names below it
 # are raised to it; a resize cannot shrink a sandbox below it (one already
 # below may grow). A create from a snapshot (a fork too) keeps the snapshot's
-# size. 0 = none. Set it alike on the APIs and the conductors (redu's
-# production uses 1024). (integer value)
+# size. 0 = none. Set it alike on the APIs and the conductors. (integer value)
 # Minimum value: 0
 # Maximum value: 262144
 #min_memory_mb = 0

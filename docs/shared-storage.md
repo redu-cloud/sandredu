@@ -20,7 +20,7 @@ share.
 - Snapshots and forks copy a sandbox's disks; they are not shared storage.
 - Files go in and out one sandbox at a time (`/files`, at most 12 MiB per write).
 - Egress: every guest TCP connection passes the sandbox's egress proxy and the platform's deny list (`[agent]
-  egress_deny_cidrs`), which on redu's cloud covers the internal ranges; a share on an internal network is not
+  egress_deny_cidrs`), which covers the cloud's internal ranges where the operator lists them; a share on an internal network is not
   reachable from a sandbox today.
 
 ## Options
@@ -49,8 +49,7 @@ inside the guest. Nothing changes in the VM layer.
 - Risks: tenant isolation rests on Manila's access rules and the cephx keys (a cephx key in the guest is the guest's
   to read: per-sandbox keys, or secrets bound to hosts do not help here since it is not HTTP); NFS `ip` rules trust
   source addresses, which OVN's port security keeps honest on the sandbox network; a hung NFS server hangs the guest's
-  processes in D state, which then blocks suspend and snapshot of that sandbox; whether Manila runs on redu's cloud was
-  not checked (no production access in this run).
+  processes in D state, which then blocks suspend and snapshot of that sandbox; the cloud must run Manila.
 - Cost: moderate engine work (API, access rules, deny list exception, cleanup), no VM layer change. Works on every
   engine.
 

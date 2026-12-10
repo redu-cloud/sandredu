@@ -258,8 +258,8 @@ first gives the port only its IPv4 address; an IPv6-only network is refused; the
 
 ## The platform's deny list (2026-11-21)
 
-A sandbox's egress reaches whatever its network's router reaches, the cloud's internal ranges included (redu's
-ROADMAP: sandboxes could reach internal addresses); the proxy refused only loopback, link-local (the metadata service)
+A sandbox's egress reaches whatever its network's router reaches, the cloud's internal ranges included; the
+proxy refused only loopback, link-local (the metadata service)
 and multicast. `[agent] egress_deny_cidrs` (Kolla: `sandredu_egress_deny_cidrs`, empty by default) lists IPv4 networks
 every sandbox's egress proxy refuses (code: `EgressProxy._platform_denied`, `sandredu/shim/egress.py`):
 
@@ -294,11 +294,10 @@ is never covered. Unit tests: `tests/unit/test_egress_deny.py`; not run on a clo
 
 ### The host's own address and port pairs a sandbox may reach all the same (2026-11-27)
 
-A cloud may serve a public entry point on a host's own address: on redu's production, a reverse proxy on
-one host's public address (ports 80 and 443) takes every `*.redu.cloud` name, the API's and customers' sites
-among them. A sandbox placed on that host reached none of them: the proxy refused the address as the host's own
-(measured there, 27 Nov 2026: `egress.refused` with `reason: local`, port 443; sandboxes on
-the other hosts reached it). `[agent] egress_host_allow` (Kolla: `sandredu_agent_egress_host_allow`, empty by default)
+A cloud may serve a public entry point on a host's own address, such as a reverse proxy on one host's public
+address (ports 80 and 443) for the cloud's public names, the API's among them. A sandbox placed on that host
+reaches none of them: the proxy refuses the address as the host's own (`egress.refused` with `reason: local`);
+sandboxes on the other hosts reach it. `[agent] egress_host_allow` (Kolla: `sandredu_agent_egress_host_allow`, empty by default)
 lists `ADDRESS:PORT` pairs (IPv4) of the host's own addresses that sandboxes may reach all the same
 (code: `EgressProxy._local`, `sandredu/shim/egress.py`):
 

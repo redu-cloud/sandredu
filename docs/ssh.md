@@ -61,7 +61,7 @@ public address for a sandbox that has one, and through the engine for a private 
   and nothing else: no text message, so the first message is the server's `SSH-2.0-...` banner and any ProxyCommand
   that writes the messages out works (`websocat --binary --protocol sandredu.ssh.v1 -H='Authorization: Bearer <token>'
   <url>`, redu's). Until 27 Nov 2026 the proxy sent a terminal's `{"type": "ready", ...}` on SSH streams too, and ssh
-  through websocat failed "banner exchange: ... invalid format" (measured on production, and here with websocat
+  through websocat failed "banner exchange: ... invalid format" (measured on a live cloud, and here with websocat
   1.13.0: its output began with that JSON). The client is `ssh -a -x -o ProxyCommand='openstack sandbox ssh proxy %h'
   root@<id>`, which mints the token and pipes the websocket to stdin and stdout (binary messages only; a text one,
   from a proxy before that day, is skipped).

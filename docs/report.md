@@ -7,14 +7,14 @@ run locally with `scripts/ci-local.sh` and the test suite.
 
 ## At a glance
 
-- **Runs** on OpenStack 2025.1 (what redu runs) and 2026.2, deployed with Kolla-Ansible in a single-node test VM, and
+- **Runs** on OpenStack 2025.1 and 2026.2, deployed with Kolla-Ansible in a single-node test VM, and
   by hand next to it (section 1). Numbers: create to the first command about 39 to 48 ms warm, 450 to 480 ms cold,
   exec 5 to 7 ms ([README](../README.md#numbers), section 2).
 - **Soaked**: 8 hours on 2025.1, 42798 cycles, no failure; 8 hours on 2026.2 on the release code (2026-11-08 00:22 to
   08:22, `park_pool_ports` on), 28322 cycles, no failure, no warning in any sandredu log, no trend (section 2).
 - **Reviewed**: a security review (12 findings, all fixed) and nineteen code reviews (section 7).
 - **Needs a decision** (section 4): Q17 (Nova's libvirt 10.0 under sandbox churn), Q15 (oslo.messaging's reply wait on
-  redu's 2025.1), Q14 (asynchronous exec), Q18 and the proposals' defaults (P21 off, P24 on, P25 off).
+  2025.1), Q14 (asynchronous exec), Q18 and the proposals' defaults (P21 off, P24 on, P25 off).
 - **After the soak**: a second host in dedicated mode ran in the VM (issue #21's fix, live). Without Neutron port
   renames (`rename_pool_ports = false`) cold creates under churn took 490.2 ms median instead of about 3.5 s, with
   3.1 times the throughput; a 4-hour soak that way ran 42211 cycles without a failure or a warning, so proposal
@@ -30,7 +30,7 @@ run locally with `scripts/ci-local.sh` and the test suite.
 | Piece | Status | How it was checked |
 |---|---|---|
 | OpenStack 2026.2 single node | running | Kolla-Ansible 23.0.0, podman, OVN, in the libvirt VM `sandredu-aio` (8 GB, 4 vCPU, nested KVM): keystone, glance, placement, nova, neutron/OVN up; deploy took 8 min after a 4 min pull (RUNLOG 00:20) |
-| OpenStack 2025.1 single node | running | Kolla-Ansible 20.6.0 and kolla 20.6.0 in the same VM (what redu runs): deployed 09:47 to 10:26 after four release differences were handled, sandredu's role ok=32 failed=0, then measured before and after the day's fixes; a first soak from 11:53 was stopped on purpose at 12:38 after 3500 cycles and 0 failures to soak the latest code, and a second ran 8 h from 12:42 with 42798 cycles and 0 failures (RUNLOG 09:47 on, 20:43) |
+| OpenStack 2025.1 single node | running | Kolla-Ansible 20.6.0 and kolla 20.6.0 in the same VM: deployed 09:47 to 10:26 after four release differences were handled, sandredu's role ok=32 failed=0, then measured before and after the day's fixes; a first soak from 11:53 was stopped on purpose at 12:38 after 3500 cycles and 0 failures to soak the latest code, and a second ran 8 h from 12:42 with 42798 cycles and 0 failures (RUNLOG 09:47 on, 20:43) |
 | sandredu deployed BY KOLLA | running | images built with `kolla-build --docker-dir`, role run with `kolla-ansible deploy --playbook`: API (uWSGI), conductor, agent, vmm containers; PLAY RECAP failed=0 (RUNLOG 00:48 to 00:50, 01:22) |
 | Keystone | working | catalog entry `sandredu`/`sandbox`; every call through keystonemiddleware with a real token; version discovery unauthenticated (Kolla health check); quotas through unified limits (registered limits created by the role; over-quota create returned 413, RUNLOG 02:22, again 02:37 and 02:43 with sandredu's limits cache); quota cost on the create path 3 ms median (RUNLOG 02:43 to 02:48) |
 | Placement | working | child provider `sandredu-aio:sandredu` under Nova's compute node with custom inventory and traits; sandbox allocations typed `SANDBOX` on both providers; capacity enforced (the warm planner stopped at the local-disk limit) (RUNLOG 00:48, 01:17); no double booking with Nova: allocation candidates offered exactly the memory the sandboxes left free (RUNLOG 04:05) |
@@ -58,7 +58,7 @@ run locally with `scripts/ci-local.sh` and the test suite.
 Create to first command, the ComputeSDK way (wall clock from the create request to `node -v` succeeding), one at a
 time, through the full service in the VM.
 
-**Current, OpenStack 2025.1** (what redu runs: the same VM redeployed with Kolla-Ansible 20.6.0, MariaDB 10.11;
+**Current, OpenStack 2025.1** (the same VM redeployed with Kolla-Ansible 20.6.0, MariaDB 10.11;
 2026-11-07 with every fix of the day, deployed 11:28 and 11:49; raw files `vm_2025.1_post_fix_*.json`, index in
 `docs/measurements/README.md`). "Quiet host": each create waits until the previous claim's warm VM is rebuilt;
 "refill in flight": each create follows the previous one at once, so it shares the 4 vCPUs with that rebuild
@@ -231,12 +231,12 @@ as is:
 - ComputeSDK's client calls the provider over the internet (TLS, tens of ms of round trips); here the client ran in
   the same VM as the API (no TLS, no WAN). The fair statement today: "create 15 to 16 ms and first command 17 to
 19 ms, measured next to the API".
-- Single node, nested KVM on a desktop Ryzen, an idle cloud. Production hosts are bare metal (no nesting penalty,
-  more cores) but carry real load.
+- Single node, nested KVM on a desktop Ryzen, an idle cloud. Bare-metal hosts have no nesting penalty and
+  more cores, but carry real load.
 - Concurrency: 10 at once gives 366 ms median now (276 ms with paused warm VMs); the API processes are
   CPU and GIL bound in the 4-vCPU VM, which also runs MariaDB, RabbitMQ, OVN and the microVMs. ComputeSDK's "100 at
   once" column was not run (would need 100 warm VMs: ~6.5 GB here).
-- To publish: run the same harness from outside (another region) against a redu host, with TLS, at 1 and 100 at once.
+- To publish: run the same harness from outside (another region) against a live cloud, with TLS, at 1 and 100 at once.
 
 Engine-level on the bare host (no OpenStack, no network): warm claim + first `node -v` 15.5 ms median; through the
 owner process with prefault 8.3 ms (RUNLOG 00:18, 00:24).
@@ -310,7 +310,7 @@ owner process with prefault 8.3 ms (RUNLOG 00:18, 00:24).
   release soak (section 2): the first took cold creates from about 3.5 s to 490 ms, the second about 10 points off
   the cold share. P21's known limits (inferred): its growth step limits how fast a set grows under churn, a host
   that cannot place its share leaves the pool short, and the first hosts in name order carry the extra warm VM.
-- 2025.1 (production): deployed with Kolla-Ansible 20.6.0 and measured on 2026-11-07 (section 2); the release
+- 2025.1: deployed with Kolla-Ansible 20.6.0 and measured on 2026-11-07 (section 2); the release
   differences it showed are in `docs/install/kolla.md` and `docs/build-map.md`. Only one node, as for 2026.2.
 - Not measured: the cost of the Python owner process at hundreds of sandboxes per host (25 MB each), egress proxy
   throughput above ~60 MB/s, cold path with tenant networks other than the shared sandbox network.
@@ -321,14 +321,14 @@ owner process with prefault 8.3 ms (RUNLOG 00:18, 00:24).
   (libvirt 10.0.0, both 2025.1 and 2026.2 images), sandbox churn made libvirtd start an `mdevctl-thread` per
   sandbox; they reached the container's 2048-process limit 41 minutes into a soak, and from then on libvirtd
   could not fork and nova-compute's resource updates failed (468 times; **measured**, RUNLOG 21:29, issue #19).
-  If redu's compute hosts run that image, sandredu there needs one of: `mdevctl` taken out of the image (no
+  If a cloud's compute hosts run that image, sandredu there needs one of: `mdevctl` taken out of the image (no
   vGPUs; a Kolla template override, operator guide section 13), a newer libvirt, or sandredu's
   `[agent] park_pool_ports` (built tonight, off by default). Measured in the test VM: once piled up, libvirtd
   burns about one CPU even with no churn, a restart clears it, and without `mdevctl` no pile-up came in 5
   minutes (RUNLOG 21:47); with parking a sandbox whose port came from the pool raised no device event, but the
   pool was mostly empty under this Neutron, so device events fell only by about a quarter (RUNLOG 23:21).
 - Questions in `docs/questions.md` (none blocks the code; each says what was assumed). Most relevant beyond this
-  repository: **Q15**, redu's own 2025.1 cloud, where every synchronous RPC call of every service waits at least
+  repository: **Q15**, 2025.1 clouds, where every synchronous RPC call of every service waits at least
   0.5 s for its reply (oslo.messaging 16.1.x; measured for sandredu: 504.9 ms per call; inferred for the others from
   the library code); a backport is drafted in `docs/upstream-patches/`. Also Q14 (asynchronous exec, proposal P17).
 - Proposals P18 to P25 in `docs/decisions.md`: prefault off by default (measured trade), immediate warm refills

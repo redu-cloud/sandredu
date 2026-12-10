@@ -8,11 +8,12 @@ patches here applied where a host needs them.
 `patches/0001-virtio-mem-region-within-host-address-reach.patch`, against tag v1.17.0 (95f868c), only
 `src/vmm/src/builder.rs`.
 
-**Why.** Live resize (an elastic template's memory, virtio-mem) failed on one production host only, 21 Nov 2026. Its Xeon
-E-2176G has 39 physical address bits, and Firecracker allocates the hotplug region past the 64-bit MMIO window, at
+**Why.** Live resize (an elastic template's memory, virtio-mem) failed on a host whose CPU has 39 physical address
+bits (21 Nov 2026), as some Intel desktop and entry-level server CPUs have, and Firecracker allocates the hotplug
+region past the 64-bit MMIO window, at
 512 GiB = 2^39 and up (`past_mmio64_memory`). KVM cannot map that there, and the guest, which is given the host's
 width, cannot reserve it: `virtio_mem: could not reserve device region`, probe error -16, the device never activates
-and every resize is refused. The other two hosts (46 bits each) are not affected. Upstream main
+and every resize is refused. Hosts with wider addresses (46 bits, for example) are not affected. Upstream main
 (c774bdd, 6 Nov 2026) places the region the same way.
 
 **What it changes.** Where the region fits below 2^(host physical address bits) (CPUID 0x80000008), nothing: it
@@ -34,7 +35,7 @@ aarch64 is unchanged; a guest gains no new reach (plug requests stay bounded by 
 it: the safe CPUID wrapper instead of new unsafe code, the log line, and test cases exactly at the limit.
 
 **Lab evidence, 21 Nov 2026** (`scripts/vm-physbits.sh 39` gives the VM `sandredu-aio` a 39-bit CPU, then
-`tools/fc_virtio_mem_probe.py` boots the production guest kernel, sha256 af348226..., as an elastic template boots,
+`tools/fc_virtio_mem_probe.py` boots the templates' guest kernel, sha256 af348226..., as an elastic template boots,
 and asks for 1024 MiB):
 
 | Host width | Firecracker | Region start | Result |

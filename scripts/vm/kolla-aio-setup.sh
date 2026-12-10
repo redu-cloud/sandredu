@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Runs INSIDE the VM sandredu-aio (as the cloud-init user, with sudo). Installs Kolla-Ansible and deploys a minimal
 # all-in-one OpenStack with podman and OVN: keystone, glance, placement, nova, neutron (OVN), mariadb, rabbitmq,
-# memcached. RELEASE picks the OpenStack release: 2026.2 (Kolla-Ansible 23.0.0, the default) or 2025.1 (20.6.0, what
-# redu runs in production). Each release has its own venv and its own phase markers. Each phase logs to
+# memcached. RELEASE picks the OpenStack release: 2026.2 (Kolla-Ansible 23.0.0, the default) or 2025.1 (20.6.0). Each release has its own venv and its own phase markers. Each phase logs to
 # <logdir>/<phase>.log and writes a marker file <logdir>/<phase>.done or <phase>.failed, so the host can follow.
 # Usage: [RELEASE=2025.1] kolla-aio-setup.sh [phase...]   (default: all phases in order)
 #        RELEASE=<the deployed one> kolla-aio-setup.sh destroy   removes that deployment (config kept in
@@ -98,7 +97,7 @@ do_config() {
   sudo chmod 600 /etc/netplan/60-sandredu-static.yaml
   cat > /etc/kolla/globals.yml <<EOF
 ---
-# sandredu single-node VM. Production (redu, 2025.1) differs: haproxy + keepalived on, Ceph backends, multinode.
+# sandredu single-node VM: no haproxy or keepalived, local storage, one node.
 kolla_base_distro: "ubuntu"
 openstack_release: "$RELEASE"
 kolla_container_engine: "podman"

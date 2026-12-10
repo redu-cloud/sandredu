@@ -7,7 +7,7 @@
 #   docker            2 vCPUs, 2048 MiB, 10 GiB, warm-up docker-start, no warm VMs: a cold create (the template's
 #                     boot, its warm-up and snapshot, then a sandbox restored from that snapshot)
 #   docker-boothook   1 vCPU, 1024 MiB, 10 GiB, NO warm-up, no warm VMs: only the boot hook can start Docker
-#   docker-warm       as docker, with 1 warm VM per host (production's way): the create claims a warm VM, in which
+#   docker-warm       as docker, with 1 warm VM per host (as a cloud runs it): the create claims a warm VM, in which
 #                     the agent ran the warm-up again before the claim ([agent] prefault)
 #   desktop, desktop-boothook, desktop-warm: the same for desktop-browser (4 GiB)
 # The snapshots the agent built stay until its reconcile prunes those of deleted templates (operator guide, 4).

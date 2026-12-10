@@ -1,5 +1,5 @@
-"""A new API process keeps its caller checks ahead at its start (api/app.py _caller_checks_warm, 7 Dec 2026). redu's speed test right after release 17
-had five slow starts in its first two minutes, each one process's first create of the project on its network, which
+"""A new API process keeps its caller checks ahead at its start (api/app.py _caller_checks_warm, 7 Dec 2026). A speed test right after a release
+had a few slow starts in its first two minutes, each one process's first create of the project on its network, which
 asks Neutron with the caller's token on the create's path. Now the process asks Neutron as the service user at its
 start for the networks and groups its projects' live sandboxes use, keeps only what that project owns, kept as old as
 the cache's time so the first use asks again as the caller, and never replaces an answer asked as the caller."""

@@ -64,7 +64,7 @@ Refs pinned in `docs/upstream-refs.md`. Labels: **code**, **measured**, **inferr
 
 ## Differences across releases that touch sandredu (code unless marked)
 
-| Topic | 2025.1 (production) | 2026.1 | 2026.2 / master | Effect on sandredu |
+| Topic | 2025.1 | 2026.1 | 2026.2 / master | Effect on sandredu |
 |---|---|---|---|---|
 | Kolla image tree | `docker/<project>/` | `docker/` | `kolla/docker/` | template path; content is the same |
 | Kolla sources | `kolla/common/sources.py` | `sources.py` | `kolla/common/sources.yaml` | where `sandredu-base` source is declared |
@@ -75,7 +75,7 @@ Refs pinned in `docs/upstream-refs.md`. Labels: **code**, **measured**, **inferr
 | Agent data path port 9071, backend TLS copy | port free; `service-cert-copy` copies `<project>-cert.pem`/`-key.pem` when `<project>_enable_tls_backend` | same | same | P14 works the same on all three (code, `service-cert-copy/defaults/main.yml:4`) |
 | `--use-test-images` precheck | absent | present | present | measured: 2026.2 prechecks refuse quay.io test images without the flag (`ansible/roles/prechecks/tasks/registry_checks.yml`) |
 | Zun role | present | removed | removed | sandredu does not depend on it |
-| Redis role / Valkey | redis role present, valkey present | redis role removed | removed | production has `enable_redis: "yes"`; an upgrade to 2026.x must move to Valkey (not sandredu's change, but on the same upgrade path) |
+| Redis role / Valkey | redis role present, valkey present | redis role removed | removed | a cloud with `enable_redis: "yes"` must move to Valkey on an upgrade to 2026.x (not sandredu's change, but on the same upgrade path) |
 | ProxySQL default | `enable_proxysql: "yes"` | `"{{ enable_mariadb }}"` | same | the role uses `sandredu_database_shard_root_user` like cyborg to create the database; the service's own database user reaches ProxySQL only through the role's `loadbalancer` tasks, which `kolla/ansible/sandredu.yml` runs on the loadbalancer hosts before the role (they also write HAProxy's frontends; missing until 2026-11-12, the single-node VM had HAProxy and ProxySQL off) |
 | OVN metadata agent image | `neutron-ovn-metadata-agent` | `neutron-metadata-agent` (the `-ovn-` image tag is absent on quay.io for 2025.2 and 2026.1 too, measured) | the container `neutron_ovn_metadata_agent` runs image `neutron-metadata-agent:2026.2-ubuntu-noble` (measured in the VM) | none |
 | `kolla_set_configs`: `directories` and modes | no `directories` step; modes of `config_files` and `permissions` as in 2026.1 (kolla@8f0dd4c:`docker/base/set_configs.py:374-376`) | `create_directories` (`set_configs.py:344-354`) applies each entry's mode through `set_perms`, which turns a 4-character mode into its first character, `o`, then the rest before `int(perm, base=0)` (`:394-396`) | `[0-7]{3,4}` or `0o[0-7]{3,4}` (kolla@f1061fd:`kolla/docker/base/set_configs.py:452-461`) | `"2775"` stopped the bootstrap containers on 2026.1 (measured on Kolla-Ansible 22.2.0 by the coordinating session, reported 2026-11-14); the role writes `"0o2775"`, which all three read as 0o2775 (`tests/unit/test_kolla_role_configs.py`) |

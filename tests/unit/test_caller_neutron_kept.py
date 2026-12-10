@@ -1,5 +1,5 @@
 """The caller checks' Neutron adapter is kept per process (api/app.py _caller_neutron, 3 Dec 2026): made on every check
-before, each cold check first asked Keystone for a new service token (285 to 405 ms on production). Pinned here:
+before, each cold check first asked Keystone for a new service token (285 to 405 ms on a live cloud). Pinned here:
 - the adapter is made once, and Neutron's endpoint read from the catalog once, for every later check;
 - a check with the caller's token sends that token, not the service's (authenticated=False), to the kept endpoint;
 - without a token (noauth) the service's own view is asked, through the same kept adapter;

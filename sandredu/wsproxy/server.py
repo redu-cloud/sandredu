@@ -371,7 +371,7 @@ class Proxy:
         # a terminal's JSON says it is ready; an SSH stream carries the connection's bytes and nothing else, so a
         # ProxyCommand that writes every message out (websocat --binary, as redu hands it out) gets only SSH: the
         # ready message was sent on SSH streams too until 27 Nov 2026, and ssh failed "banner exchange: ... invalid
-        # format" (measured on production with websocat 1.13.0). Its exit has no message either (below), and what
+        # format" (measured on a live cloud with websocat 1.13.0). Its exit has no message either (below), and what
         # else the proxy says is a close code or a websocket ping, never a message
         if claims.get("k") == "terminal":
             pid = result.get("pid")

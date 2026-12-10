@@ -3,7 +3,7 @@
 this host? Prints the host's address width, the region's address as the guest found it, what the guest plugged, and
 the guest's virtio_mem lines. Deletes what it made.
 
-Made 21 Nov 2026 for a production host (Xeon E-2176G, 39 physical address bits): Firecracker 1.17 puts the region at
+Made 21 Nov 2026 for a host whose CPU has 39 physical address bits: Firecracker 1.17 puts the region at
 512 GiB, out of that CPU's reach, so the guest cannot reserve it ("could not reserve device region") and plugs
 nothing. Run as root on a host with KVM:
 

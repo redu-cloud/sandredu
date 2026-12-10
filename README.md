@@ -22,13 +22,11 @@ $ openstack sandbox exec <id> -- node -v
 
 ## Numbers
 
-### In production at redu.cloud, 7 December 2026
+### On redu.cloud, 7 December 2026
 
-sandredu runs redu.cloud's sandboxes on OpenStack 2026.2 deployed with Kolla-Ansible: its API on three controllers
-behind HAProxy, sandboxes on four hosts, Firecracker. Measured by redu's sandbox benchmark right after the build
-cd65563 went live: redu's TypeScript SDK 0.2.0 in a sandbox on a private network, 100 runs 5 s apart. Each run creates
-a sandbox from `ubuntu-node` with `true` as its first command, runs a command in it on a connection already open,
-then pauses it and times its resume.
+sandredu runs redu.cloud's sandboxes. Measured by redu's sandbox benchmark on 7 December 2026: redu's TypeScript SDK
+0.2.0 in a sandbox on a private network, 100 runs 5 s apart. Each run creates a sandbox from `ubuntu-node` with `true`
+as its first command, runs a command in it on a connection already open, then pauses it and times its resume.
 
 | 7 Dec 2026, 12:10 to 12:21 UTC | Median | p90 | p99 | Fastest | Slowest |
 |---|---|---|---|---|---|
@@ -44,18 +42,18 @@ included.
 
 The same build with every call through redu's API (12:35 to 12:46 UTC, 100 of 100 ok): create to first command
 27.4 ms, command 21.6 ms, resume 17.05 ms (medians). From a computer outside redu, over the internet, every call
-through the API (the build before, 874569a, 7 Dec 2026 00:53 to 01:04 UTC, 100 of 100 ok): 47.3, 41.65 and
+through the API (the build before, 7 Dec 2026 00:53 to 01:04 UTC, 100 of 100 ok): 47.3, 41.65 and
 37.75 ms, about 20 ms more for each call than inside redu.
 
-Raw data: [direct](docs/measurements/prod_cd65563_benchmark_direct.json) (with each create's split,
-[prod_cd65563_benchmark_direct_split.json](docs/measurements/prod_cd65563_benchmark_direct_split.json)),
-[through the API](docs/measurements/prod_cd65563_benchmark_api.json),
-[from outside](docs/measurements/prod_874569a_benchmark_outside.json).
+Raw data: [direct](docs/measurements/benchmark_2026-12-07_direct.json) (with each create's split,
+[benchmark_2026-12-07_direct_split.json](docs/measurements/benchmark_2026-12-07_direct_split.json)),
+[through the API](docs/measurements/benchmark_2026-12-07_api.json),
+[from outside](docs/measurements/benchmark_2026-12-07_outside.json).
 
 ### On a single-node test cloud, November 2026
 
-Before production: a single-node cloud deployed with Kolla-Ansible (nested KVM in a 4-vCPU VM on a desktop), create
-request to the first command (`node -v`) succeeding, the ComputeSDK way. OpenStack 2025.1, what redu ran then, was
+A single-node cloud deployed with Kolla-Ansible (nested KVM in a 4-vCPU VM on a desktop), create
+request to the first command (`node -v`) succeeding, the ComputeSDK way. OpenStack 2025.1 was
 measured with the fixes of the morning of 2026-11-07. 2026.2 was measured on 306dece late that day, with cold
 creates no longer running the warm-up command (`[agent] prefault_cold`, now off by default), and on the final
 code (f74ac4c, default settings) on 2026-11-08 after the soaks, while neutron-server still worked off the A-B
@@ -177,13 +175,10 @@ All docs: [docs/README.md](docs/README.md).
 ## Status
 
 Version 0.2.0, a release candidate, not released ([release notes](docs/release-notes/0.2.0.md)); 0.1.0 was
-released 2026-11-12 ([release notes](docs/release-notes/0.1.0.md)). In production at redu.cloud since the
-OpenStack 2026.2 window of 16 November 2026, on OpenStack 2026.2 deployed with Kolla-Ansible, now on four hosts:
-redu deploys builds of this repository's release line, tagged `0.2.0-d14-<commit>`, and runs cd65563 since
-7 December 2026 (its changes since the candidate: [CHANGELOG](CHANGELOG.md), Unreleased).
-There is no GitHub CI: it was removed on 2026-11-19, as GitHub Actions had started no job for this repository since
-2026-11-07 (the account's billing). The checks run locally with `scripts/ci-local.sh` and the test suite before each
-push. Before production it was deployed with Kolla-Ansible and measured on OpenStack 2025.1 and 2026.2, each on a
+released 2026-11-12 ([release notes](docs/release-notes/0.1.0.md)). It runs redu.cloud's sandboxes (its changes
+since the candidate: [CHANGELOG](CHANGELOG.md), Unreleased).
+There is no GitHub CI: the checks run locally with `scripts/ci-local.sh` and the test suite before each
+push. It was deployed with Kolla-Ansible and measured on OpenStack 2025.1 and 2026.2, each on a
 single node, and on 2025.1 in three VMs on one PC. A security review on 2026-11-07 found 12 issues; all are fixed and
 checked ([report](docs/report.md), section 7). Nineteen code reviews of changes up to 2026-11-12 found more problems;
 every one is fixed with a test that fails on the code before, except a few named gaps (report section 7). Soaks of create, command, file and delete cycles at two clients: 8 hours on 2025.1 (42798

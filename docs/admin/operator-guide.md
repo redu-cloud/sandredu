@@ -1248,7 +1248,7 @@ passed, 1: warnings, 2: a failure (code: `sandredu/cmd/status.py`; unit-tested, 
    `/etc/kolla/config/sandredu/policy.yaml`, copied into the containers at each deploy: keep it, with no rules left,
    and reconfigure (deleting it leaves the copies). Write "no rules" as YAML that is not JSON (`{}` under a comment
    line): a bare `{}` is also JSON, and `sandredu-status upgrade check` then fails its "Policy File JSON to YAML
-   Migration" check (measured on production, 2026-11-18). Sandboxes whose owner process started
+   Migration" check (measured on a live cloud, 2026-11-18). Sandboxes whose owner process started
    before the upgrade (all that ran then, and warm VMs filled before it) cannot be suspended: they answer 409 and
    say so; new ones can.
 5. Then give each agent its own key and remove the secret from it (`sandredu-manage data-path host-key <host>`;

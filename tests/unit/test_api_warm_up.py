@@ -1,5 +1,5 @@
 """A new API process warms up in the background (2 Dec 2026): the recent projects' public templates cached, a create's
-reads compiled, their limits prefetched. Measured that day on production after a restart: a first create of a project
+reads compiled, their limits prefetched. Measured that day on a live cloud after a restart: a first create of a project
 in a new process spent 130 to 240 ms fetching its limits and up to 66 ms on a first template lookup."""
 
 import datetime

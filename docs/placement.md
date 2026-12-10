@@ -18,7 +18,7 @@ F2. **nova-compute reports VCPU and MEMORY_MB on one root RP per compute node**,
 `reserved_host_cpus` / `reserved_host_memory_mb` and the configured allocation ratios. code:
 `nova@stable/2026.2:nova/virt/libvirt/driver.py:9859-9879` (MEMORY_MB with `'reserved': CONF.reserved_host_memory_mb`
 at `:9866`, VCPU with `CONF.reserved_host_cpus`); same shape at `nova@unmaintained/2025.1:nova/virt/libvirt/driver.py:9532`.
-With Ceph (production), DISK_GB on each compute RP is the shared Ceph pool, not local disk (same function, the
+With Ceph, DISK_GB on each compute RP is the shared Ceph pool, not local disk (same function, the
 `has_sharing_provider` note referencing bug 1784020).
 
 F3. **nova-compute does not delete allocations it does not recognise.** In the periodic resource update, for a
@@ -155,8 +155,8 @@ decisions.md). Two options, both off by default: a release with them changes not
 operator sets them.
 
 **Why.** In shared mode every sandbox books `VCPU` from the compute node inventory Nova's VMs book from (at Nova's
-`cpu_allocation_ratio`, 4 on production as relayed), so warm and idle sandboxes held room customer VMs could use.
-Measured on production on 4 Dec 2026 by redu's session and relayed to this run (not measured here): a warm VM used
+`cpu_allocation_ratio`), so warm and idle sandboxes held room customer VMs could use.
+Measured on a live cloud on 4 Dec 2026 (not measured here): a warm VM used
 about 48 MiB and no CPU, a used one 274 MiB, while each booked 1 vCPU and 1024 MiB.
 
 **`[placement] book_vcpus`** (read by the conductors; default `true`). With `false`, in shared mode, a sandbox books
@@ -198,7 +198,7 @@ when a cap is asked, debug otherwise) and goes on. code: `sandredu/agent/manager
 `_send_cpu_cap`), `sandredu/vmm/server.py` (op `cpu_cap`), `sandredu/common/cgroups.py` (`cpu_max_for`,
 `set_vms_cpu_max`); unit-tested with a cgroup directory of the test's own, not on a host. Only VMs are under that
 parent: owner processes and the vmm itself are in its `vmm` leaf, template builds in the agent's cgroup (code:
-`sandredu/cmd/vmm.py` `prepare_cgroups`). Measured on production on 4 Dec 2026 by redu's session (relayed): that
+`sandredu/cmd/vmm.py` `prepare_cgroups`). Measured on a live cloud on 4 Dec 2026: that
 parent's `cgroup.subtree_control` is `cpu memory pids`, its parent's too, its own `cpu.max` reads `max 100000`,
 root-owned, mode 644. That the vmm (root in its own cgroup namespace) can write it is inferred from that; the first
 host it is switched on settles it (`capacity.sandboxes_cpu_max` shows the value, or the agent logs the vmm's error).
@@ -241,7 +241,7 @@ Step 2 before step 3, so that sandboxes are never unbooked and uncapped at once.
 
 - 1.39 for `GET /allocation_candidates` (`required=in:` for "any of these engines"; numbered request groups
   from 1.25, forbidden traits from 1.22, `in_tree<N>` from 1.31), 1.38 for allocations
-  (`consumer_type`), 1.14+ for `in_tree`, 1.28+ consumer generations. All present in 2025.1, so production 2025.1
+  (`consumer_type`), 1.14+ for `in_tree`, 1.28+ consumer generations. All present in 2025.1, so 2025.1
   needs nothing newer (F7).
 
 ## Differences 2025.1 vs 2026.2 vs master (placement area)

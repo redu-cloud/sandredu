@@ -1,7 +1,7 @@
 # sandredu build map
 
 What it takes to build sandredu as a proper OpenStack service on the latest OpenStack (2026.2, master kept working,
-production on 2025.1), deployed with Kolla-Ansible. Every upstream reference is `repo@ref:path:line` at the commits
+and 2025.1), deployed with Kolla-Ansible. Every upstream reference is `repo@ref:path:line` at the commits
 in `docs/upstream-refs.md`. Labels: **code**, **measured** (with where), **inferred**. Area notes:
 `placement.md`, `network.md`, `keystone.md`, `glance.md`, `engines.md`, `kolla.md`, `decision-seam.md`;
 measurements in `docs/measurements/`.
@@ -146,7 +146,7 @@ Drafts with tests are in `docs/upstream-patches/` (README there has the test res
 
 ## 5. Differences 2025.1 vs 2026.2 vs master
 
-| Area | 2025.1 (production) | 2026.2 / master | Effect |
+| Area | 2025.1 | 2026.2 / master | Effect |
 |---|---|---|---|
 | Placement API | max 1.39 | max 1.39 | none (code: `placement@*/placement/microversion.py:92,102`) |
 | Nova foreign allocations / audit | same behaviour | same | same mitigations |

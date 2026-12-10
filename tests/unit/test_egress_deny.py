@@ -1,5 +1,4 @@
-"""The platform's deny list for sandbox egress ([agent] egress_deny_cidrs, 21 Nov 2026; redu's ROADMAP: sandboxes could
-reach internal ranges). Each sandbox's egress proxy refuses connections to those networks before the sandbox's own
+"""The platform's deny list for sandbox egress ([agent] egress_deny_cidrs, 21 Nov 2026). Each sandbox's egress proxy refuses connections to those networks before the sandbox's own
 rules (also when a name the guest sent resolves into them), never within the subnet of the sandbox's own port, and
 counts the refusals in egress.refused (reason platform). The agent refuses to start with a list that would not do what
 it says."""

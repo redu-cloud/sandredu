@@ -14,7 +14,7 @@ run, with where the result is recorded. **inferred** marks reasoning nobody has 
 
 **Scope of the evidence.** Everything measured ran on one node, a Kolla-Ansible all-in-one inside a 4-vCPU nested
 VM ([report.md](report.md) section 1): OpenStack 2026.2 first, where the manual install was also run (RUNLOG 05:07 to
-05:30), then OpenStack 2025.1, the release redu runs (RUNLOG 2026-11-07 10:00 onwards). The code is written for many
+05:30), then OpenStack 2025.1 (RUNLOG 2026-11-07 10:00 onwards). The code is written for many
 hosts (Placement candidates, one agent per host, RPC addressed by host name, a database lease for the periodic
 tasks), and a unit test runs two agents against one conductor, but it has not run on more than one host
 ([report.md](report.md) section 3).

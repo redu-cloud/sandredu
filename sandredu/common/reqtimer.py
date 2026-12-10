@@ -1,6 +1,6 @@
 """Where an API request's time goes, phase by phase (2 Dec 2026).
 
-Measured on redu's production that morning (redu's logs and haproxy's, which logs every API request with its queue,
+Measured on a live cloud that morning (its API's logs and its load balancer's, which logs every API request with its queue,
 connect and server times): about 30 % of reads and commands took 40 to 100 ms in this API against 5 to 20 ms for the
 rest, with no time queued in haproxy (Tw 0) or connecting (Tc 0 to 1 ms), so the time is spent inside the API process.
 This module says where, for every request, at the cost of a few clock reads per request and per SQL statement:

@@ -14,4 +14,4 @@
   75 s exec after 60.3 s (measured, RUNLOG 2026-11-07 11:21).
 
 - [three-node/](three-node/README.md): the configuration for the three-PC test:
-  inventory hosts and builder, 2025.1 globals shaped like redu's, sandredu overrides, nova-libvirt without mdevctl.
+  inventory hosts and builder, 2025.1 globals, sandredu overrides, nova-libvirt without mdevctl.

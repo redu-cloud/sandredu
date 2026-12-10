@@ -90,7 +90,7 @@ def to_dict(obj) -> dict[str, Any]:
 
 # -- the create and command paths: statements built once (2 Dec 2026) ---------------------------------------------
 # SQLAlchemy builds an ORM statement, and the key it caches the compiled SQL under, on every call. Measured in the API
-# container on production that day (300 runs each): the quota read cost 1.43 ms of CPU through an ORM session, 1.26 ms
+# container on a live cloud that day (300 runs each): the quota read cost 1.43 ms of CPU through an ORM session, 1.26 ms
 # as a Core statement built on each call and 0.58 ms as the same statement built once and run on a Core connection
 # (2.10, 1.89 and 0.93 ms of wall time); a read of one sandbox by id 1.30 ms through session.get and 0.88 ms built
 # once. A warm create made seven such calls and its request spent 22 to 28 ms of CPU (the API's request timing lines,

@@ -1,4 +1,4 @@
-# The three PCs of the three-PC test, all three in control, network and compute, as redu's hosts are.
+# The three PCs of the three-PC test, all three in control, network and compute.
 # make-inventory.sh puts these groups on top of the installed Kolla-Ansible's own multinode inventory.
 # Replace NODE1, NODE2, NODE3 with each PC's short hostname (`hostname -s`) and 192.0.2.11 to .13 with its address on
 # the test LAN (the runbook's step "Fill in the configuration" does it with sed). Kolla-Ansible reaches every node,

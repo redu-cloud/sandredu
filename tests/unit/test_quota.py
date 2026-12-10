@@ -87,7 +87,7 @@ def test_stale_limits_served_while_refreshed_in_background(unified, monkeypatch)
 
 def test_very_stale_limits_still_served_while_refreshed(unified, monkeypatch):
     # 2 Dec 2026: however old the cached limits, a request never waits for Keystone (it waited past 10 x
-    # limits_cache_s before, 280 to 400 ms per process on production); one background refresh fetches the new ones.
+    # limits_cache_s before, 280 to 400 ms per process on a live cloud); one background refresh fetches the new ones.
     enf = FakeEnforcer({"sandboxes": 1, "sandbox_vcpus": 10, "sandbox_memory_mb": 4096, "sandbox_disk_gb": 1000})
     _use(monkeypatch, enf)
     quota.enforce(None, "p1", 1, 512)
@@ -252,7 +252,7 @@ def test_oslo_limit_2_6_endpoint_lookup_is_worked_around(monkeypatch):
 
 
 def test_prefetch_fills_the_cache_so_the_first_create_fetches_nothing(unified, monkeypatch):
-    # 2 Dec 2026: a new API process's first create of a project fetched its limits (130 to 240 ms on production);
+    # 2 Dec 2026: a new API process's first create of a project fetched its limits (130 to 240 ms on a live cloud);
     # the warm-up prefetches them, each project once, so that create is answered from the cache
     enf = FakeEnforcer({"sandboxes": 50, "sandbox_vcpus": 50, "sandbox_memory_mb": 50000, "sandbox_disk_gb": 1000})
     _use(monkeypatch, enf)
@@ -290,7 +290,7 @@ def test_prefetch_does_nothing_without_unified_limits(monkeypatch):
 
 
 def test_an_old_enforcer_is_rebuilt_in_the_background_while_requests_use_it(unified, monkeypatch):
-    # 2 Dec 2026: rebuilt on the request once an hour, it cost a create 224 to 232 ms on production
+    # 2 Dec 2026: rebuilt on the request once an hour, it cost a create 224 to 232 ms on a live cloud
     import threading
 
     built, release = [], threading.Event()

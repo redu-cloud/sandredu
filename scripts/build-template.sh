@@ -6,7 +6,7 @@
 # sandbox's keys are set (docs/ssh.md); host keys are never baked in (each sandbox gets its own).
 # Output: <cache>/templates/<name>/{rootfs.ext4,scratch.ext4,vmlinux,template.json}; template.json names rootfs_sha256
 # (what redu's upgrade scripts check before an upload).
-# Usage: scripts/build-template.sh [name]      (default name: ubuntu-24.04-node; production's template is ubuntu-node)
+# Usage: scripts/build-template.sh [name]      (default name: ubuntu-24.04-node; redu's public template is ubuntu-node)
 # Environment: SANDREDU_CACHE (downloads, work, output; default the main checkout's .cache, shared by its worktrees),
 #   GUEST_BIN (default this checkout's musl build), MIN_FREE_GB (default 30)
 set -euo pipefail

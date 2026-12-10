@@ -319,9 +319,9 @@ Cinder's API log, the agent's log and the event logs in `vm_volumes_running_3c40
   `scripts/vm/neutron-hash-ring-fix.sh` every create worked. The warm path afterwards, 20 creates: median 49.9 ms
   (p95 101.0), as before.
 
-## Ceph RBD (21 Nov 2026; production's volumes)
+## Ceph RBD (21 Nov 2026)
 
-**What failed on production** (measured by the coordinating session on 21 Nov: a create with a customer volume
+**What failed** (21 Nov: a create with an RBD volume
 answered 503 after about 5 s; the cause below is **inferred** from the code, its logs were not read). The agent
 gave os-brick the RBD connection as Cinder answers it, and os-brick's RBD connector then opens the image through
 librbd and answers a Python file object, not a device (os-brick@7.1.1:
@@ -353,14 +353,13 @@ agent's image (the `rbd` command; Kolla's nova-compute image has it too); `/etc/
 (each first from a directory named after the host); `<cluster>` and `<user>` are Kolla's `ceph_cluster` and
 `ceph_cinder_user`, the user Cinder's RBD connections name in `auth_username`.
 
-**Operator steps for production (not applied):** build the agent image from this branch (`ceph-common` added), then
-`kolla-ansible reconfigure -t sandredu` (or a deploy) with Cinder on Ceph in globals (it is, inferred from redu's
-`ops/CONTROLLER_DISK_CEPH_RUNBOOK.md`); check on a sandbox host that `lsmod | grep rbd` shows the module and that
+**Operator steps:** build the agent image from this branch (`ceph-common` added), then
+`kolla-ansible reconfigure -t sandredu` (or a deploy) with Cinder on Ceph in globals; check on a sandbox host that `lsmod | grep rbd` shows the module and that
 `docker exec sandredu_agent rbd --id cinder ls volumes` lists the pool (the keyring and monitors work from there).
 Then, as a user: a sandbox with a 1 GB volume, a file written on it, the sandbox deleted, a second sandbox with the same
 volume reads the file; `rbd showmapped` on the host empty after each delete.
 
-**Only production can show**: that `rbd map` from the agent's container (privileged, the host's network and `/dev`)
+**Only a cloud with Ceph can show**: that `rbd map` from the agent's container (privileged, the host's network and `/dev`)
 completes with the host's udev answering it (inferred: the container shares the host's netlink, where the host's udev
 announces the device; with no udev at all, `rbd map` waits for it), that the hosts' kernels map the images Cinder
 creates (Cinder's default features: layering, exclusive-lock, object-map, fast-diff, deep-flatten; Ubuntu 24.04's

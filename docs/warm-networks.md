@@ -1,19 +1,19 @@
 # Warm VMs for sandboxes on a network of the owner's
 
 A design note (2026-11-20; item (2), a warm pool on customer networks). Labels
-as in `CONTRIBUTING.md`: **code** (read at commit 71ba87a, the code production's cde3abd plus the CI removal), **measured**
+as in `CONTRIBUTING.md`: **code** (read at commit 71ba87a), **measured**
 (with where the numbers are), **inferred** (with what would settle it).
 
 **Stage 1 is built** (2026-11-22), on branch
-`engine/warm-customer-networks`, rebased onto the engine's main (a7c070c, what production runs), with section 5a's
+`engine/warm-customer-networks`, rebased onto the engine's main (a7c070c), with section 5a's
 two calls and what the security review of the first build found (end of section 5); local, not pushed, off by
-default, nothing on production. Section 5 says what was built and where (code references in this note's sections 5,
+default. Section 5 says what was built and where (code references in this note's sections 5,
 5a and 7 are to that branch), section 7 where each isolation property is held and which test covers it, section 8
 what was tested and measured.
 
 **Stage 2 is built too** (2026-11-22), on
 branch `engine/warm-ready-ports` from the engine's main 5286dc5 (stage 1), local, not pushed, off by default (`[agent]
-ready_ports`), nothing on production: ready ports per project and network, only while a sandbox of that project is on
+ready_ports`): ready ports per project and network, only while a sandbox of that project is on
 that network on that host (section 9, with its own code references, tests and costs, and what the security review of
 the first build changed).
 
@@ -46,7 +46,7 @@ one only while a sandbox of that project is on that network there (whose own por
 port needs a Neutron update at the claim, a create takes one only when it asks for exactly the groups the port
 carries. For redu's private-network sandboxes today, whose group is new for every create, that is never: the gain
 needs creates that repeat their groups (none named, or redu's group per rule set, section 10). A hit saves about half
-a second on production (**inferred**: a bound port create there less one port read, section 9).
+a second on a live cloud (**inferred**: a bound port create there less one port read, section 9).
 
 ## 1. How the warm pool works today (code)
 
@@ -86,7 +86,7 @@ sandbox to a network is its namespace's port, addresses, route and NAT rules, al
 | The rest of a cold create (conductor, Placement, plug, OVN, restore, owner start, claim) | 498.5 ms median (p90 655.8), cold creates whose port came from the pool, 2026.2 | **measured**: RUNLOG 2026-11-08 14:15, `docs/measurements/vm_2026.2_renames_off_soak_*` |
 | of which the agent's owner start | 267.0 ms median = plug 60.0, `ovn-installed` 7.8, port 0.6, the vmm's spawn 3.4, the owner's socket 5.2, its start 180.7 (restore 55.6, guest connect 88.1, MTU 17.0) | **measured**: RUNLOG 2026-11-08 14:41, 20619 cold creates |
 | A warm create plus the first command, sandbox network | 39.0 ms median (2025.1), 47.5 to 54.3 ms (2026.2) | **measured**: README table |
-| On production | seconds (the coordinating session's figure); one warm create took 2.7 s right after the 18 Nov deploy | not measured here; RUNLOG 2026-11-18 15:00 |
+| On a live cloud | seconds; one warm create took 2.7 s right after a deploy | not measured here; RUNLOG 2026-11-18 15:00 |
 
 So today a create on the owner's network is about one Neutron port create plus half a second, against tens of
 milliseconds on the sandbox network.
@@ -153,7 +153,7 @@ The conductor would keep warm VMs already plugged into the networks that create 
     `security_groups`). Neutron applies that in one northbound transaction that keeps the port in its drop group and
     adds the group's allow rules (**code**: neutron@stable/2026.2 `ovn_client.py:863-879`; a port made with no groups
     is in the drop group only, `:694-703`), so a port waiting with no groups is closed and only opens to what the
-    create asked for. Whether that update is much cheaper than a create on production's Neutron is not known
+    create asked for. Whether that update is much cheaper than a create on a live cloud's Neutron is not known
     (section 9).
   - A variant that adds no new blocking: ports only for a (project, network) that has a sandbox running on that host,
     deleted with the last one. It helps only creates that follow another on the same network while it runs.
@@ -548,16 +548,16 @@ runs: section 8):
   the next create, or move its port status work onto another create's port create (**inferred**), so no change
   behind the switch is a fix. How much of the refill's cost stays on a Neutron with more processes and controllers
   is not measured.
-- **Not measured**: the gain on production (section 2 has no production figure for a cold create's own part, only
-  the test VM's soak, and production's Neutron answers more slowly, section 9); how production's Neutron (three
-  controllers; its worker count is not known here) serves a port create right after a port delete and a refill;
-  creates at a concurrency above one. What would settle the first two: the same A-B-A on a production host before the
+- **Not measured**: the gain on a live cloud (section 2 has no live figure for a cold create's own part, only
+  the test VM's soak, and a live cloud's Neutron answers more slowly, section 9); how a Neutron with several API
+  processes serves a port create right after a port delete and a refill;
+  creates at a concurrency above one. What would settle the first two: the same A-B-A on a live cloud's host before the
   option is turned on there.
 
 ## 9. Stage 2, built, off by default: ready ports per network
 
 Built on 22 Nov 2026 on branch `engine/warm-ready-ports` from the engine's main 5286dc5 (stage 1), local, not pushed,
-off by default (`[agent] ready_ports`, `sandredu/conf/__init__.py:165`), nothing on production. The decision of
+off by default (`[agent] ready_ports`, `sandredu/conf/__init__.py:165`). The decision of
 item 1 below was taken that day: option (i), ready ports only
 while a sandbox of that project runs on that network on that host. A security review of the first build (c836891)
 found no high, one medium and four lows, all fixed in 3284f97, and its review of those fixes one more medium and one
@@ -614,7 +614,7 @@ owner's, while a sandbox of that project has its port on that network there:
   garbage collection hands marked ports to the ready ports' code instead of applying its own rule. A name prefix
   alone would not keep them out: those sweeps do not read names.
 - *Bound, not parked*: a ready port has no OVS interface while it waits. The port create is the large part (a bound
-  create took 594 ms median on production, the table below; the interface and OVN's install 27.3 and 9.5 ms medians
+  create took 594 ms median on a live cloud, the table below; the interface and OVN's install 27.3 and 9.5 ms medians
   in the test VM, section 8). A parked one would keep a customer's port claimed by OVN on the host while it waits
   (its flows, a conntrack zone, and port status changes in Neutron, which section 8 measured slowing other creates'
   port creates), and add a third kind of interface for the start-up garbage collection, `prune_parked` and
@@ -661,13 +661,13 @@ owner's, while a sandbox of that project has its port on that network there:
   Neutron does not leave one such port per create.
 - *Deletes at the revision just read* (the review's Low 5): each delete of a ready port reads it first and is sent with
   `If-Match: revision_number=<what that read saw>`, so that a port its owner changed in between is not deleted with
-  it (Neutron then answers 412, and the next read decides again). Production's Neutron honours the header on a port
-  delete (**measured** by the coordinating session, 22 Nov 2026 12:57 UTC, a throwaway project removed after, its
+  it (Neutron then answers 412, and the next read decides again). A live cloud's Neutron honours the header on a port
+  delete (**measured** 22 Nov 2026 12:57 UTC, a throwaway project removed after, its
   numbers relayed: a delete at revision 1 of a port an update had moved to revision 2 answered 412, at revision 2
   204). A Neutron that ignored the header would delete right after the read, a window of one request. One that
   refused every conditional delete would have kept such ports for ever, so a refusal is followed by a new read, and a
   port still at the revision the delete was sent at (nothing changed in between: revisions only grow) is deleted
-  plainly after it, logged once; on production that never happens (its 412 means the revision moved).
+  plainly after it, logged once; on the Neutron measured above that never happens (its 412 means the revision moved).
 
 **Isolation**, where each invariant is held and its tests (`tests/unit/test_warm_networks_ready.py`). Each test was
 run with what it guards broken on purpose, one break at a time, and failed; the file was then put back from the commit
@@ -719,16 +719,16 @@ that names no groups, or after a create that names the same groups as the one be
 sandbox ends; per hit, the next ready port's create off the path in place of the create's own on it; per miss,
 nothing.
 
-**What it saves** (**inferred** from the code and the production figures below, not measured). A hit replaces the
-bound port create on the path (594 ms median, 797 p90, on production in a quiet hour) with one port read, which does
+**What it saves** (**inferred** from the code and the live figures below, not measured). A hit replaces the
+bound port create on the path (594 ms median, 797 p90, on a live cloud in a quiet hour) with one port read, which does
 no address allocation and no OVN northbound transaction and was not timed: about half a second per move or cold
 create that hits. A miss costs nothing on the path (no read: no ready port, or other groups asked for). Hits start at
 the second create of a project on a network on a host that names no groups, and at the third that names the same
 groups (the second makes the port). The earlier estimate here (about 0.23 s) assumed a ready port updated with redu's
 group at the claim; this build updates none, so redu's private-network sandboxes, whose group is new with every
 create, get no hits at all, and the gain needs creates that repeat their groups (none named, or redu's group per rule
-set, section 10). What would settle it: a port read timed on production as the calls below were, then the A-B-A on a
-production host with the option on and creates that repeat their groups. How often a create follows another on the
+set, section 10). What would settle it: a port read timed on a live cloud as the calls below were, then the A-B-A on a
+live cloud's host with the option on and creates that repeat their groups. How often a create follows another on the
 same network while it runs (item 3) is not measured either.
 
 **What the security review of 22 Nov changed** (of 5286dc5..c836891: no high, one medium, four lows; fixed in
@@ -785,8 +785,8 @@ fix that they catch, **measured**, RUNLOG 2026-11-22):
   forgotten with it (no pass runs once it is no longer due, so makes after that need none). Tests:
   `test_the_purge_is_given_up_after_an_hour_with_its_protected_names`,
   `test_the_purge_is_never_given_up_under_a_queued_pass` (3 breaks caught).
-- *A Neutron that answers 412 to every conditional delete* (the review's question; production does not: measured
-  above): before, nothing then looped for ever, but such ports were never deleted: each delete went back to its retry,
+- *A Neutron that answers 412 to every conditional delete* (the review's question; the Neutron measured
+  above does not): before, nothing then looped for ever, but such ports were never deleted: each delete went back to its retry,
   given up after an hour, and the start-up purge stayed due for the agent's life. Now the plain delete after a new read
   at an unchanged revision (above) deletes them at the first try, and every retry is bounded. Test:
   `test_a_neutron_that_refuses_every_conditional_delete_still_gets_ready_ports_deleted` (2 breaks caught: no plain
@@ -799,12 +799,12 @@ fix that they catch, **measured**, RUNLOG 2026-11-22):
    runs on that network on that host (no new blocking of network deletes, fewer hits), or for a while after the last
    one (a delete in that while answers "in use"), or redu learns to delete them before a network's delete
    (`portKeepsNetwork` would have to skip them and delete them first). Taken: the first (above).
-2. **A measurement of Neutron's port update against its port create on production**, with a security group change,
+2. **A measurement of Neutron's port update against its port create on a live cloud**, with a security group change,
    since redu gives every sandbox a new group. If the update costs most of what the create costs, ready ports gain
    little for redu, and the better change is on redu's side (see open items).
 
-   **Measured** (the coordinating session's run, its numbers relayed in this run's brief; its raw output is not in
-   this repository): 22 Nov 2026 02:51:59 to 02:52:58 UTC, from a production host to production's Neutron API, a
+   **Measured** (its raw output is not in
+   this repository): 22 Nov 2026 02:51:59 to 02:52:58 UTC, from a host of a live cloud to its Neutron API, a
    temporary project deleted after, n=20 per row (rules n=40), a quiet hour:
 
    | Call | Median | p90 |
@@ -839,17 +839,17 @@ fix that they catch, **measured**, RUNLOG 2026-11-22):
   VM (section 8): a gain with quiet between creates (about 0.15 to 0.23 s off a create, 0.22 to 0.34 s off create to
   first command), and back to back moved creates slower than cold ones (1136.6 ms median against 807.0 and 845.8),
   the cause measured there as the test VM's single Neutron API process. Neither the gain nor the back to back case
-  is measured on production; the same A-B-A on a production host (both patterns) would show them before the option
+  is measured on a live cloud; the same A-B-A on a live cloud's host (both patterns) would show them before the option
   goes on there.
 - Stage 2 (section 9): merge `engine/warm-ready-ports` (on stage 1's 5286dc5, local, off by default, the security
   review's medium and four lows fixed), and separately whether to turn `[agent] ready_ports` on, per agent, in any
   order with stage 1's option (it takes effect for cold creates onto an owner's network too). Only worth it where
   creates repeat their security groups (none named, or redu's shared closed group, next item): a hit saves about half
-  a second on production (**inferred**: a bound port create there, 594 ms median, less one port read, not timed), a
+  a second on a live cloud (**inferred**: a bound port create there, 594 ms median, less one port read, not timed), a
   miss costs nothing, and each ready port holds a port of the project's quota, an address of its subnet and the groups
   it carries. For redu, turn it on only together with its shared closed group: with its group per create no ready
   port is made at all (groups named wait for a second create that names them too). Before turning it on: a port read
-  timed on production, then the A-B-A there with the option on.
+  timed on a live cloud, then the A-B-A there with the option on.
 - On redu's side, from section 9 item 2: whether redu makes one security group per distinct rule set (shared by the
   sandboxes that ask for it, as AWS Lambda shares an interface per subnet and group combination) instead of one per
   sandbox. Only then would stage 2's ready ports have hits for redu's private-network sandboxes, each saving the bound
@@ -865,7 +865,7 @@ fix that they catch, **measured**, RUNLOG 2026-11-22):
 ## 11. Warm VMs already on a project's network (option (b)), built 2 Dec 2026, off by default
 
 Built on 2 Dec 2026 on branch `engine/warm-preplugged-1202` from main f5b056a, off by default (`[seam]
-warm_on_networks`), nothing on production. Approved for that night's engine release,
+warm_on_networks`). Approved for that night's engine release,
 with a detailed plan to hand the work over (the plan: redu-webservice
 `internal/product/WARM_ON_CUSTOMER_NETWORKS_PLAN_2026-12-02.md`). The goal is a create on a project's network as fast
 as one on the sandbox network: today such a create is a move (section 5) or a cold build, 1880 ms median against 115
@@ -972,13 +972,13 @@ an admin every project's groups) (`_caller_check`; tests
 `test_an_admins_answers_are_never_kept`). What it costs: a network or group the project could use, and that was
 deleted, unshared or made unusable since, still passes those checks in that process for up to that long; for one that
 is gone the port create on the agent then fails, but for one unshared from the project it succeeds (the agent makes
-ports as the service user), as keystonemiddleware keeps a token valid for its cache time. Not timed on production: what one such Neutron read costs there (**inferred**
+ports as the service user), as keystonemiddleware keeps a token valid for its cache time. Not timed on a live cloud: what one such Neutron read costs there (**inferred**
 from section 2's port reads: milliseconds each, more than the 36 ms target allows for).
 
 **A cold create's questions at once, and Neutron's endpoint read at a process's start** (redu's speed plan of 4 Dec
 2026, S4). With the answers kept, a create whose kept answer cannot be used (none, or older than
 `CALLER_CHECK_STALE_MAX_S`) asked Neutron for its group, then for its network, one after the other: **measured** on
-production in run 26, the group 35 to 93 ms (`seam`) and the network 46 to 87 ms (inside `agent_claim_ms`, where
+a live cloud in run 26, the group 35 to 93 ms (`seam`) and the network 46 to 87 ms (inside `agent_claim_ms`, where
 `_direct_wanted` reads it) on each API process's first create. Now `_caller_ask_early` starts every question the
 create will read at the top of its checks, with the caller's token, on a small per-process pool (each group named by
 id; the network for a member, whose `_check_network` reads it, or when the body asks for the direct endpoint), at most

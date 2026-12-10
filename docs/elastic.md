@@ -247,9 +247,9 @@ keep it.
 - Scaling by load (a seam hook could ask for resizes later), and more or fewer sandboxes (horizontal, Q20).
 - Moving a sandbox to another host when its own has no room.
 
-## Making an existing template elastic (production's ubuntu-node, 21 Nov 2026)
+## Making an existing template elastic (ubuntu-node, 21 Nov 2026)
 
-redu's limits for ubuntu-node: 1 to 4 vCPUs and up to 8192 MB. Nothing here was applied to production.
+redu's limits for ubuntu-node: 1 to 4 vCPUs and up to 8192 MB.
 
 **What makes a template resizable** (code): `extra.elastic` with all three of `max_vcpus`, `min_memory_mb` and
 `max_memory_mb` (`base.elastic_setting` and `base.elastic_range`, `sandredu/engines/base.py`), checked at the
@@ -261,10 +261,8 @@ range keeps it, "The range" above); an engine that can resize (the API's
 and its sandboxes answer a resize 409). A VM gets the range when it boots, so only VMs built after the template got it
 are elastic.
 
-**What production's ubuntu-node is** (inferred, not read from production: redu-webservice's
-`ops/openstack-upgrade/production/sb-template.sh` created it without `--vcpus` or `--memory`, so at `[seam]`'s defaults,
-1 vCPU and 512 MiB, which its WINDOW.md E10 confirms, "a 512 MB VM"; `sb-config.sh` sets Firecracker, the jailer on and
-`sandredu_warm_per_template: 1`). Its kernel is vmlinux-6.18.56 (sha256 af348226...), the kernel every elastic
+**What ubuntu-node is here**: a template created without `--vcpus` or `--memory`, so at `[seam]`'s defaults,
+1 vCPU and 512 MiB. Its kernel is vmlinux-6.18.56 (sha256 af348226...), the kernel every elastic
 measurement above used, with virtio-mem and CPU hotplug on; Firecracker v1.17.0 is the agent image's pin, as measured.
 
 **What the per-sandbox range gives it** (code, 21 Nov; the options A, B and C of the first version of this page are
@@ -273,7 +271,7 @@ replaced by it and by the measurement in "Lifting the 4x rule" below): the limit
 from its create size (the table in "The range": 512 to 2048 for a sandbox created at 512, 2048 to 8192 for one created
 at 2048 or more). The template's own size stays 512 MiB, so a create that names no size gets what it gets today.
 
-**Operator steps for production (not applied; the rollout and its timing are the operator's).**
+**Operator steps (the rollout and its timing are the operator's).**
 
 1. Deploy this branch's code to the API, conductor and agents before step 3 (the agents compute each size's range for
    its snapshot and report it; an agent older than the API would build ranges the API does not show). The owner
@@ -305,9 +303,9 @@ at 2048 or more). The template's own size stays 512 MiB, so a create that names 
 8. Back out: `sandredu-manage template set-elastic ubuntu-node --off`; the warm VMs are replaced the same way, and
    elastic sandboxes still running keep their VM and range (they still resize); new ones are plain.
 
-**Only production can show**: that its agents build the elastic snapshot (their configuration and CPUs; measured only
-in the test VM), the replacement's timing on its three hosts with `sandredu_agent_max_sandboxes: 10` (a warm VM beside
-the old one for a moment), and a resize as a user there. Unit tests: `tests/unit/test_elastic_set.py`.
+**Only a multi-host cloud can show**: that its agents build the elastic snapshot (their configuration and CPUs;
+measured only in the test VM), the replacement's timing on its hosts (a warm VM beside the old one for a moment), and
+a resize as a user there. Unit tests: `tests/unit/test_elastic_set.py`.
 
 ## Lifting the 4x rule (measured 21 Nov 2026): not lifted
 
@@ -315,7 +313,7 @@ D15 (2): lift the rule, so a sandbox created at 512 MiB can grow to 8192 and bac
 map of what is plugged inside the plugged memory (`memory_hotplug.memmap_on_memory`) and a measurement shows it sound.
 It cannot, and it is not: the rule stays, and `sandbox_range` keeps it for every sandbox.
 
-**What the guest and the VMMs support** (code). Production's guest kernel, vmlinux-6.18.56 (sha256 af348226...), has
+**What the guest and the VMMs support** (code). The guest kernel, vmlinux-6.18.56 (sha256 af348226...), has
 virtio-mem, `CONFIG_MHP_MEMMAP_ON_MEMORY=y` and no ACPI memory hot-plug (`# CONFIG_ACPI_HOTPLUG_MEMORY is not set`,
 `docs/measurements/guest_kernel_6.18.56_elastic_config.txt`). Firecracker hot-plugs memory through virtio-mem
 (firecracker@29d66eb:docs/memory-hotplug.md:1-14; its API has no other memory device); Cloud Hypervisor's other method, ACPI, cannot take memory away (above)
@@ -332,8 +330,8 @@ it runs out of memory for unmovable allocations while ZONE_MOVABLE still has ple
 from GitHub (gregkh/linux), sha256 in RUNLOG 2026-11-21.
 
 **Measured** (`tools/probe_elastic_top.py`, `docs/measurements/vm_elastic_top_226afe6_firecracker.json`; the test VM,
-Firecracker v1.17.0 with the engine code deployed there, 226afe6, without the jailer; production's kernel and
-ubuntu-node's root filesystem; 2 vCPUs; one run per variant, 13:04 to 13:18 UTC). Each variant: a VM restored from a
+Firecracker v1.17.0 with the engine code deployed there, 226afe6, without the jailer; ubuntu-node's kernel and
+root filesystem; 2 vCPUs; one run per variant, 13:04 to 13:18 UTC). Each variant: a VM restored from a
 snapshot built by `FirecrackerEngine.build_snapshot` with a 512 MiB boot memory and a region to 8192 (the quarter
 variant: 2048 and a region to 8192, the 4x rule's VM for that top), grown to the top, loaded (1000 processes, 100,000
 files on the scratch disk, memory in tmpfs and in a process, sized to what the test VM had free), asked for the floor

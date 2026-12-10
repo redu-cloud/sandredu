@@ -377,7 +377,7 @@ class FirecrackerEngine(base.Engine):
             api.patch("/vm", {"state": "Paused"})
             # Writing the memory takes about a second a GiB on a fast disk and longer on a slow one: the build gets as
             # long as a sandbox snapshot does (_snapshot_timeout), not the API timeout. A fixed 10 s failed both 2 GiB
-            # templates (docker, desktop-browser) on production, 21 Nov 2026.
+            # templates (docker, desktop-browser) on a live cloud, 21 Nov 2026.
             api.timeout = max(self.api_timeout, 30.0 + template.memory_mb / 100.0)
             t1 = _now()
             if jailed:

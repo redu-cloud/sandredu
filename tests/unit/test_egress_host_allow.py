@@ -1,7 +1,7 @@
 """[agent] egress_host_allow (27 Nov 2026): the host's own address and port pairs a sandbox may reach although the
-egress proxy refuses the host's own addresses. Measured on production: redu's single public entry point (Nginx Proxy
-Manager on 80 and 443, every *.redu.cloud name) is on one host's own public address, so a sandbox placed on
-that host reached no *.redu.cloud name at all (egress.refused, reason local). Only an exact address and port of
+egress proxy refuses the host's own addresses. A cloud's public entry point (a reverse proxy on
+80 and 443) may sit on one host's own public address, so a sandbox placed on that host reaches none of its names
+(egress.refused, reason local). Only an exact address and port of
 the list goes on; the host's other ports on that address, its other addresses, loopback, link-local and the proxy's
 own port stay refused, and the platform's deny list and the sandbox's rules still apply after."""
 

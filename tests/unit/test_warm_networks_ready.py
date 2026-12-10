@@ -936,8 +936,8 @@ def test_the_purge_is_never_given_up_under_a_queued_pass(rnet, caplog, monkeypat
 
 
 def test_a_neutron_that_refuses_every_conditional_delete_still_gets_ready_ports_deleted(rnet, caplog, monkeypatch):
-    """The review's worst case: a Neutron that answers 412 to every conditional delete (production's answers 412 only
-    to a stale revision: measured by the coordinating session, 22 Nov 2026 12:57 UTC). After a refusal the port is read
+    """The review's worst case: a Neutron that answers 412 to every conditional delete (the Neutron measured answers 412 only
+    to a stale revision, 22 Nov 2026 12:57 UTC). After a refusal the port is read
     again; still at the revision the delete was sent at, nothing changed, so it is deleted plainly after that read
     (logged once). Each such delete ends at once: no retry loops on it."""
     monkeypatch.setattr(rnet.mod.ReadyPorts, "_refusal_logged", False, raising=False)

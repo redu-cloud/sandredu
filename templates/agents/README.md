@@ -7,7 +7,7 @@ archive, and turned into the root filesystem without running anything from it.
 
 Status: the scripts are written (2026-11-22); the template was not built on this PC and is not in any cloud. Building
 it downloads from the Ubuntu archive, nodejs.org and the npm registry (each the project's own source), and publishing
-it is an operator's step (on redu's cloud, redu's call).
+it is an operator's step.
 
 ## Build
 

@@ -4,7 +4,7 @@ Every transaction of sandredu's ends with its own COMMIT (a writer) or ROLLBACK 
 it on the Connection, then closes the Connection. SQLAlchemy's pool then rolls the DBAPI connection back again on its
 return (reset on return), because the Connection no longer had a transaction to close: one more round trip per
 transaction, after the transaction had already ended. Counted on 2 Dec 2026 against MariaDB 11.4 (TLS, as PyMySQL's
-preferred mode uses it on production) with every round trip of PyMySQL counted: a warm create made 14, of them 4
+preferred mode uses it when the server offers it) with every round trip of PyMySQL counted: a warm create made 14, of them 4
 ROLLBACKs, 2 of which ended transactions that had just ended (RUNLOG).
 
 A connection is "clean" from a successful COMMIT or ROLLBACK until the next SQL statement or BEGIN sent on it. On a

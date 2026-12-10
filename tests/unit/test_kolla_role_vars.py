@@ -215,8 +215,8 @@ def test_the_builds_deny_list_has_a_variable():
 
 
 def test_genconfig_restarts_nothing():
-    # kolla-ansible genconfig (kolla_action config) restarted sandredu_conductor on three hosts and started
-    # sandredu_wsproxy on production (27 Nov): three config tasks notified their handlers, which had no guard. The
+    # kolla-ansible genconfig (kolla_action config) restarted the conductors and started
+    # sandredu_wsproxy (27 Nov): three config tasks notified their handlers, which had no guard. The
     # container check restarts what changed on deploy, reconfigure and upgrade, as Kolla's own roles do.
     tasks = yaml.safe_load((ROLE / "tasks" / "config.yml").read_text())
     assert [t.get("name") for t in tasks if "notify" in t] == []
@@ -230,7 +230,7 @@ def test_genconfig_restarts_nothing():
 
 
 def test_the_wsproxy_health_check_asks_its_http_endpoint():
-    # the listen check never passed on production (27 Nov); the proxy answers GET /healthcheck (wsproxy/server.py)
+    # the listen check never passed on a live cloud (27 Nov); the proxy answers GET /healthcheck (wsproxy/server.py)
     defaults = yaml.safe_load((ROLE / "defaults" / "main.yml").read_text())
     assert defaults["sandredu_wsproxy_healthcheck_test"] == [
         "CMD-SHELL", "healthcheck_curl http://{{ api_interface_address | put_address_in_context('url') }}:"

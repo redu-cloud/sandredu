@@ -1,5 +1,5 @@
 {
- "what": "redu's sandbox benchmark of 7 Dec 2026 12:10 to 12:21 UTC (prod_cd65563_benchmark_direct.json), each run's create matched to redu's API timing line: start_ms the client's create to first command; api_total_ms redu's API from receiving the create to answering it; engine the API's call to sandredu as redu timed it; engine_total sandredu's own request timer for the create, the claim and the first command included; engine_agent, engine_db, engine_cpu, engine_other, engine_auth its parts.",
+ "what": "redu's sandbox benchmark of 7 Dec 2026 12:10 to 12:21 UTC (benchmark_2026-12-07_direct.json), each run's create matched to redu's API timing line: start_ms the client's create to first command; api_total_ms redu's API from receiving the create to answering it; engine the API's call to sandredu as redu timed it; engine_total sandredu's own request timer for the create, the claim and the first command included; engine_agent, engine_db, engine_cpu, engine_other, engine_auth its parts.",
  "matched": 100,
  "runs": [
   {

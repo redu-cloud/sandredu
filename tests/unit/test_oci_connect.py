@@ -1,7 +1,7 @@
 """How a template build connects to a registry (sandredu/templates/oci.py, Fetcher._tcp_connect): every address the
 name resolves to is checked first, as before; then both address families in turn, a new attempt every quarter second
-while none has connected, each with a short connect timeout of its own. Measured on production (27 Nov 2026): IPv6 TCP
-from the controllers got no answer at all, Docker Hub resolves IPv6 first, and with one 60 s connect per address a
+while none has connected, each with a short connect timeout of its own. Where IPv6 TCP
+gets no answer at all (Docker Hub resolves IPv6 first), with one 60 s connect per address a
 build sat in "pulling" for minutes before it reached an IPv4 address."""
 
 import http.server
@@ -40,7 +40,7 @@ class _Ok(http.server.BaseHTTPRequestHandler):
 @pytest.fixture
 def addresses():
     """A port P with: on 127.0.0.2 a listener whose accept queue is full, so Linux drops each new SYN and a connect
-    gets no answer (as production's IPv6 did); on 127.0.0.1 a registry that answers 200."""
+    gets no answer; on 127.0.0.1 a registry that answers 200."""
     for _ in range(20):
         tarpit = socket.socket()
         tarpit.bind(("127.0.0.2", 0))

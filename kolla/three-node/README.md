@@ -17,14 +17,12 @@ They reach node 1 inside the sandredu source; the runbook fills in the placehold
 Placeholder addresses are from 192.0.2.0/24, the range RFC 5737 keeps for documentation, so a file not filled in
 fails instead of reaching a real host.
 
-## What differs from redu's 2025.1 globals
+## What it runs
 
-Same: Ubuntu, podman, OVN (no distributed floating IPs), HAProxy with keepalived and a VIP, MariaDB, memcached,
-RabbitMQ, provider networks, `config_strategy: COPY_ALWAYS`, KVM. Left out because three small PCs cannot carry it,
-or it needs disks they do not have: Ceph and every backend on it (Glance, Cinder, Cinder backup, Nova, Gnocchi), so
-Glance keeps images on node 1's disk and Nova instance disks stay on each node; Cinder, Octavia, Heat, Horizon,
-Ceilometer, Gnocchi, Aodh and Redis. Fewer worker processes (2 per service, 1 RPC worker). No region name, internal
-addresses or interface names of redu's are copied: they are placeholders.
+Ubuntu, podman, OVN (no distributed floating IPs), HAProxy with keepalived and a VIP, MariaDB, memcached, RabbitMQ,
+provider networks, `config_strategy: COPY_ALWAYS`, KVM. No Ceph (three small PCs have no spare disks), so Glance keeps
+images on node 1's disk and Nova instance disks stay on each node; no Cinder, Octavia, Heat, Horizon, telemetry or
+Redis. Fewer worker processes (2 per service, 1 RPC worker). Addresses and interface names are placeholders.
 
 ## For 2026.2
 

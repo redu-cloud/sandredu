@@ -177,8 +177,8 @@ NIC from the guest's side, read when the request comes (code: `sandredu/shim/cor
 
 ## Measured
 
-Not measured on production; nothing rolled out. **measured** on this PC (RUNLOG.md, 2026-11-29 00:07 UTC) with
-`tools/check_live_net_rate.py`: production's Firecracker build (v1.17.0-redu1, sha256 as in
+Not measured on a live cloud. **measured** on this PC (RUNLOG.md, 2026-11-29 00:07 UTC) with
+`tools/check_live_net_rate.py`: the release Firecracker build (v1.17.0-redu1, sha256 as in
 `firecracker/firecracker-v1.17.0-redu1-x86_64.sha256`), ubuntu-node's kernel and root filesystem, 512 MiB, no jailer,
 in a user and network namespace of the tool's own (tap0 made there, no root on the host). The tool runs the real
 owner process code (`Shim`) and times TCP transfers between Node.js in the guest and tap0's side. Cap 100 Mbit/s, 50
@@ -207,9 +207,9 @@ included):
   0.218 ms.
 - Firecracker's seccomp filters were on: it installs its default filters without the jailer too
   (firecracker@v1.17.0:src/firecracker/src/main.rs:380-384, docs/seccomp.md:3-4), and the redu1 build has the release
-  filters compiled in (`firecracker/build-release.sh:3-4`). So the PATCH passed the filters production runs (code and
+  filters compiled in (`firecracker/build-release.sh:3-4`). So the PATCH passed the release build's filters (code and
   this run).
-- Not covered: the jailer's chroot, uid and cgroup (production runs them), a host's real NIC and OVN, the egress proxy
+- Not covered: the jailer's chroot, uid and cgroup, a host's real NIC and OVN, the egress proxy
   in the path (this namespace has no `nft` redirect), and long runs.
 - The live byte count (RUNLOG.md, 2026-11-29 00:59 UTC; the same tool, which gives each new sandbox a new tap0): in
   the direction of each transfer it counted 1.0011 to 1.0018 times the TCP payload (the headers), the other way 16,644

@@ -216,8 +216,8 @@ class Fetcher:
         """A TCP connection to one of `addrs` (all checked already), as RFC 8305's happy eyeballs makes it: the
         addresses in `interleave` order, a new attempt every `stagger` seconds while none has connected and fewer than
         CONNECT_PARALLEL are under way (at once when one fails), each given `connect_timeout`; the first to connect is
-        used and the others are closed. A host whose IPv6 answers nothing (production's, 27 Nov 2026: the SYN left, no
-        SYN-ACK came back) cost a minute an address before, eight minutes for Docker Hub's; now a quarter of a second.
+        used and the others are closed. A host whose IPv6 answers nothing (the SYN leaves, no
+        SYN-ACK comes back) cost a minute an address before, eight minutes for Docker Hub's; now a quarter of a second.
         An address whose socket cannot be made (a kernel without IPv6) or whose connect fails is skipped. The connected
         socket reads with `timeout`. Raises OSError naming each address's failure when none connects."""
         import errno

@@ -9,8 +9,8 @@ work happens or recorded after the answer, and nothing the security review of 2 
 5 Dec after a read-only security and billing review (against 09d0e08, a0d2cf8 and redu 60bd55f06); its items are tagged
 where they land (M1 to M5, S1 to S7).
 
-Labels: CODE = read in the code at the commit named (this service at 09d0e08, release 15; redu at origin/production
-60bd55f06; the TypeScript SDK at 124caf4); RUN = measured on production; DATA = configuration, logs or earlier notes;
+Labels: CODE = read in the code at the commit named (this service at 09d0e08, release 15; redu at
+60bd55f06; the TypeScript SDK at 124caf4); RUN = measured on a live cloud; DATA = configuration, logs or earlier notes;
 INFERRED = an estimate. Sentences that say what something "will" do, or that state a rule, are the design. Numbers come
 from redu's `internal/product/PLAN_START_RESUME_2026-12-04.md`, section "Resume" (origin/master be38b6a53), and the
 local evidence `~/Desktop/redu/overnight-2026-12-04-startup/run26/` (`RUN26_DATA.md`, `analysis-resume.json`, whose
@@ -47,7 +47,7 @@ the same endpoint pause and resume it: `POST /pause` and `POST /resume`, with th
   6 ms on a new one. Today a resume takes 29.7 ms through the API (RUN, 19:36 speed test of 4 Dec, true median).
 
 Limits, by design: callers on the project's own network only; pauses shorter than `[agent] idle_suspend_s` (900 s on
-production, DATA: redu ROADMAP.md:32): after it the sandbox is suspended and its resume is the API's booked wake; the
+a live cloud): after it the sandbox is suspended and its resume is the API's booked wake; the
 console, sessions and agents outside the network keep the API's path.
 
 ## 2. Today
@@ -243,8 +243,8 @@ The sender is the front service's one lease leader (redu: one API process at a t
 note, section 4). Path:
 
 1. front service to `POST /v1/direct/leases` on this service's API: policy `sandredu:direct:lease` (new), default
-   `role:sandredu_direct`, a role held only by the front service's service user (S5; never `role:admin`, which on redu's
-   cloud has been cloud-wide: redu workers/migrate-customer-roles.ts:1-8). With `[api] direct_state_ops` off the API
+   `role:sandredu_direct`, a role held only by the front service's service user (S5; never `role:admin`, which on many
+   clouds is cloud-wide). With `[api] direct_state_ops` off the API
    refuses the route (403 `direct_state_off`), so every lease lapses within 7 s (S7). The API keeps nothing: it checks
    the message, finds each sandbox's host (its `_where` cache, else the row: app.py:1090-1104), and makes one call per
    host;
@@ -485,7 +485,7 @@ out heads, and finds it there):
 | No lease ever arrived | 403 `no_lease`; the client goes to the API |
 | Renewals stop (the leader crashed or stepped down, the front service's feed went down, a path is cut, the switch is off) | the owner refuses at most 7 s after the last item it applied (7.5) |
 | A withdrawal lost in transit | the leader sends no renewal for that sandbox after deciding to withdraw, so the held lease lapses within 7 s; the withdrawal is sent again until applied |
-| A redu deploy | its API is down for about 10 s (DATA: redu ROADMAP.md:454-460 at c0932ea19); every lease lapses within 7 s; direct pause, resume and wakes go to the API until the new process leads; commands on running sandboxes go on |
+| A deploy of the front service | its API is down for a moment; every lease lapses within 7 s; direct pause, resume and wakes go to the API until the new process leads; commands on running sandboxes go on |
 | The agent restarts | items stop meanwhile; owner processes keep their state and lapse within 7 s; at its start the agent's sweep runs as today (manager.py:2509); renewals resume after |
 | An owner process restarts | the sandbox is cleaned up (owner gone: manager.py:2328-2332), or, after a host's maintenance, restored with no endpoint and its direct pause made hard (`restored`) |
 | This service's API is down or restarting | items stop; lapse within 7 s; the client's API path fails as it fails today |
@@ -613,7 +613,7 @@ resume refused for a hard and for an idle pause; the hardening of a direct pause
 (I11); the write-ahead order (I6); `n` kept only on a successful append; the counters saved at a save; the policies; the
 switch on the lease route; `ops` from the owner's confirmation only.
 
-Integration on the test VM (the nested three-node test stack, never production), with
+Integration on the test VM (the nested three-node test stack), with
 a small test sender standing in for redu's leader:
 
 1. Two sandboxes A and B on one project network; B created with `direct_ops` `pause` and `resume`.
@@ -639,7 +639,7 @@ append before the VMM call (INFERRED: tens of microseconds, a buffered local wri
 
 1. On the test VM, during the integration test: the owner's timings (`lock_ms`, `vmm_ms`, `clock_ms`, `log_ms`) for
    both paths, to split the host's 2.5 ms before any figure is relied on.
-2. On production, after the engine release and redu's deploy (each on the operator's go), with a test API key:
+2. On a live cloud, after the engine release and the front service's deploy (each on the operator's go), with a test API key:
    the speed harness of run 26 (`inner.mjs`, `outer.mjs`) extended to pause B directly, wait, resume it directly, then
    run one command. Waits of 5 s and 20 s (the kept connection) and 60 s, 300 s and 840 s (a new connection: the
    endpoint closes an idle one at 30 s; 840 s stays under `idle_suspend_s` 900 and under the 15 minutes of activity

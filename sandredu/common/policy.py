@@ -18,7 +18,7 @@ _ENFORCER = None
 # on every check, and load_rules() searches every configuration directory for the policy file and for each
 # [oslo_policy] policy_dirs entry (a dozen stat calls when there is none, as in Kolla without an operator's file), then
 # walks every registered rule: measured on this PC, 49 us of a create check's 145 us and of is_admin's 76 us, and a
-# create makes both (3 to 4 times that on production's CPUs, inferred from its request CPU against this PC's). A file
+# create makes both (3 to 4 times that on a live cloud's CPUs, inferred from its request CPU against this PC's). A file
 # changed on disk now takes effect within this many seconds instead of on the next request.
 RULES_CHECK_S = 1.0
 

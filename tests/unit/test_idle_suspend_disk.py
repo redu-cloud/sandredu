@@ -1,4 +1,4 @@
-"""An idle suspend never fills the host's state filesystem (release review of 21 Nov 2026, before production turns
+"""An idle suspend never fills the host's state filesystem (release review of 21 Nov 2026, with
 [agent] idle_suspend_s on): the sandbox's memory is written only when max(10 % of the filesystem, 2 GiB) stays free
 after it. Otherwise the sandbox stays paused, is checked again at the agent's next run and is logged once. Suspends
 asked for in the same run count against each other; the owner process checks again as it writes. An explicit suspend

@@ -1,4 +1,4 @@
-"""An existing template made elastic in place (docs/elastic.md, "Making an existing template elastic"; production's
+"""An existing template made elastic in place (docs/elastic.md, "Making an existing template elastic";
 ubuntu-node): `sandredu-manage template set-elastic` keeps its id (its sandboxes' forks and creates from their
 snapshots need it active), checks the range as a template's create does and refuses sizes in use that the range would
 refuse; the conductor then replaces the template's warm VMs built for the range before, one by one, never emptying the

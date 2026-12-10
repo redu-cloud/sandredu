@@ -121,7 +121,7 @@ class Prebound:
     the port there (bind_in), without listening, and starts the thread that will accept on it, waiting. Until a claim's
     endpoint listens on it the kernel refuses every connection to it, as if nothing were bound. The claim's endpoint
     (DirectEndpoint.start) takes it, listens and wakes that thread: no thread is made, entered or joined on the claim's
-    path (a claim with an endpoint spent 1.7 to 1.9 ms p50 on production making them, run 26 of 4 Dec 2026). No token,
+    path (a claim with an endpoint spent 1.7 to 1.9 ms p50 on a live cloud making them, run 26 of 4 Dec 2026). No token,
     no limits and no owner here: a claim brings them, as before. It serves one endpoint at most (listen() takes its
     socket), only for the namespace, address and port it was made for (fits); close() ends it unused."""
 

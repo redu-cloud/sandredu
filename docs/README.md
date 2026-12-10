@@ -11,7 +11,7 @@ Every document in the repository, one line each. Paths are relative to this dire
 - [report.md](report.md): the run report: what works and how each piece was checked, the measured numbers, what does
   not work, findings worth knowing beyond sandredu.
 - [release-notes/0.2.0.md](release-notes/0.2.0.md): the notes for 0.2.0, a release candidate, with what to do
-  before production use on redu's cloud.
+  before production use.
 - [release-notes/0.1.0.md](release-notes/0.1.0.md): the notes for the first release, 0.1.0.
 - [glossary.md](glossary.md): the words these documents use, one line each.
 - [../LICENSE](../LICENSE): the Apache License 2.0.

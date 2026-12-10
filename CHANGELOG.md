@@ -147,26 +147,25 @@ Kolla-Ansible in a 4-vCPU libvirt VM on a desktop); how each was measured is in 
   otherwise at most once a minute while they grow, and at the end. An `egress.close` carries a connection's bytes only once it ends, which a data cap
   cannot wait for.
 
-### From rollout step 2 on production (27 Nov 2026)
+### From a rollout (27 Nov 2026)
 - `[agent] egress_host_allow` (Kolla: `sandredu_agent_egress_host_allow`): `ADDRESS:PORT` pairs of the host's own
-  addresses a sandbox may reach all the same. The egress proxy refuses every address of the host, so on production
-  a sandbox placed on the host whose public address carries redu's entry point (every `*.redu.cloud` name),
+  addresses a sandbox may reach all the same. The egress proxy refuses every address of the host, so
+  a sandbox placed on a host whose public address carries the cloud's entry point (its public names)
   reached none of them. Exact pairs only: the host's other ports and addresses, loopback, link-local and the proxy's
   own port stay refused; an address the list names has only its listed ports on every host; the deny list and the
   sandbox's rules apply after.
 - An SSH stream through the engine carries the connection's bytes and nothing else: the proxy sent a terminal's text
   `{"type": "ready", ...}` on SSH streams too, and ssh through websocat (redu's ProxyCommand) failed "banner
-  exchange: ... invalid format" on production. `openstack sandbox ssh proxy` no longer waits for that message (with
+  exchange: ... invalid format". `openstack sandbox ssh proxy` no longer waits for that message (with
   the fixed proxy it would have failed "the SSH path through the engine did not open"); it skips any text, so it works
   with proxies from before and after.
 - Kolla role: `kolla-ansible genconfig` writes files only. Three config tasks notified restart handlers directly, which
-  had no guard for kolla_action `config`, so a genconfig restarted the conductors and started sandredu_wsproxy on
-  production; the container check restarts what changed on deploy, reconfigure and upgrade, as Kolla's roles do.
+  had no guard for kolla_action `config`, so a genconfig restarted the conductors and started sandredu_wsproxy; the container check restarts what changed on deploy, reconfigure and upgrade, as Kolla's roles do.
 - Kolla role: sandredu_wsproxy's container health check asks its `/healthcheck` with `healthcheck_curl`, as the API's
-  does (the listen check never passed on production).
+  does (the listen check never passed).
 - Template builds connect to a registry as RFC 8305's happy eyeballs does: both address families in turn, a new
   attempt every 0.25 s while none has connected, at most two under way, 5 s for each, at most 16, every address still
-  checked first; an address whose socket cannot be made is skipped. On production IPv6 TCP got no answer, and one 60 s
+  checked first; an address whose socket cannot be made is skipped. Where IPv6 TCP got no answer, one 60 s
   connect per address (IPv6 first) left a Docker Hub build in "pulling" for minutes; an address that never answers
   now costs 0.25 s.
 
@@ -175,7 +174,7 @@ Kolla-Ansible in a 4-vCPU libvirt VM on a desktop); how each was measured is in 
   sandbox had been paused rounded to 0.1 s, and the conductor asks it to suspend only while paused at least that long:
   at 700.06 s it said 700.1, and its own check refused when the round trip took under 0.04 s (the agent asks again
   only after 300 s); at 599.95 s it said 600.0, so the agent asked too early. It now rounds down. Found by a test that
-  failed in 2 of 7 full runs here, traced to that refusal; not seen on production.
+  failed in 2 of 7 full runs here, traced to that refusal.
 
 ### Rollout step 2 (27 Nov 2026, docs/admin/rollout-step2.md)
 - SSH: a revoke now ends the command a session runs. With OpenSSH 9.6 (measured in a microVM of each public template)
@@ -213,7 +212,7 @@ Kolla-Ansible in a 4-vCPU libvirt VM on a desktop); how each was measured is in 
 ### The smallest sandbox
 - `[seam] min_memory_mb` (default 0): creates get at least it, warm VMs are built at it for smaller templates (so
   creates at it are warm hits), a driver's smaller warm targets are raised, resizes do not shrink below it; a
-  snapshot's sandbox keeps its size. redu's production sets 1024 (23 Nov 2026).
+  snapshot's sandbox keeps its size.
 
 ### Inbound traffic wakes a suspended sandbox (docs/wake-on-traffic.md)
 - A sandbox that idle pause put to sleep and the idle suspend then suspended wakes on inbound traffic, as an
@@ -299,7 +298,7 @@ Kolla-Ansible in a 4-vCPU libvirt VM on a desktop); how each was measured is in 
   in use while it waits; it keeps the network from being deleted only while a sandbox of the project is on it there,
   which does that already. Groups a create names get a ready port only once the create before it on that network
   there named the same groups, so redu's own group per sandbox gets none (for redu, turn the option on only together
-  with its shared closed group); a hit saves about half a second on production (inferred: a bound port create there,
+  with its shared closed group); a hit saves about half a second on a live cloud (inferred: a bound port create there,
   594 ms median, less one port read, not timed).
 - From the security review of the first build (one medium, four lows): ready ports an earlier run of the agent left
   are purged from the report loop until a pass completes when the start could not (each port on its own, never one
@@ -309,7 +308,7 @@ Kolla-Ansible in a 4-vCPU libvirt VM on a desktop); how each was measured is in 
   uuid4. From the review of those fixes: a purge pass does nothing once the purge is no longer due and none is queued
   while one is queued or running (a stale pass took this run's ports for an earlier run's); the purge is given up after
   an hour, with the names it protects; a port Neutron refuses to delete at a revision that is still its own is
-  deleted after a new read (production answers 412 only to a stale revision, measured on 22 Nov 2026).
+  deleted after a new read (the Neutron measured answers 412 only to a stale revision, 22 Nov 2026).
 - Agents only: no API, conductor or database change.
 
 ### Warm VMs for creates on a network of the owner's (stage 1 of docs/warm-networks.md, off by default)
@@ -367,7 +366,7 @@ Kolla-Ansible in a 4-vCPU libvirt VM on a desktop); how each was measured is in 
 - `templates/docker/`: Docker (Ubuntu's docker.io 29.1.3, buildx, compose) started at every boot by a boot hook, its
   data on the scratch disk's ext4 (never the overlay root), a local busybox image loaded in every sandbox so
   containers run with egress closed. `templates/desktop-browser/`: started by a boot hook too, and port 6080 opens only
-  once the desktop is ready. Booted as microVMs in the test VM (`docs/template-boot-test.md`); not on production.
+  once the desktop is ready. Booted as microVMs in the test VM (`docs/template-boot-test.md`).
 
 ### Egress rules of a running sandbox can be changed (2026-11-21)
 - The action `egress_rules` (`{"action": "egress_rules", "rules": [...]}`, policy `sandredu:sandbox:egress_rules` as
@@ -399,7 +398,7 @@ Kolla-Ansible in a 4-vCPU libvirt VM on a desktop); how each was measured is in 
 ### Cinder volumes on Ceph RBD (2026-11-21)
 - An RBD volume is mapped by the host kernel's RBD client (os-brick's local attach, `rbd map`), a block device for the
   VMM's slot; before, os-brick answered a librbd file object no VMM can take, which is the inferred cause of the 503
-  a create with a volume answered on redu's production (Ceph RBD). The local attach is recorded with the volume, so a
+  a create with an RBD volume answered (21 Nov 2026). The local attach is recorded with the volume, so a
   release after an agent restart unmaps it the same way, and the device is found in sysfs where the host has no Ceph
   udev rules (os-brick's `/dev/rbd/<pool>/<image>` name missing).
 - Kolla role: with Cinder on Ceph (`sandredu_cinder_rbd`, from `enable_cinder` and `cinder_backend_ceph`) the rbd
@@ -419,7 +418,7 @@ Kolla-Ansible in a 4-vCPU libvirt VM on a desktop); how each was measured is in 
 - A template's view has `elastic`: its range, or null.
 - Fixed on the way: a warm target the host had no room for reused the name `key`, which the code after the build loop
   read as the target's.
-- docs/elastic.md: production's ubuntu-node (1 vCPU, 512 MiB, inferred) can be elastic up to 4 vCPUs and 2048 MiB under
+- docs/elastic.md: an ubuntu-node of 1 vCPU and 512 MiB can be elastic up to 4 vCPUs and 2048 MiB under
   the code's 3:1 rule; 8192 MiB needs a 2048 MiB floor or a measured relaxation (options A, B, C there).
 
 ### A failed warm claim no longer adds 60 s or 120 s to a create (2026-11-20)

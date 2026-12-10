@@ -68,7 +68,7 @@ _LIST_LOCK = threading.Lock()
 # While creates ask for the lists, one thread reads them again every max_age_s / 2 (2 Dec 2026): a create found them
 # older than max_age_s whenever the process's previous create was more than 5 s before, and read the hosts on the
 # request, every row's JSON decoded (0.81 ms of wall time and 0.56 ms of CPU on this PC for 4 hosts, against MariaDB
-# 11.4; inferred 2 to 3 ms on production's CPUs). The lists are never older than before (a request still reads them
+# 11.4; inferred 2 to 3 ms on slower server CPUs). The lists are never older than before (a request still reads them
 # itself when they are); they are read earlier. The thread stops KEEP_FRESH_S after the last create's ask. 0: off.
 KEEP_FRESH_S = 60.0
 _FRESH: dict = {"used": 0.0, "thread": None, "every_s": 2.5}

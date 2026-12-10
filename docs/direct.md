@@ -6,7 +6,7 @@ network namespace, to whoever holds the sandbox's token. A client on that networ
 there) then runs a command in about the owner process's own round trip to the guest, instead of through the API, any
 service in front of it, and the agent. Built 2 Dec 2026 for a startup of about 36 ms measured from one sandbox starting
 another on the same network: through the API a command cost 40 to 45 ms from inside a sandbox, most of it the hops,
-not the command (the owner process's own round trip: 2.25 ms p50 on production that day).
+not the command (the owner process's own round trip: 2.25 ms p50 on a live cloud that day).
 
 ## When a sandbox gets one
 
@@ -44,7 +44,7 @@ completes and nothing waits in a queue (tested in `tests/unit/test_direct_prebou
 (`direct_bind` in the owner's configuration) only under the conditions above that do not depend on a claim: the setting
 on, the namespace's rule, the network not the cloud's sandbox network, an address. The claim that asks for the endpoint
 then only listens on that socket and wakes the thread that waited to accept on it, with the token and limits that claim
-brings (production, 4 Dec: 1.7 to 1.9 ms p50 of a claim went to making those threads and the socket). It serves one
+brings (a live cloud, 4 Dec: 1.7 to 1.9 ms p50 of a claim went to making those threads and the socket). It serves one
 claim at most, for that namespace, address and port only. A claim that does not ask, a VM moved by `attach_network`
 (another address), a start that fails, the agent's `direct_stop` and a destroy close it unused; the socket is then made
 at the claim as before. Every property on this page holds unchanged: who gets an endpoint and when, the token made per

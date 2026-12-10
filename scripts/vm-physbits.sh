@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Give the VM `sandredu-aio` a smaller CPU physical address width than this PC's (libvirt <maxphysaddr
-# mode='passthrough' limit=N>, QEMU host-phys-bits-limit), to reproduce a host whose CPU reaches less memory. One production host's Xeon E-2176G has
-# 39 bits, so nothing at 512 GiB or above is reachable there, and Firecracker 1.17 places its virtio-mem region at
-# 512 GiB (21 Nov 2026: live resize failed on that host only). The VM's own KVM then works with 39 bits and gives
-# them to its guests, as that host's KVM does. Changes only this domain's <cpu>; the domain must be shut off; its
+# mode='passthrough' limit=N>, QEMU host-phys-bits-limit), to reproduce a host whose CPU reaches less memory. With
+# 39 bits nothing at 512 GiB or above is reachable, and Firecracker 1.17 places its virtio-mem region at
+# 512 GiB (21 Nov 2026: live resize failed on such a host). The VM's own KVM then works with 39 bits and gives
+# them to its guests, as such a host's KVM does. Changes only this domain's <cpu>; the domain must be shut off; its
 # XML before the change is kept in .vm/.
 # Usage: vm-physbits.sh BITS | host | status
 set -euo pipefail

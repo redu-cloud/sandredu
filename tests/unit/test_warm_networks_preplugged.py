@@ -668,7 +668,7 @@ def test_a_vm_on_a_projects_network_is_never_moved_onto_another(pstack):
 def test_an_admins_answers_are_kept_apart_from_its_projects_members(neutron, monkeypatch):  # noqa: F811
     """Security review of 2 Dec 2026, finding 3: Neutron shows an admin every project's groups, so a member of the
     admin's project must never be answered from what the admin was told. Kept under the admin flag, an admin asks once
-    (it was asked on every create: 285 to 405 ms each on production, 2 Dec 22:22 UTC) and a member asks for itself."""
+    (it was asked on every create: 285 to 405 ms each on a live cloud, 2 Dec 22:22 UTC) and a member asks for itself."""
     asked = []
     sg = "0f1e2d3c-4b5a-4968-8776-655443322110"
     neutron[f"/v2.0/security-groups/{sg}"] = {"id": sg}

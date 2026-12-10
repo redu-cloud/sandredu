@@ -33,9 +33,9 @@ VMs, so every create is cold: the template's boot, its warm-up and snapshot, the
 
 | Template | Size | Warm-up | What it shows |
 |---|---|---|---|
-| `docker-e` | 2 vCPUs, 2048 MiB, 10 GiB | `docker-start` | the production values (`templates/docker/README.md`) |
+| `docker-e` | 2 vCPUs, 2048 MiB, 10 GiB | `docker-start` | the template's own values (`templates/docker/README.md`) |
 | `docker-e-boothook` | 1 vCPU, 1024 MiB, 10 GiB | none | only the boot hook can have started Docker; the small end of the sizes |
-| `desktop-e` | 2 vCPUs, 2048 MiB, 4 GiB | `desktop-start` | the production values (`templates/desktop-browser/README.md`) |
+| `desktop-e` | 2 vCPUs, 2048 MiB, 4 GiB | `desktop-start` | the template's own values (`templates/desktop-browser/README.md`) |
 | `desktop-e-boothook` | 1 vCPU, 1024 MiB, 4 GiB | none | only the boot hook can have started the desktop |
 
 Without a warm-up the snapshot is taken as soon as the guest agent answers, while the boot hook may still be
@@ -139,7 +139,7 @@ Seen and not settled:
   restore and its warm-up run, in a 4-vCPU nested VM), the guest busy after the claim's clock jump and host name change,
   or the claimed VM's cgroup throttled. What would settle it: the same A/B after the replacement warm VM is ready and
   the guest's load has settled, with the VM cgroup's `cpu.stat` (`nr_throttled`) read on the host; and the same run on
-  production hardware. Docker on the warm path showed no such delay (its first container 0.63 s).
+  bare-metal hosts. Docker on the warm path showed no such delay (its first container 0.63 s).
 - The boot hooks on QEMU (where they matter most: QEMU boots every sandbox) and on Cloud Hypervisor were not run: the
   test VM's agent runs Firecracker and Cloud Hypervisor, and the runs used Firecracker. Neither template was run at 4
   vCPUs or 8 GiB (the test VM has 8 GiB in all).

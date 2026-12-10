@@ -1,4 +1,4 @@
-"""Cinder volumes on Ceph RBD (docs/volumes.md, "Ceph RBD"; production's volumes are RBD). The agent asks os-brick for
+"""Cinder volumes on Ceph RBD (docs/volumes.md, "Ceph RBD"). The agent asks os-brick for
 its local attach (`rbd map`: the host kernel's RBD client, a block device a VMM can take; its default is a librbd file
 object), records that so the release after an agent restart unmaps the same way, and finds the /dev/rbd<N> device in
 sysfs where the host has no Ceph udev rules (os-brick's /dev/rbd/<pool>/<image> name is then missing). With fakes: the

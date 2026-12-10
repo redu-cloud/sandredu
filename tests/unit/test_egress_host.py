@@ -12,7 +12,7 @@ import pytest
 from sandredu.shim import egress
 from tests.unit.test_egress_deny import _proxy, _run
 
-# redu's ruling for production (21 Nov 2026), its IPv4 part: the IPv6 ranges are not proxied at all (IPv4 only)
+# A deny list of the private and special ranges (21 Nov 2026), its IPv4 part: the IPv6 ranges are not proxied at all (IPv4 only)
 RULING_V4 = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "169.254.0.0/16"]
 
 # a host with a management address (10.20.30.119), a public one (203.0.113.10) and a prefix bound to lo (198.51.100.0/24),

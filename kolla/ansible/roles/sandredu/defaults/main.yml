@@ -155,7 +155,7 @@ sandredu_api_healthcheck:
   test: "{% if sandredu_api_enable_healthchecks | bool %}{{ sandredu_api_healthcheck_test }}{% else %}NONE{% endif %}"
   timeout: "{{ default_container_healthcheck_timeout }}"
 # its HTTP health endpoint, as the API's check asks the API. The listen check (healthcheck_listen) never passed on
-# production (27 Nov 2026), for a reason not traced: not the 15-character process name, since it matches the whole
+# a live cloud (27 Nov 2026), for a reason not traced: not the 15-character process name, since it matches the whole
 # command line (pgrep -f; it passed on the build PC for a process named sandredu-wsproxy).
 sandredu_wsproxy_healthcheck_test: ["CMD-SHELL", "healthcheck_curl http://{{ api_interface_address | put_address_in_context('url') }}:{{ sandredu_wsproxy_listen_port }}/healthcheck"]
 sandredu_wsproxy_healthcheck:
@@ -271,7 +271,7 @@ sandredu_api_wait_delay: 2
 sandredu_api_database_max_pool_size: "{{ sandredu_api_threads }}"
 # [database] connection_recycle_time of sandredu's services. Kolla's database_connection_recycle_time is 10 s, so each
 # API process replaced its database connections every 10 s, and a request that met one paid for a new connection (TCP,
-# TLS and a login through ProxySQL): on production, 3 of 10 warm creates opened 1 or 2 and took 42 to 63 ms, the others
+# TLS and a login through ProxySQL): on a live cloud, 3 of 10 warm creates opened 1 or 2 and took 42 to 63 ms, the others
 # 33 to 50 ms (one API's request timing lines, 2 Dec 2026, 10:57 UTC). oslo.db pings a connection when it is taken
 # from the pool and replaces a dead one, and ProxySQL keeps an idle client connection 8 hours (its mysql-wait_timeout
 # default; Kolla does not set it), Kolla's HAProxy MariaDB frontend an hour (timeout client 3600s), so 10 minutes

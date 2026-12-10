@@ -43,9 +43,9 @@ The template row adds what Glance does not hold: engine, boot arguments, default
 3. Every clone hardlinks the rootfs and copies the sparse scratch disk; the memory file is mapped privately, so all
    clones share the host page cache until they write.
 
-Production note (inferred, from the Kolla config): Glance, Cinder and Nova use Ceph behind a 1 Gbps NIC. The
-template download crosses that NIC once per host per template (about 15 s for 1.8 GB at line rate), then
-everything is local (decision P5). Snapshot memory files are never on Ceph.
+Where Glance's store is remote (Ceph, for example), the template download crosses the network once per host per
+template (about 15 s for 1.8 GB on a 1 Gbps link), then everything is local (decision P5). Snapshot memory files are
+never on that store.
 
 ## Not done yet
 

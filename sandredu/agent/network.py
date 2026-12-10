@@ -96,7 +96,7 @@ def announce(netns: str, dev: str, ip: str, mac: str, count: int = 2, gap_s: flo
     """Says on the network that `ip` is now at `mac` (gratuitous ARP from `dev` inside the namespace `netns`), from a
     thread of its own that enters the namespace, so the caller never waits. Peers that still hold another MAC for that
     address (a sandbox deleted moments before had it) update their entry at once, instead of sending to the old MAC
-    until Linux gives up on it: measured on production, 3 Dec 2026 09:46 UTC, 3 of 38 new sandboxes could not be
+    until Linux gives up on it: measured on a live cloud, 3 Dec 2026 09:46 UTC, 3 of 38 new sandboxes could not be
     reached from a peer for seconds, each on an address another sandbox had left 1 to 22 s before. A failure is
     logged by its type only; nothing else depends on it."""
     import socket
@@ -140,7 +140,7 @@ def nft_rules(ovs_port: str, ip: str, dns: Optional[str], direct_port: int = 0, 
     With `direct_port` and `own_cidr` (the port's subnet): the guest's TCP to that port of another address of its own
     subnet (another sandbox's direct endpoint on the owner's network) is forwarded by the kernel, not redirected to the
     egress proxy: a new connection through the proxy cost 5 to 9 ms and every command through it a relay each way
-    (measured on production, 3 Dec 2026 01:0x UTC). Only that port, only that subnet; the endpoint still demands its
+    (measured on a live cloud, 3 Dec 2026 01:0x UTC). Only that port, only that subnet; the endpoint still demands its
     token, and the guest's TCP to its own address on that port is dropped (it reached its own endpoint only through the
     proxy, which refuses it). Such connections are not in the egress log, nor under the sandbox's egress rules; the
     endpoint logs every command with the client's address (docs/direct.md)."""

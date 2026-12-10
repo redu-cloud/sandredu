@@ -513,7 +513,7 @@ seam_opts = [
                     "at least this size, so warm VMs are built at it and such creates are warm hits; warm targets a "
                     "driver names below it are raised to it; a resize cannot shrink a sandbox below it (one already "
                     "below may grow). A create from a snapshot (a fork too) keeps the snapshot's size. 0 = none. "
-                    "Set it alike on the APIs and the conductors (redu's production uses 1024)."),
+                    "Set it alike on the APIs and the conductors."),
     cfg.IntOpt("default_disk_gb", default=4, help="default seam: scratch disk (GiB) likewise."),
     cfg.IntOpt("warm_per_template", default=2, help="default seam: warm VMs per (template, host)."),
     cfg.IntOpt("warm_max_per_template", default=0, min=0,

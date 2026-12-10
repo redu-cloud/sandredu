@@ -5,7 +5,7 @@ Layout under [DEFAULT] state_path:
     images/scratch-<size>M.ext4                          one sparse scratch disk image for all templates
     snapshots/<template id>-<vcpus>c<memory>m-<net|nonet>-<host fingerprint>/{vmstate, mem, rootfs.ext4, ...}
 
-Both live on local disk (proposal P5: production Ceph sits behind a 1 Gbps NIC; restores must not cross it).
+Both live on local disk (proposal P5: a shared store such as Ceph may sit behind a slow link; restores must not cross it).
 """
 
 from __future__ import annotations

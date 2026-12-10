@@ -1,6 +1,6 @@
 """A template's snapshot build gives Firecracker's PUT /snapshot/create as long as a sandbox snapshot gets: 30 s plus a
 second for every 100 MiB of the template's memory, never less than the API timeout. The fixed 10 s API timeout failed
-both 2 GiB templates (docker, desktop-browser) on production, 21 Nov 2026: their memory took longer to write there."""
+both 2 GiB templates (docker, desktop-browser) on a live cloud, 21 Nov 2026: their memory took longer to write there."""
 import pathlib
 
 from sandredu.engines import base

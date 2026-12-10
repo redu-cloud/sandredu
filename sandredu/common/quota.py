@@ -15,8 +15,8 @@ project's effective limits (project limit, else registered default) itself:
 Usage is always counted live from the database. A changed limit takes effect within about `limits_cache_s` of the next
 request on every API process (that request itself still sees the old one). `limits_cache_s = 0` asks Keystone on every
 create.
-Until 2 Dec 2026 limits older than 10 x `limits_cache_s` were fetched on the request: on production each API process
-(2 per controller) then paid 280 to 400 ms of Keystone calls on its first create after 10 quiet minutes, against 4 ms
+Until 2 Dec 2026 limits older than 10 x `limits_cache_s` were fetched on the request: on a live cloud each API process
+then paid 280 to 400 ms of Keystone calls on its first create after 10 quiet minutes, against 4 ms
 from the cache (measured: redu's sandbox worker logs of 2 Dec 00:04 UTC, `checks_detail_ms.quota` 404.53, 282.92 and
 3.91 on three creates 5 s apart). A lowered limit is the only thing a stale one can miss, for one create per process;
 redu also refuses creates of accounts it no longer admits before they reach this API.
@@ -121,7 +121,7 @@ ENFORCER_RETRY_S = 60.0      # after a failed rebuild, the old enforcer is used 
 def _enforcer():
     """The enforcer, built once per process (the warm-up builds it at start). Once it is ENFORCER_MAX_AGE_S old it is
     rebuilt in one background thread while requests go on using it (2 Dec 2026: rebuilt on the request, holding _lock,
-    it cost the first create of each API process every hour 224 to 232 ms, measured on production at 16:23 UTC, the
+    it cost the first create of each API process every hour 224 to 232 ms, measured on a live cloud at 16:23 UTC, the
     p90 of 30 creates' quota check 124 ms); only a process with none yet builds it on the request, once."""
     global _ENFORCER, _ENFORCER_REBUILDING
     with _lock:
@@ -241,7 +241,7 @@ def warm_up() -> None:
 
 
 # A new API process caches the limits of the projects active in the last WARM_UP_DAYS days, at most WARM_UP_PROJECTS,
-# the most recent first (API.warm_up, 2 Dec 2026): 9 projects on production that day.
+# the most recent first (API.warm_up, 2 Dec 2026).
 WARM_UP_DAYS = 7
 WARM_UP_PROJECTS = 20
 
@@ -249,7 +249,7 @@ WARM_UP_PROJECTS = 20
 def prefetch(project_ids: list[str]) -> int:
     """Fetch these projects' limits into this process's cache, one at a time, each under its project's fetch lock (a
     create of that project meanwhile waits for it instead of fetching too); a project cached already is skipped.
-    Returns how many were fetched. For the API's warm-up at process start: measured 2 Dec 2026 on production right
+    Returns how many were fetched. For the API's warm-up at process start: measured 2 Dec 2026 on a live cloud right
     after the API processes restarted (a reconfigure, 14:1x UTC), 12 of 24 creates in bursts of 8 (the first of the
     project in each process, and those waiting for it) spent 130 to 240 ms in this fetch."""
     if CONF.quota.driver != "unified_limits" or not CONF.quota.limits_cache_s:

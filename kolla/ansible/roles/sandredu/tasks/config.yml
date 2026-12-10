@@ -2,7 +2,7 @@
 # No task here notifies a handler: the container check (check-containers.yml, kolla_set_configs --check in each
 # container) restarts what changed on deploy, reconfigure and upgrade, as Kolla's own roles do, and
 # `kolla-ansible genconfig` (kolla_action config) writes files only. Before, three notifies restarted the conductors and
-# started the wsproxy containers during a genconfig on production (27 Nov 2026).
+# started the wsproxy containers during a genconfig (27 Nov 2026).
 # the qemu engine's guest channel: the kernel's vhost-vsock (/dev/vhost-vsock), as Kolla's nova-cell loads br_netfilter
 - name: Load and persist the vhost_vsock module for the qemu engine
   ansible.builtin.include_role:

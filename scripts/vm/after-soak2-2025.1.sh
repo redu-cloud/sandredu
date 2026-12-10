@@ -3,7 +3,7 @@
 # (scripts/vm-sync-src.sh and scripts/vm-sync-devmode.sh on the host): deletes measured again with a 20 minute soak
 # at concurrency 2 (tools/delete_timings.py and tools/create_timings.py over its window, to compare with the
 # second soak: double cleanups, false orphans and dead ports should be gone, pool misses fewer), then the silent-agent
-# check (tools/check_host_down.py) on the release redu runs. The agent and the conductor write memory reports
+# check (tools/check_host_down.py) on 2025.1. The agent and the conductor write memory reports
 # (kill -USR1, bfd3e28) at the soak's start, 5 minutes in and at its end: what grew in the agent between the last two
 # (+10.9 MB/h in the second soak). Never the vmm or owner processes: a process without the handler ends on USR1 (its
 # default action), and only the agent's code is checked here.

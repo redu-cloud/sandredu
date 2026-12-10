@@ -14,5 +14,5 @@ the compute-side containers about 0.7 GB (neutron_ovn_metadata_agent 448 MB, nov
 
 Sizes: node 1 (control plane, network, compute) 6144 MiB, 4 vCPUs; nodes 2 and 3 (compute) 2048 MiB, 2 vCPUs each:
 10 GiB and 8 vCPUs in all. Each guest has a 2 GiB swap file for peaks and returns freed memory to the host (virtio
-balloon free page reporting). Three control planes of redu's layout (about 3.5 GB each) do not fit in 10 GiB with
+balloon free page reporting). Three control planes (about 3.5 GB each) do not fit in 10 GiB with
 compute beside them: the control plane runs on node 1 only (the runbook's fallback for RAM under 8 GB).

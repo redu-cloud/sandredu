@@ -121,7 +121,7 @@ Sources, all checked (RUNLOG 2026-11-19):
 | Ubuntu 24.04.5 base (`ubuntu-base-24.04.5-base-amd64.tar.gz`) | cdimage.ubuntu.com | sha256 against `SHA256SUMS`, whose signature `gpgv` checks with the Ubuntu CD image key in `/usr/share/keyrings/ubuntu-archive-keyring.gpg` |
 | Ubuntu packages | the Ubuntu archive | apt's signature checks |
 | Firefox | packages.mozilla.org (Mozilla's own apt repository) | the repository key's fingerprint `35BAA0B33E9EB396F59CA838C0BA5CE6DC6315A3` before the build, then apt's signature checks |
-| `/sbin/sandredu-guest` | this repository, `guest/` | sha256 in `template.json` (the same binary as `.cache/templates/prod-0.2.0rc`: `508a54b7...`) |
+| `/sbin/sandredu-guest` | this repository, `guest/` | sha256 in `template.json` (`508a54b7...`) |
 
 Both download hosts are the projects' own official sources, which the answer to Q12 allows (`docs/questions.md`).
 
@@ -166,13 +166,12 @@ from it on the cold and the warm path, the desktop through noVNC's websocket, Fi
 only when ready, and a template without its warm-up started by the boot hook alone. Two things seen there, not
 settled: the first cold create at 2 vCPUs and 2048 MiB timed out while it built its snapshot (warm VMs build it
 outside any create), and in warm clones Firefox's window took about a minute right after the claim (1.8 to 2.4 s in
-other clones). Still not tested: the way through redu, a public name on 6080 and the websocket through the proxy
-(redu's proxy hosts have `allow_websocket_upgrade: true`, code: redu-webservice
-`backend/src/services/cloud/dns/dns.ts:670`); the first production step below settles it.
+other clones). Still not tested: the way through redu, a public name on 6080 and the websocket through the proxy;
+the first step below settles it.
 
-## Adding it to production (an operator's steps; nothing here has been run)
+## Adding it to a cloud (an operator's steps; nothing here has been run)
 
-Run where you run `openstack` commands for production with admin credentials, the sandredu client installed. Each
+Run where you run `openstack` commands for the cloud with admin credentials, the sandredu client installed. Each
 step is safe to stop after; the last section removes everything.
 
 1. Build and check on this PC (above), then copy `rootfs.ext4` there and compare its sha256 with `rootfs_sha256` in
@@ -194,8 +193,8 @@ step is safe to stop after; the last section removes everything.
        <--public or --private, as ubuntu-node's> sandredu-desktop-browser-rootfs-20261119
    ```
 
-   Glance stores 1.68 GB; each host downloads it once, at its first warm build (about 15 s at line rate on a 1 Gbps
-   NIC, inferred from `docs/glance.md`).
+   Glance stores 1.68 GB; each host downloads it once, at its first warm build (about 15 s on a 1 Gbps
+   link, inferred from `docs/glance.md`).
 
 4. Create the template, with `ubuntu-node`'s kernel:
 

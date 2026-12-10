@@ -698,7 +698,7 @@ def test_delete_removes_the_keys_file_before_it_ends_anything():
 
 
 def test_an_ssh_stream_carries_the_connections_bytes_and_nothing_else(term):
-    """Measured on production (27 Nov 2026, websocat 1.13.0 as redu hands it out: `websocat --binary --protocol
+    """Measured on a live cloud (27 Nov 2026, websocat 1.13.0 as redu hands it out: `websocat --binary --protocol
     sandredu.ssh.v1 ...` as ssh's ProxyCommand): the proxy's text "ready" message went to ssh as if it were the
     server's banner, and ssh failed "banner exchange: Connection to UNKNOWN port 65535: invalid format". An SSH stream
     has no message but the connection's bytes, from the first one to the close."""

@@ -3,7 +3,7 @@
 oslo.db's engine pings every connection it takes from its pool (pool_pre_ping, set by oslo.db 18.1.1:
 oslo_db/sqlalchemy/engines.py:161): a COM_PING round trip through ProxySQL, with its TLS and PyMySQL work, before
 every transaction. A warm create runs two transactions (its claim and its running write), so two pings; `SELECT 1` on
-an open connection took 0.36 ms p50 in production's API container (RUNLOG 2026-12-02 11:28).
+an open connection took 0.36 ms p50 in a live cloud's API container (RUNLOG 2026-12-02 11:28).
 
 Inside `hot()` (the warm claim and the running write only, through `retry_unsent`), a connection whose last COMMIT or
 ROLLBACK succeeded less than RECENT_S ago, with nothing sent on it since (rollbacks.py's clean mark), is taken without
@@ -15,8 +15,8 @@ failed so may have been applied, and is raised as before. SQLAlchemy wraps a fai
 failed COMMIT with none (sqlalchemy 2.0: Connection._commit_impl passes no statement), which is how the two are told
 apart.
 
-RECENT_S is 30 s: production keeps a pool connection 600 s ([database] connection_recycle_time) and a process there
-sees a create every few seconds (six API processes behind HAProxy), so a window of a second or two would ping almost
+RECENT_S is 30 s: with a pool connection kept 600 s ([database] connection_recycle_time) and a create every few
+seconds per process (several API processes behind HAProxy), a window of a second or two would ping almost
 every claim. Other dialects (SQLite in the tests) keep the ping on every checkout.
 
 Each ping sent is timed and counted for the API request whose thread sends it, and each one skipped is counted

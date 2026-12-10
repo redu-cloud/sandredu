@@ -3,7 +3,7 @@
 A sandbox template: Ubuntu 24.04 with Docker from the Ubuntu archive (`docker.io`, `docker-buildx`,
 `docker-compose-v2`), started at every boot, with its data on the sandbox's own disk and one local image, so
 `docker run`, `docker build` and `docker compose` work at once, with egress closed too. Built rootless on this PC;
-nothing is uploaded by the scripts here. Not on production: when to offer it is the operator's call.
+nothing is uploaded by the scripts here. When to offer it is the operator's call.
 
 | | |
 |---|---|
@@ -101,11 +101,11 @@ the first `docker run --rm local/busybox echo` in 0.63 s, a build in 1.65 s and 
 network, `docker pull` and `curl` refused, 235 MB of memory in use. Not run: QEMU and Cloud Hypervisor, 4 vCPUs and
 8 GiB.
 
-## Adding it to production (an operator's steps; nothing here has been run)
+## Adding it to a cloud (an operator's steps; nothing here has been run)
 
-As for desktop-browser (its README, "Adding it to production"), with these values:
+As for desktop-browser (its README, "Adding it to a cloud"), with these values:
 
-1. Build and check on this PC, copy `rootfs.ext4` where you run `openstack` commands for production and compare its
+1. Build and check on this PC, copy `rootfs.ext4` where you run `openstack` commands for the cloud and compare its
    sha256 with `rootfs_sha256` in `template.json`.
 2. Read `ubuntu-node`'s `kernel_image_id`, `boot_args` and its root filesystem image's visibility (read only).
 3. Upload: `openstack image create --disk-format raw --container-format bare --file rootfs.ext4 --property
@@ -119,7 +119,7 @@ As for desktop-browser (its README, "Adding it to production"), with these value
    ```
 
    `--disk 10` and `--warm 1` are proposals: Docker images need room (10 GiB is a claim's online grow from
-   the 4 GiB scratch disk, not measured on production), and each warm VM books 2 vCPUs and 2048 MiB on every host.
+   the 4 GiB scratch disk, not measured on a live cloud), and each warm VM books 2 vCPUs and 2048 MiB on every host.
 5. Check as a user, through redu: a sandbox from `docker`, `docker run --rm local/busybox echo hi`, a `docker build`,
    then delete it.
 

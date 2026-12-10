@@ -155,7 +155,7 @@ class DirectCounts:
 
 # An idle suspend ([agent] idle_suspend_s) writes the sandbox's memory to the host's state filesystem only when that
 # leaves at least max(IDLE_SUSPEND_FREE_FRACTION of the filesystem, IDLE_SUSPEND_FREE_MIN_BYTES) free; otherwise the
-# sandbox stays paused (release review of 2026-11-21, before production turns idle suspend on). The memory file is what
+# sandbox stays paused (release review of 2026-11-21). The memory file is what
 # a suspend adds: the scratch disk is moved within the filesystem, not copied, and memory never plugged into an elastic
 # VM is a sparse hole (firecracker@29d66eb:docs/memory-hotplug.md:319-321). An explicit suspend (the API's) is not
 # checked.

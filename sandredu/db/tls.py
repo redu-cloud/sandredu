@@ -3,9 +3,9 @@
 PyMySQL 2.2 (the release in Kolla 2026.2's images) tries TLS on every connection that has no TLS option of its own
 (its preferred mode: TLS when the server offers it, plain otherwise), and builds a NEW ssl.SSLContext for each one with
 ssl.create_default_context, which loads the system CA bundle: 41 ms of the CPU of a 45 ms connect, measured with
-cProfile in the API container on production that day (set_default_verify_paths 40 ms; the TLS handshake itself 3 ms).
+cProfile in a live cloud's API container that day (set_default_verify_paths 40 ms; the TLS handshake itself 3 ms).
 oslo.db replaces a pool connection older than [database] connection_recycle_time (10 s in Kolla) on its next use, so
-the first request after 10 quiet seconds paid it: on production, every command that opened a connection took 60 ms
+the first request after 10 quiet seconds paid it: on a live cloud, every command that opened a connection took 60 ms
 (p50) against 7.7 ms for the others, and they were about 10 % of all commands.
 
 That context verifies nothing: no CA was given, so PyMySQL sets CERT_NONE and no hostname check (pymysql 2.2.8,

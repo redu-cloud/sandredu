@@ -2,7 +2,7 @@ GET /v1/usage?since= on MariaDB: the query db.usage_list_query runs, and its pla
 Measured 2026-11-19 (review of 971255b: the list read every usage row of the project).
 
 Where: a throwaway rootless container from the local docker.io/library/mariadb:11 image (11.8.7-MariaDB-ubu2404),
-no network, removed after. Production's MariaDB is Kolla's; the plan was not measured there.
+no network, removed after. Not measured on a Kolla-deployed MariaDB.
 
 Table: sandbox_usage as the models make it (CREATE TABLE and CREATE INDEX compiled from sandredu/db/models.py with
 the MySQL dialect, ENGINE=InnoDB). Rows: 200,000 final rows of p1 read and written 1 to 89 days ago, 5 open rows of
