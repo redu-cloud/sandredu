@@ -44,14 +44,13 @@ def test_restore_claim_exec_files_fork(tmp_path, short_tmp):
         shim.pause()
         shim.resume()
         assert shim.read_file("/root/x/y.txt") == b"data"
-        # fork: snapshot the running sandbox and restore a copy that sees the same file
+        # fork: snapshot the running sandbox and restore a copy that sees the same file (Shim.fork became
+        # take_snapshot in d3b45e6, which writes the snapshot's snapshot.json; this test skipped without a built
+        # snapshot, so it kept calling fork until 19 Dec 2026)
         fork_dir = wd / "fork"
-        shim.fork(str(fork_dir))
+        shim.take_snapshot(str(fork_dir))
         child_id = str(uuid.uuid4())
-        child = Shim(child_id, wd / child_id, base.Snapshot(
-            id="fork", engine="firecracker", directory=fork_dir,
-            files={"vmstate": "vmstate", "memory": "mem", "rootfs": "rootfs.ext4", "scratch": "scratch.ext4"},
-            host_fingerprint=eng.host_fingerprint(), vcpus=1, memory_mb=512, network=False), eng)
+        child = Shim(child_id, wd / child_id, base.load_snapshot(fork_dir), eng)
         child.start(warm=False)
         child.state = "running"
         assert child.read_file("/root/x/y.txt") == b"data"
