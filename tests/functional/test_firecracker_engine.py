@@ -10,7 +10,8 @@ import pytest
 
 from sandredu.engines import base
 from sandredu.engines.firecracker import FirecrackerEngine
-from sandredu.shim.core import Denied, Shim
+from sandredu.guest_client import GuestError
+from sandredu.shim.core import Denied, PastEnd, Shim
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 FC = ROOT / ".cache/bin/firecracker"
@@ -211,3 +212,44 @@ def test_an_owner_process_from_the_vmm_standby_pool_runs_a_vm(short_tmp):
                 p.kill()
         for opt in ("shim_mode", "shim_launcher", "vmm_socket"):
             CONF.clear_override(opt, group="agent")
+
+
+def test_a_file_in_parts_in_a_real_guest(short_tmp):
+    """Decision D27 in a real guest agent (protocol 2): parts written in place at their offsets, an offset past the end
+    refused with the file's size, no file made by a part, a rule on file.write holding for parts, and a file of three
+    full parts (a frame each near the 16 MiB limit) whose sha256 in the guest is the host's."""
+    import hashlib
+    import os
+
+    eng = FirecrackerEngine(firecracker_bin=str(FC))
+    snap = base.load_snapshot(SNAP)
+    wd = short_tmp("sr-fp-")
+    sid = str(uuid.uuid4())
+    shim = Shim(sid, wd / sid, snap, eng, rules=[{"id": "no-etc", "kind": "file.write", "match": {"path": "^/etc/"},
+                                                   "action": "deny"}])
+    try:
+        shim.start(warm=True)
+        shim.claim({"project_id": "p", "user_id": "u"})
+        shim.write_file("/root/f", b"0123456789")
+        r = shim.write_file_part("/root/f", b"abc", 10)
+        assert (r["bytes"], r["offset"], r["size"]) == (3, 10, 13), r
+        shim.write_file_part("/root/f", b"XY", 2)
+        assert shim.read_file("/root/f") == b"01XY456789abc"
+        with pytest.raises(PastEnd) as e:
+            shim.write_file_part("/root/f", b"Z", 14)
+        assert e.value.size == 13 and shim.read_file("/root/f") == b"01XY456789abc"
+        with pytest.raises(GuestError):
+            shim.write_file_part("/root/none", b"x", 0)
+        assert shim.exec(["test", "-e", "/root/none"])["exit_code"] == 1
+        with pytest.raises(Denied):
+            shim.write_file_part("/etc/hostname", b"x", 0)
+        part = 12 * 1024 * 1024 - 64 * 1024                      # the API's MAX_FILE_BYTES
+        data = os.urandom(3 * part)
+        shim.write_file("/root/big", data[:part])
+        shim.write_file_part("/root/big", data[part:2 * part], part)
+        r = shim.write_file_part("/root/big", data[2 * part:], 2 * part)
+        assert r["size"] == len(data)
+        out = shim.exec(["sha256sum", "/root/big"])["stdout"].split()[0].decode()
+        assert out == hashlib.sha256(data).hexdigest()
+    finally:
+        shim.destroy()

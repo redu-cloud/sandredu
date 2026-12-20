@@ -200,6 +200,11 @@ class AgentAPI:
     def write_file(self, ctx, host: str, sandbox_id: str, path: str, data_b64: str, mode=None) -> dict:
         return self._call(ctx, host, "write_file", sandbox_id=sandbox_id, path=path, data_b64=data_b64, mode=mode)
 
+    def write_file_part(self, ctx, host: str, sandbox_id: str, path: str, data_b64: str, offset: int) -> dict:
+        # an agent older than writes in parts answers "no method" (data path) or NoSuchMethod (RPC): the API says 501
+        return self._call(ctx, host, "write_file_part", sandbox_id=sandbox_id, path=path, data_b64=data_b64,
+                          offset=int(offset))
+
     def read_file(self, ctx, host: str, sandbox_id: str, path: str, max_bytes=None, offset=None) -> dict:
         kw: dict[str, Any] = {"sandbox_id": sandbox_id, "path": path, "max_bytes": max_bytes}
         if offset:                       # agents older than ranged reads do not take it

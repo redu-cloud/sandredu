@@ -3,13 +3,17 @@
 //! Transport: one AF_VSOCK stream per connection (Firecracker hybrid vsock on the host side).
 //! Framing: 4-byte big-endian length, then that many bytes of UTF-8 JSON. Maximum frame 16 MiB.
 //! Every request carries an `id` (echoed in each response frame) and an `op`.
+//!
+//! Protocol versions (`ping` answers `protocol`): 2 (19 Dec 2026, decision D27) adds `write_file_part`. A guest of
+//! protocol 1 answers that op as a bad request ("unknown variant") and writes nothing; the host's owner process reads
+//! that answer as `unsupported`, as it does for `pty` and `connect` from older guests.
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::io::{self, Read, Write};
 
 pub const MAX_FRAME: usize = 16 * 1024 * 1024;
-pub const PROTOCOL_VERSION: u32 = 1;
+pub const PROTOCOL_VERSION: u32 = 2;
 
 #[derive(Debug, Deserialize)]
 pub struct Request {
@@ -56,6 +60,13 @@ pub enum Op {
         mode: Option<u32>,
         #[serde(default)]
         mkdirs: bool,
+    },
+    /// Write a part of a larger file at `offset`, in place, into an existing regular file: never creates or
+    /// truncates it, and refuses an offset past its end (the answer then gives its `size`). Protocol 2.
+    WriteFilePart {
+        path: String,
+        data_b64: String,
+        offset: u64,
     },
     ReadFile {
         path: String,

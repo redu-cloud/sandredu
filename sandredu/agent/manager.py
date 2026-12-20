@@ -1544,6 +1544,12 @@ class AgentManager:
     def write_file(self, ctx, sandbox_id: str, path: str, data_b64: str, mode: Optional[int] = None) -> dict:
         return self._shim(sandbox_id).call("write_file", path=path, data_b64=data_b64, mode=mode)
 
+    def write_file_part(self, ctx, sandbox_id: str, path: str, data_b64: str, offset: int) -> dict:
+        """A part of a larger file, in place at `offset` (decision D27). A new method, not an argument of
+        write_file: an older agent or owner process refuses a method or op it does not know, where it would have
+        ignored an offset and replaced the whole file with the part."""
+        return self._shim(sandbox_id).call("write_file_part", path=path, data_b64=data_b64, offset=int(offset))
+
     def read_file(self, ctx, sandbox_id: str, path: str, max_bytes: Optional[int] = None,
                   offset: Optional[int] = None) -> dict:
         return self._shim(sandbox_id).call("read_file", path=path, max_bytes=max_bytes, offset=offset or None)

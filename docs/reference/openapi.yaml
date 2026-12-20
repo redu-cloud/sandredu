@@ -362,6 +362,49 @@ paths:
         "502": {$ref: "#/components/responses/Error"}
         "503": {$ref: "#/components/responses/Error"}
         "504": {$ref: "#/components/responses/Error"}
+    patch:
+      tags: [files]
+      summary: Write a part of a larger file at an offset, in place (decision D27)
+      description: >-
+        Writes the body at `offset` into an existing regular file: it never creates or truncates the file and never
+        leaves a hole. A file longer than one request goes in parts: the first with PUT (which creates or replaces it),
+        the others with PATCH at their offsets. An API from before answers 405; a template whose guest agent is from
+        before, or a host from before, 501; nothing is written then.
+      operationId: writeFilePart
+      parameters:
+        - name: offset
+          in: query
+          required: true
+          description: where the part goes, in bytes from the start of the file; at most the file's size
+          schema: {type: integer, minimum: 0}
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: {type: string, format: binary, maxLength: 12517376}
+      responses:
+        "200":
+          description: written
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  path: {type: string}
+                  bytes: {type: integer, description: the part's length}
+                  offset: {type: integer}
+                  size: {type: integer, description: the file's size after the write}
+        "400": {$ref: "#/components/responses/Error"}
+        "403": {$ref: "#/components/responses/Error"}
+        "404": {$ref: "#/components/responses/Error"}
+        "409": {$ref: "#/components/responses/Error"}
+        "413": {$ref: "#/components/responses/Error"}
+        "416":
+          description: the offset is past the end of the file (Content-Range bytes */size); nothing was written
+        "501": {$ref: "#/components/responses/Error"}
+        "502": {$ref: "#/components/responses/Error"}
+        "503": {$ref: "#/components/responses/Error"}
+        "504": {$ref: "#/components/responses/Error"}
   /v1/sandboxes/{sid}/terminal:
     parameters:
       - {$ref: "#/components/parameters/SandboxId"}

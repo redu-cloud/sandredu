@@ -35,8 +35,8 @@ class InlineShimClient:
     def call(self, op: str, bound_s: Optional[float] = None, **args: Any) -> Any:
         """`bound_s`: ShimClient's bound on the answer's wait; the call runs here, in this thread."""
         from sandredu.guest_client import GuestError
-        from sandredu.shim.core import (Busy, Denied, InUse, InvalidState, NoEgressProxy, Saved, Suspended,
-                                        UnknownExec, Unsupported)
+        from sandredu.shim.core import (Busy, Denied, InUse, InvalidState, NoEgressProxy, PastEnd, Saved,
+                                        Suspended, UnknownExec, Unsupported)
 
         if self.shim.state == "saved" and op != "status":
             # its process would have ended: a saved sandbox's calls go nowhere (ShimSupervisor.client says saved)
@@ -63,6 +63,8 @@ class InlineShimClient:
             raise ShimError("no_egress_proxy", str(e))
         except Unsupported as e:
             raise ShimError("unsupported", str(e))
+        except PastEnd as e:
+            raise ShimError("past_end", str(e))
         except GuestError as e:
             raise ShimError("guest", str(e))
 

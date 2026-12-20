@@ -11,9 +11,11 @@ openstacksdk and every OpenStack service already use). The endpoint comes from t
 
 from __future__ import annotations
 
-from typing import Any, Iterator, Optional
+from typing import IO, Any, Iterator, Optional
 
 SERVICE_TYPE = "sandbox"
+# One request carries at most this many bytes of a file (the API's MAX_FILE_BYTES); a longer file goes in parts
+FILE_PART_BYTES = 12 * 1024 * 1024 - 64 * 1024
 
 
 class APIError(Exception):
@@ -131,8 +133,49 @@ class Client:
         return self.request("GET", f"/v1/sandboxes/{sandbox_id}/volumes")["volumes"]
 
     def file_put(self, sandbox_id: str, path: str, data: bytes, mode: Optional[str] = None) -> dict[str, Any]:
-        return self.request("PUT", f"/v1/sandboxes/{sandbox_id}/files", data=data,
-                            params={"path": path, "mode": mode})
+        """Write a file: one PUT when it fits in one request, else in parts (file_upload). {path, bytes}."""
+        if len(data) <= FILE_PART_BYTES:
+            return self.request("PUT", f"/v1/sandboxes/{sandbox_id}/files", data=data,
+                                params={"path": path, "mode": mode})
+        import io
+
+        return self.file_upload(sandbox_id, path, io.BytesIO(data), mode=mode)
+
+    def file_patch(self, sandbox_id: str, path: str, data: bytes, offset: int) -> dict[str, Any]:
+        """Write `data` at `offset` into an existing file in the sandbox, in place (decision D27): {path, bytes,
+        offset, size}. Never creates or truncates the file. An offset past its end: APIError 416 (the detail and
+        Content-Range give its size). An API from before: APIError 405; a template or host from before: 501."""
+        return self.request("PATCH", f"/v1/sandboxes/{sandbox_id}/files", data=data,
+                            params={"path": path, "offset": int(offset)})
+
+    def file_upload(self, sandbox_id: str, path: str, src: IO[bytes], mode: Optional[str] = None,
+                    part_bytes: int = FILE_PART_BYTES) -> dict[str, Any]:
+        """A file of any size from `src`, a binary file object read one part at a time (never whole into memory):
+        the first part with PUT, which creates or replaces the file with `mode`, the others with PATCH at their
+        offsets (decision D27). {path, bytes}. Until the last part is written, the file in the sandbox holds what
+        came so far. After a failure it holds a beginning of the source, as long as its size says (a Range read
+        answers it), and file_patch can go on from there."""
+        part_bytes = max(1, min(int(part_bytes), FILE_PART_BYTES))
+        url = f"/v1/sandboxes/{sandbox_id}/files"
+        first = src.read(part_bytes)
+        r = self.request("PUT", url, data=first, params={"path": path, "mode": mode})
+        total = len(first)
+        while True:
+            part = src.read(part_bytes)
+            if not part:
+                break
+            try:
+                self.file_patch(sandbox_id, path, part, total)
+            except APIError as e:
+                if e.status == 405:
+                    raise APIError(405, "PATCH", url, {"errors": [{
+                        "title": "Method Not Allowed",
+                        "detail": f"this cloud's sandredu API cannot take a file in parts (longer than "
+                                  f"{FILE_PART_BYTES} bytes); {path} in the sandbox holds its first {total} bytes"}]}) \
+                        from e
+                raise
+            total += len(part)
+        return {"path": (r or {}).get("path", path), "bytes": total}
 
     def file_get(self, sandbox_id: str, path: str, part_bytes: int = 8 * 1024 * 1024,
                  limit_bytes: int = 1 << 30) -> bytes:

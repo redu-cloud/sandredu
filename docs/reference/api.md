@@ -925,6 +925,61 @@ Errors: 400 for no `path` (measured) or a `mode` that is not octal (unit test
 `test_input_validation_answers_400_and_keeps_warm_vms`; a 500 before commit e99a4ff); 403; 404; 409 as for exec;
 413 for a file over the limit; 502 with code `guest`.
 
+A file longer than one request goes in parts: the first with this PUT, the others with PATCH (next section).
+
+### PATCH /v1/sandboxes/{id}/files
+
+Write a part of a larger file at an offset, in place (decision D27, 19 Dec 2026). The file must exist: the part is
+written into it at `offset` without creating, truncating or leaving a hole in it, so a file longer than one request
+(12 MiB less 64 KiB) goes as a PUT of its first part, then a PATCH of each next part at the offset where it goes.
+
+Policy: `sandredu:sandbox:files`, as for PUT.
+
+| Query parameter | Required | Meaning |
+|---|---|---|
+| `path` | yes | path in the guest; URL-encode it |
+| `offset` | yes | where the part goes, in bytes from the start of the file: from 0 to the file's size (at its size, the part goes on the end) |
+
+Body: the part's raw bytes, at most 12 MiB less 64 KiB, as for PUT.
+
+```sh
+split -b 12000000 -d big.tar part.                              # parts that fit one request each
+curl -s -X PUT "$SANDREDU/v1/sandboxes/$ID/files?path=/root/big.tar" \
+  -H "X-Auth-Token: $TOKEN" --data-binary @part.00
+curl -s -X PATCH "$SANDREDU/v1/sandboxes/$ID/files?path=/root/big.tar&offset=12000000" \
+  -H "X-Auth-Token: $TOKEN" --data-binary @part.01
+```
+
+Response 200 (`bytes`: the part's length; `size`: the file's size after the write):
+
+```json
+{"path": "/root/big.tar", "bytes": 12000000, "offset": 12000000, "size": 24000000}
+```
+
+While parts go in, the file in the sandbox holds what has come so far. To go on after a failure, read its size (a GET
+with `Range: bytes=0-0` answers `Content-Range: bytes 0-0/<size>`, or 416 with `bytes */0` when it is empty; unit
+test `test_the_client_says_what_is_left_when_the_api_takes_no_parts`) and send the next part from there. The Python
+client does all of this: `Client.file_upload` (a file object, read one part at a time) and `Client.file_put` (bytes,
+in parts when they do not fit one request); `openstack sandbox file put` sends files of any size.
+
+Each part writes a `file.write` record with its `offset` and its SHA-256, and runs the rules, as a whole write does
+(kind `file.write`): a rule that denies writes to a path denies every part (`_write_file_part`,
+`sandredu/shim/core.py`; unit test `test_a_rule_on_a_files_writes_holds_for_its_parts`).
+
+A method of its own, not an `offset` on PUT: an API from before ignores a query parameter it does not know
+(`file_put`, `sandredu/api/app.py`), so a PUT with an offset would have replaced the whole file with the part. An API
+from before answers PATCH with 405 and `Allow: GET, PUT`, before anything is written (code: the route match in
+`API.__call__`, `sandredu/api/app.py`). The host agent, the owner process and the guest agent each have a new
+operation (`write_file_part`) for the same reason: one from before refuses an operation it does not know, where it
+would have ignored an offset.
+
+Errors: 400 for no `path`, or no `offset` or one that is not a whole number of 0 or more; 403 (a rule); 404; 409 as
+for exec; 413 for a part over the limit; 416 with code `past_end` for an offset past the end of the file, with
+`Content-Range: bytes */<size>` and the size in the detail (nothing written); 501 when the sandbox's template has a
+guest agent from before 19 Dec 2026 (build the template again) or its host runs an agent or owner process from
+before; 502 with code `guest` from the guest, for example for a file that does not exist (it is not created). Unit
+tests: `tests/unit/test_file_parts.py`; the guest's own: `guest/src/main.rs`, `write_part`.
+
 ### The action idle_pause
 
 `POST /v1/sandboxes/{id}/action` `{"action": "idle_pause", "idle_pause_s": 600}` changes a living sandbox's

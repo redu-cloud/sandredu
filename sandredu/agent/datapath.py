@@ -67,7 +67,7 @@ def agent_keys(host: str) -> tuple[str, list[str]]:
 LOG = logging.getLogger(__name__)
 
 METHODS = frozenset({"claim", "attach_network", "exec", "exec_start", "exec_get", "exec_list", "exec_kill",
-                     "write_file", "read_file", "action", "events", "status",
+                     "write_file", "write_file_part", "read_file", "action", "events", "status",
                      # the lease channel of direct pause and resume (docs/direct-pause-resume.md, 7.1)
                      "direct_leases"})
 STREAM_PREFIX = "/v1/stream/"

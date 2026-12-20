@@ -1255,6 +1255,20 @@ def _no_answer(e: BaseException) -> bool:
     return faults.remote_parts(e)[0] in NO_ANSWER
 
 
+# the size at the end of a part's past_end message (shim/core.py PastEnd): "... past the end of the file (N bytes)"
+_PAST_END_SIZE = re.compile(r"\((\d+) bytes\)$")
+
+
+def _predates_parts(e: BaseException) -> bool:
+    """A write of a part refused by an agent or owner process from before writes in parts (decision D27): the data
+    path's "no method", oslo.messaging's NoSuchMethod, or an owner process's "unknown op". Each refused the call
+    before writing anything."""
+    name, message = faults.remote_parts(e)
+    text = f"{name} {message} {e}"
+    return "write_file_part" in text and any(
+        s in text for s in ("no method", "NoSuchMethod", "does not support RPC method", "unknown op"))
+
+
 def _shim_code(e: BaseException) -> Optional[str]:
     """The owner process's error code of a failed call (shim/server.py), over RPC or the data path; None for any
     other error."""
@@ -1329,6 +1343,7 @@ class API:
         r("/v1/sandboxes/{sid}/execs/{xid}", action="exec_kill", conditions={"method": ["DELETE"]})
         r("/v1/sandboxes/{sid}/files", action="file_get", conditions={"method": ["GET"]})
         r("/v1/sandboxes/{sid}/files", action="file_put", conditions={"method": ["PUT"]})
+        r("/v1/sandboxes/{sid}/files", action="file_patch", conditions={"method": ["PATCH"]})
         r("/v1/sandboxes/{sid}/terminal", action="sandbox_terminal", conditions={"method": ["POST"]})
         r("/v1/sandboxes/{sid}/ssh", action="sandbox_ssh", conditions={"method": ["POST"]})
         r("/v1/sandboxes/{sid}/ssh_keys", action="ssh_keys_show", conditions={"method": ["GET"]})
@@ -2457,6 +2472,50 @@ class API:
         r = self._waking(ctx, sid, host, "write_file", lambda: self.agent.write_file(
             ctx, host, sid, path, base64.b64encode(data).decode(), mode=mode_i))
         return _json(200, {"path": path, "bytes": r.get("bytes")})
+
+    def file_patch(self, req, ctx, sid):
+        """A part of a larger file, written at `offset` into an existing file in place (decision D27): it never
+        creates or truncates the file and never leaves a hole. A file longer than MAX_FILE_BYTES goes in parts: the
+        first with PUT (which creates or replaces it, with its mode), the others with PATCH at their offsets. A
+        method of its own, not an `offset` on PUT: an API from before ignores a query parameter it does not know,
+        so a PUT with an offset would have replaced the whole file with the part; it answers PATCH with 405.
+        An offset past the end answers 416 with `Content-Range: bytes */<size>`, as a read past the end does."""
+        host, _ = self._where_is(ctx, sid, "sandredu:sandbox:files")
+        path = req.params.get("path")
+        if not path:
+            raise exception.Invalid(reason="query parameter 'path' is required")
+        offset = _int(req.params.get("offset"), "offset", 0)
+        if offset is None:
+            raise exception.Invalid(reason="query parameter 'offset' is required: where the part goes, in bytes "
+                                           "from the start of the file")
+        data = req.body
+        if len(data) > MAX_FILE_BYTES:
+            raise webob.exc.HTTPRequestEntityTooLarge(
+                explanation=f"a part can be at most {MAX_FILE_BYTES} bytes ({len(data)} given)")
+        try:
+            r = self._waking(ctx, sid, host, "write_file_part", lambda: self.agent.write_file_part(
+                ctx, host, sid, path, base64.b64encode(data).decode(), offset))
+        except Exception as e:  # noqa: BLE001
+            code = _shim_code(e)
+            if code == "past_end":
+                detail = faults.remote_parts(e)[1].split("\n", 1)[0].strip()
+                size = _PAST_END_SIZE.search(detail)
+                resp = _error(416, "Range Not Satisfiable", detail, "past_end")
+                if size:
+                    resp.headers["Content-Range"] = f"bytes */{size.group(1)}"
+                return resp
+            if code == "unsupported":
+                raise exception.NotImplementedYet(
+                    reason="this sandbox cannot take a file in parts: its template's guest agent predates writes "
+                           "at an offset; build the template again with a current guest agent") from e
+            if code in (None, "internal") and _predates_parts(e):
+                # an agent or owner process from before writes in parts (a rolling upgrade): it wrote nothing. Only
+                # errors with no owner process code, or `internal` (an old owner process's "unknown op"): a guest
+                # error that names the file in its text stays a guest error, whatever the file is called
+                raise exception.NotImplementedYet(
+                    reason="this sandbox's host cannot take a file in parts yet") from e
+            raise
+        return _json(200, {"path": path, "bytes": r.get("bytes"), "offset": offset, "size": r.get("size")})
 
     TERMINAL_ARGV_MAX = 256
     TERMINAL_CWD_MAX = 4096

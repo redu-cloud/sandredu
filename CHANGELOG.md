@@ -6,6 +6,20 @@ Kolla-Ansible in a 4-vCPU libvirt VM on a desktop); how each was measured is in 
 
 ## Unreleased
 
+### Files of any size, written in parts (19 Dec 2026, decision D27; not verified on a cloud yet)
+- Not verified on a cloud yet: checked by unit tests, the guest agent's Rust tests and a functional test in a real
+  Firecracker VM on one machine; no template of a running cloud has the new guest agent yet.
+- `PATCH /v1/sandboxes/{id}/files?path=...&offset=N` writes a part at `offset` into an existing file, in place: it
+  never creates or truncates the file and never leaves a hole (an offset past the end answers 416 with
+  `Content-Range: bytes */<size>`, code `past_end`). A file longer than one request goes as a PUT of its first part,
+  then a PATCH of each next part. Each part is a `file.write` record with its `offset` and runs the rules.
+- The Python client's `file_put` sends bytes that do not fit one request in parts; `Client.file_upload` sends a file
+  object one part at a time; `openstack sandbox file put` sends files of any size without reading them whole.
+- Guest agent protocol 2 (`write_file_part`): templates take parts once built again with the new guest agent. A
+  sandbox of an older template answers 501 and nothing is written; so does a host whose agent or owner process is
+  from before. An API from before answers PATCH with 405: a method of its own, since an older API ignores a query
+  parameter it does not know and a PUT with an offset would have replaced the whole file with the part.
+
 ### Sandboxes without a vCPU booking, and one CPU cap per host (4 Dec 2026, decision D24, both off by default)
 - `[placement] book_vcpus` (conductors, `true`): `false` makes shared-mode sandboxes book `MEMORY_MB` on Nova's
   compute node and their disk and slot, and no `VCPU`, in creates, warm VMs, resizes, suspends, resumes and restored

@@ -279,20 +279,26 @@ openstack sandbox file get "$ID" /srv/report.json --output report.json
 
 ```python
 c.file_put(sid, "/srv/data.csv", open("data.csv", "rb").read(), mode="0644")
+with open("big.tar", "rb") as f:                      # any size, read and sent one part at a time
+    c.file_upload(sid, "/srv/big.tar", f)
 data = c.file_get(sid, "/srv/report.json")
 ```
 
 - `PUT .../files?path=...` writes the body to the path, replacing a file that is there and creating missing parent
   directories. `mode` is octal (`0644`, `755`).
-- A file written through the API can be at most 12 MiB less 64 KiB (12517376 bytes); a larger one answers 413
-  before anything is sent (code: `MAX_FILE_BYTES`, `sandredu/api/app.py`).
+- One request carries at most 12 MiB less 64 KiB (12517376 bytes) of a file; a larger body answers 413 before
+  anything is sent (code: `MAX_FILE_BYTES`, `sandredu/api/app.py`). A longer file goes in parts: its first part
+  with PUT, each next part with `PATCH .../files?path=...&offset=N`, written in place at that offset in the file
+  (decision D27; [API reference](../reference/api.md), "PATCH /v1/sandboxes/{id}/files"). The Python client's
+  `file_put` and `file_upload` and `openstack sandbox file put` do that for you, so they write files of any size.
+  Templates built before 19 Dec 2026 take no parts (501, nothing written): build them again.
 - `GET .../files?path=...` returns the raw bytes when the file fits in one answer (8 MiB). A longer file answers
   413 with its size; read it in parts with `Range: bytes=start-end` (206 answers with `Content-Range`). The Python
   client's `file_get` and `openstack sandbox file get` do that for you, so they read files of any size (code:
   `API.file_get`, `Client.file_get`; unit tests in `tests/unit/test_file_ranges.py`). Templates built before
   2026-11-07 can only read from the start of a file: a part from a later offset answers 501.
-- Large uploads: split them and join them in the guest (`cat part.* > whole`), or let the sandbox download them
-  itself when it has a network (section 7).
+- Large uploads: the client and the CLI send them in parts (above), or the sandbox downloads them itself when it
+  has a network (section 7).
 - A missing file answers 502 with code `guest` and the guest's error text.
 
 Each read and write is recorded in the event log with the path; writes also record the size and SHA-256. The
@@ -539,7 +545,7 @@ Other limits, with their defaults (operators can change most):
 | Command deadline | `timeout_ms`, default 60 s, at most 1 h |
 | Command output | 1 MiB each for stdout and stderr, then cut |
 | Commands at once | 16 per sandbox, 4 per project per API process |
-| File write | 12 MiB less 64 KiB |
+| File write | 12 MiB less 64 KiB per request; longer files in parts (`PATCH` at an offset) |
 | File read | 8 MiB per answer; longer files in parts (`Range`) |
 | Request body | 16 MiB |
 | `env` | 64 KiB in all |

@@ -29,7 +29,12 @@ MAX_FRAME = 16 * 1024 * 1024
 
 
 class GuestError(Exception):
-    pass
+    """An error the guest agent answered (or the connection failed). `frame`: the guest's error frame, with the fields
+    some errors carry (`write_file_part` past a file's end: `past_end` and `size`); empty for a failed connection."""
+
+    def __init__(self, *args: Any, frame: Optional[dict[str, Any]] = None):
+        super().__init__(*args)
+        self.frame = frame or {}
 
 
 class GuestUnavailable(GuestError):
@@ -166,7 +171,7 @@ class GuestClient:
                         on_frame(frame)
                         continue
                     if not frame.get("ok", False):
-                        raise GuestError(frame.get("error") or f"guest error on {op}")
+                        raise GuestError(frame.get("error") or f"guest error on {op}", frame=frame)
                     if final_types and kind not in final_types:
                         continue
                     return frame
@@ -230,6 +235,14 @@ class GuestClient:
     def write_file(self, path: str, data: bytes, mode: Optional[int] = None, mkdirs: bool = True) -> dict[str, Any]:
         return self.request("write_file", path=path, data_b64=base64.b64encode(data).decode(), mode=mode,
                             mkdirs=mkdirs)
+
+    def write_file_part(self, path: str, data: bytes, offset: int) -> dict[str, Any]:
+        """`data` written at `offset` into an existing regular file, in place (guest protocol 2, decision D27): never
+        creates or truncates it. An offset past its end writes nothing: GuestError whose `frame` has `past_end` and
+        the file's `size`. A guest agent of protocol 1 refuses the op as a bad request ("unknown variant"), and
+        writes nothing."""
+        return self.request("write_file_part", path=path, data_b64=base64.b64encode(data).decode(),
+                            offset=int(offset))
 
     def read_file(self, path: str, max_bytes: Optional[int] = None) -> bytes:
         return self.read_file_part(path, max_bytes=max_bytes)["data"]

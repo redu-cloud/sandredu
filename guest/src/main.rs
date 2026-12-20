@@ -463,6 +463,18 @@ fn handle(req: Request, w: &Writer) -> io::Result<()> {
             }
             send(w, &Response::ok(id, "written").with("bytes", data.len() as u64))
         }
+        Op::WriteFilePart { path, data_b64, offset } => {
+            let data = B64.decode(data_b64).map_err(bad)?;
+            match write_part(&path, &data, offset)? {
+                Ok(size) => send(w, &Response::ok(id, "written")
+                    .with("bytes", data.len() as u64)
+                    .with("offset", offset)
+                    .with("size", size)),
+                Err(size) => send(w, &Response::err(id, format!("offset {offset} is past the end of {path} ({size} bytes)"))
+                    .with("past_end", true)
+                    .with("size", size)),
+            }
+        }
         Op::ReadFile { path, max_bytes, offset } => {
             // At most `limit` bytes from `offset`. One byte more is read to tell whether the file goes on (`more`),
             // which also works for files whose size the kernel reports as 0 (/proc). `size` only for regular files.
@@ -554,6 +566,25 @@ fn base_env_from(files: &[&str]) -> Vec<(String, String)> {
 
 fn bad<E: std::fmt::Display>(e: E) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, e.to_string())
+}
+
+/// A part of a larger file (decision D27): `data` written at `offset` into an existing regular file, in place. Never
+/// creates or truncates the file and never leaves a hole: an offset past its end writes nothing and gives
+/// `Ok(Err(size))`. `Ok(Ok(size))` is its size after the write. Opened non-blocking, so a FIFO without a reader is
+/// refused at once (ENXIO) instead of holding the connection; a directory is refused by the open (EISDIR).
+fn write_part(path: &str, data: &[u8], offset: u64) -> io::Result<Result<u64, u64>> {
+    use std::os::unix::fs::FileExt;
+    let f = fs::OpenOptions::new().write(true).custom_flags(libc::O_NONBLOCK).open(path)?;
+    let meta = f.metadata()?;
+    if !meta.is_file() {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, format!("{path} is not a regular file")));
+    }
+    let size = meta.len();
+    if offset > size {
+        return Ok(Err(size));
+    }
+    f.write_all_at(data, offset)?;
+    Ok(Ok(size.max(offset + data.len() as u64)))
 }
 
 fn set_realtime(unix_ns: u64) -> io::Result<()> {
@@ -792,5 +823,69 @@ mod tests {
         assert!(start_boot_hooks(&d.join("no-such-directory"), &d.join("no-logs")).is_empty());
         assert!(!d.join("no-logs").exists());
         fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn a_part_is_written_in_place_at_its_offset_and_the_file_grows_only_at_its_end() {
+        let d = scratch_dir("part-write");
+        let f = d.join("f");
+        let p = f.to_str().unwrap();
+        fs::write(&f, b"abcdef").unwrap();
+        assert_eq!(write_part(p, b"XY", 2).unwrap(), Ok(6));
+        assert_eq!(fs::read(&f).unwrap(), b"abXYef");
+        assert_eq!(write_part(p, b"123", 6).unwrap(), Ok(9));      // at the end: the file goes on
+        assert_eq!(fs::read(&f).unwrap(), b"abXYef123");
+        assert_eq!(write_part(p, b"", 9).unwrap(), Ok(9));          // an empty part at the end changes nothing
+        assert_eq!(write_part(p, b"zz", 8).unwrap(), Ok(10));       // across the end
+        assert_eq!(fs::read(&f).unwrap(), b"abXYef12zz");
+        fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn a_part_past_the_end_writes_nothing_and_gives_the_size() {
+        let d = scratch_dir("part-past");
+        let f = d.join("f");
+        fs::write(&f, b"abc").unwrap();
+        assert_eq!(write_part(f.to_str().unwrap(), b"Z", 4).unwrap(), Err(3));
+        assert_eq!(fs::read(&f).unwrap(), b"abc");
+        fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn a_part_never_creates_a_file_and_refuses_what_is_not_a_regular_file() {
+        let d = scratch_dir("part-refused");
+        let missing = d.join("missing");
+        let e = write_part(missing.to_str().unwrap(), b"x", 0).unwrap_err();
+        assert_eq!(e.kind(), io::ErrorKind::NotFound);
+        assert!(!missing.exists());
+        assert!(write_part(d.to_str().unwrap(), b"x", 0).is_err());      // a directory
+        // a FIFO with no reader: refused at once (ENXIO) instead of a blocked open holding the connection
+        let fifo = d.join("fifo");
+        let c = CString::new(fifo.to_str().unwrap()).unwrap();
+        assert_eq!(unsafe { libc::mkfifo(c.as_ptr(), 0o600) }, 0);
+        let t0 = Instant::now();
+        assert!(write_part(fifo.to_str().unwrap(), b"x", 0).is_err());
+        assert!(t0.elapsed() < Duration::from_secs(2));
+        fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn write_file_part_needs_its_offset_and_comes_with_protocol_2() {
+        assert_eq!(proto::PROTOCOL_VERSION, 2);
+        let r: Request = serde_json::from_str(r#"{"id":7,"op":"write_file_part","path":"/f","data_b64":"QQ==","offset":5}"#)
+            .unwrap();
+        assert_eq!(r.id, 7);
+        assert!(matches!(r.op, Op::WriteFilePart { ref path, offset: 5, .. } if path == "/f"));
+        // without an offset it is no request (a host never means "from the start" by leaving it out)
+        assert!(serde_json::from_str::<Request>(r#"{"id":7,"op":"write_file_part","path":"/f","data_b64":"QQ=="}"#)
+            .is_err());
+    }
+
+    #[test]
+    fn an_op_the_agent_does_not_know_is_refused_naming_it_as_an_unknown_variant() {
+        // what a guest agent of protocol 1 answers to write_file_part (serve_conn: "bad request: ..."), and what the
+        // host's owner process reads as `unsupported` (sandredu/shim/core.py): the message must keep both words
+        let e = serde_json::from_str::<Request>(r#"{"id":7,"op":"no_such_op","path":"/f"}"#).unwrap_err().to_string();
+        assert!(e.contains("unknown variant") && e.contains("no_such_op"), "{e}");
     }
 }

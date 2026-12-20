@@ -75,6 +75,16 @@ class Unsupported(Exception):
     """The guest agent does not know the operation: its template was built before it (code `unsupported`)."""
 
 
+class PastEnd(Exception):
+    """A part of a file to write starts past the file's end (decision D27): nothing was written. Its message ends with
+    the file's size in bytes, in parentheses, which the API answers as 416 with `Content-Range: bytes */<size>`, so a
+    client goes on from there (code `past_end`)."""
+
+    def __init__(self, offset: int, size: int):
+        super().__init__(f"offset {offset} is past the end of the file ({size} bytes)")
+        self.offset, self.size = offset, size
+
+
 class NoEgressProxy(Exception):
     """A change of egress rules for a sandbox whose connections pass no egress proxy (it has no network, or its host
     runs with `[agent] egress_proxy` off): egress rules would never apply, so its rules stay as they were (code
@@ -1826,6 +1836,11 @@ class Shim:
         with self._vm_call("write_file"), self._cut_by_destroy("write_file"):
             return self._write_file(path, data, mode=mode)
 
+    def write_file_part(self, path: str, data: bytes, offset: int) -> dict[str, Any]:
+        """A part of a larger file written at `offset` into an existing file, in place (decision D27)."""
+        with self._vm_call("write_file_part"), self._cut_by_destroy("write_file_part"):
+            return self._write_file_part(path, data, int(offset))
+
     def read_file(self, path: str, max_bytes: Optional[int] = None) -> bytes:
         return self.read_file_part(path, max_bytes=max_bytes)["data"]
 
@@ -2975,6 +2990,37 @@ class Shim:
         g = self._acquire()
         try:
             return g.write_file(path, data, mode=mode)
+        finally:
+            self._release(g)
+
+    def _write_file_part(self, path: str, data: bytes, offset: int) -> dict[str, Any]:
+        """As _write_file, under the same event and rules (`file.write`, with the part's `offset`), so a rule that
+        denies writes to a path denies its parts too. The guest writes in place, never creating, truncating or leaving
+        a hole: PastEnd for an offset past the file's end; Unsupported from a guest agent older than the op (its
+        template was built before 19 Dec 2026), which wrote nothing."""
+        self._wake("write_file_part")
+        self._last_busy = time.monotonic()      # an API call is activity (idle pause)
+        if self.state != "running":
+            raise InvalidState(f"write_file_part in state {self.state}")
+        if offset < 0:
+            raise ValueError("offset must be 0 or more")
+        meta = {"path": path, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(), "offset": offset}
+        self.log.append("api", "file.write", meta)
+        d = self.rules.evaluate("api", "file.write", meta)
+        if not d.allowed:
+            self.log.append("rule", "rule.deny", {"rule": d.rule_id, "message": d.message})
+            raise Denied(d.rule_id, d.message)
+        g = self._acquire()
+        try:
+            return g.write_file_part(path, data, offset)
+        except GuestError as e:
+            if e.frame.get("past_end"):
+                raise PastEnd(offset, int(e.frame.get("size") or 0)) from e
+            msg = str(e)
+            if "unknown variant" in msg and "write_file_part" in msg:
+                raise Unsupported("this sandbox's template has a guest agent without write_file_part: build the "
+                                  "template again with a current guest agent") from e
+            raise
         finally:
             self._release(g)
 

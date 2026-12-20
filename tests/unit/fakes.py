@@ -290,6 +290,22 @@ class FakeGuest:
         if op == "write_file":
             self.files[req["path"]] = base64.b64decode(req["data_b64"])
             return {"id": rid, "type": "written", "ok": True, "bytes": len(self.files[req["path"]])}
+        if op == "write_file_part":
+            if getattr(self, "old_parts", False):
+                # a guest agent of protocol 1: serde refuses the op before any handler runs, with id 0 (guest/src/
+                # main.rs serve_conn), and nothing is written
+                return {"id": 0, "type": "error", "ok": False,
+                        "error": "bad request: unknown variant `write_file_part`, expected one of `ping`, `claim`"}
+            path, off = req["path"], int(req["offset"])
+            if path not in self.files:
+                return {"id": rid, "type": "error", "ok": False, "error": "No such file or directory (os error 2)"}
+            cur, data = self.files[path], base64.b64decode(req["data_b64"])
+            if off > len(cur):
+                return {"id": rid, "type": "error", "ok": False, "past_end": True, "size": len(cur),
+                        "error": f"offset {off} is past the end of {path} ({len(cur)} bytes)"}
+            self.files[path] = cur[:off] + data + cur[off + len(data):]
+            return {"id": rid, "type": "written", "ok": True, "bytes": len(data), "offset": off,
+                    "size": len(self.files[path])}
         if op == "read_file":
             if req["path"] not in self.files:
                 return {"id": rid, "type": "error", "ok": False, "error": "No such file or directory (os error 2)"}

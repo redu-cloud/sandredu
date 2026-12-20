@@ -443,7 +443,9 @@ class PutSandboxFile(command.ShowOne):
 
     def take_action(self, a):
         with open(a.source, "rb") as f:
-            r = self.app.client_manager.sandbox.file_put(a.sandbox, a.path, f.read(), mode=a.mode)
+            # read and sent one part at a time: a file longer than one request goes as PUT, then PATCH at each
+            # offset (decision D27)
+            r = self.app.client_manager.sandbox.file_upload(a.sandbox, a.path, f, mode=a.mode)
         return ("path", "bytes"), (r.get("path"), r.get("bytes"))
 
 

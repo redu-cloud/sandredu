@@ -20,8 +20,8 @@ from typing import Any, Callable
 from sandredu.common import uds
 from sandredu.common.framing import recv_frame, send_frame
 from sandredu.guest_client import GuestError
-from sandredu.shim.core import (Busy, Denied, InUse, InvalidState, NoEgressProxy, Saved, Shim, Suspended,
-                                UnknownExec, Unsupported)
+from sandredu.shim.core import (Busy, Denied, InUse, InvalidState, NoEgressProxy, PastEnd, Saved, Shim,
+                                Suspended, UnknownExec, Unsupported)
 
 
 def _b(d: dict[str, Any], key: str):
@@ -95,6 +95,9 @@ def dispatch(shim: Shim, req: dict[str, Any], on_destroy: Callable[[], None]) ->
         return {"volumes": shim.volume_release_all()}
     if op == "write_file":
         return shim.write_file(req["path"], _b(req, "data_b64") or b"", mode=req.get("mode"))
+    if op == "write_file_part":
+        # a part of a larger file, in place at its offset (decision D27)
+        return shim.write_file_part(req["path"], _b(req, "data_b64") or b"", int(req["offset"]))
     if op == "read_file":
         r = shim.read_file_part(req["path"], offset=req.get("offset") or 0, max_bytes=req.get("max_bytes"))
         return {"data_b64": base64.b64encode(r["data"]).decode(), "more": r.get("more"), "size": r.get("size"),
@@ -177,7 +180,7 @@ def error_response(rid: Any, e: BaseException) -> dict[str, Any]:
     for cls, code in ((Saved, "saved"), (Suspended, "suspended"), (InvalidState, "invalid_state"),
                       (UnknownExec, "not_found"),
                       (Busy, "busy"), (InUse, "in_use"), (NoEgressProxy, "no_egress_proxy"),
-                      (Unsupported, "unsupported"), (GuestError, "guest")):
+                      (Unsupported, "unsupported"), (PastEnd, "past_end"), (GuestError, "guest")):
         if isinstance(e, cls):
             return {"id": rid, "ok": False, "code": code, "error": str(e)}
     return {"id": rid, "ok": False, "code": "internal", "error": f"{type(e).__name__}: {e}",
