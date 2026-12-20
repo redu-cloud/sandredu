@@ -95,6 +95,13 @@
 # Intended scope(s): project
 #"sandredu:sandbox:direct_gap_close": "role:sandredu_direct"
 
+# Move a sandbox to another host (the action move; decision D26,
+# docs/host-moves.md), checked as well as sandredu:sandbox:action.
+# Admins only by default: a move names hosts.
+# POST  /v1/sandboxes/{id}/action
+# Intended scope(s): project
+#"sandredu:sandbox:move": "role:admin"
+
 # Suspend a sandbox to disk (the action suspend; decision D14, item
 # 4), checked as well as sandredu:sandbox:action. Set it to "!" while
 # a conductor from before suspend still runs: such a conductor

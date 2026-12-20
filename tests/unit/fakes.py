@@ -543,6 +543,9 @@ class DirectConductorAPI:
     def kick_warm_plan(self, ctx):
         self.m.kick_warm_plan(ctx)
 
+    def move_sandbox(self, ctx, sandbox_id, host=None):
+        return self.m.move_sandbox(ctx, sandbox_id, host=host)
+
     def delete_sandbox(self, ctx, sandbox_id):
         return self.m.delete_sandbox(ctx, sandbox_id)
 

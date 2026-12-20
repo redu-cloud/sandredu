@@ -922,6 +922,10 @@ class ConductorManager:
             ctx, host=name, statuses=["building", "claiming", "warm", "running", "paused", "suspended", "error",
                                       "deleting"],
             include_warm=True)}
+        # a sandbox moving between hosts (decision D26) is known on both: its old host reports its saved copy until the
+        # release, its new one its restored VM before the row names it
+        known |= {sb["id"] for sb in db.sandbox_list(ctx, statuses=["moving"])
+                  if name in (sb.get("host"), ((sb.get("decision") or {}).get("move") or {}).get("to"))}
         # an agent clock far behind kept the VMs of deleted rows running that long (seventh review); ahead it only
         # finds orphans sooner, which destroys what the database deleted anyway
         orphan_built_at = (max(float(built_at), time.time() - 2 * CONF.data_path.max_skew_s)
@@ -938,6 +942,296 @@ class ConductorManager:
                                                                        reason="orphan: not live in the database"))
             except Exception:  # noqa: BLE001
                 LOG.exception("destroying orphan %s on %s failed; next report retries", sid, name)
+
+    # -- moves between hosts (decision D26, docs/host-moves.md) --------------------------------------------------
+    # a move's take older than this belongs to a conductor that stopped during it: longer than any move's calls (an
+    # offer, a take of up to MOVE_TAKE_RPC_S, the rest), so the reconcile never settles one still under way
+    MOVE_STALE_S = 7200.0
+    # a take another change left behind (an API worker that stopped) is taken over after this, as the API's changes do
+    # (RESIZE_STALE_S); a moving row's own take is never taken over: no change takes a moving row
+    MOVE_TAKE_OVER_S = 900.0
+
+    def _move_targets(self, ctx, sb: dict[str, Any], host: Optional[str]) -> list[dict[str, Any]]:
+        """The hosts a sandbox may move to, best first: enabled and up, not its own, with its engine and the same CPU
+        fingerprint as its own (a memory snapshot restores only there), reporting that they take moves (a CA to check
+        the old host's certificate, decision D28). `host`: only that one, checked the same way."""
+        hosts = {h["name"]: h for h in db.host_list(ctx)}
+        src = hosts.get(sb["host"]) or {}
+        fp = (src.get("fingerprints") or {}).get(sb["engine"])
+        if not ((src.get("capacity") or {}).get("moves") or {}).get("offer"):
+            raise exception.Conflict(reason="the sandbox's host cannot send a sandbox to another host: its data path has "
+                                            "no TLS, or its agent is from before moves (decision D28)")
+        out = []
+        for name, h in hosts.items():
+            if name == sb["host"] or (host is not None and name != host):
+                continue
+            moves_cap = (h.get("capacity") or {}).get("moves") or {}
+            if (h.get("disabled") or not host_is_up(h) or sb["engine"] not in (h.get("engines") or [])
+                    or not fp or (h.get("fingerprints") or {}).get(sb["engine"]) != fp or not moves_cap.get("take")):
+                continue
+            out.append(h)
+        if not out:
+            raise exception.NoValidHost(
+                reason="no other host can take the sandbox: an enabled host with its engine, the same CPU and a CA to "
+                       "check its host's data path certificate is needed",
+                details=f"from {sb['host']}" + (f", asked for {host}" if host else ""))
+        return sorted(out, key=lambda h: h["name"])
+
+    def _booking_on(self, sb: dict[str, Any], h: dict[str, Any], with_vm: bool) -> dict[str, dict[str, Any]]:
+        allocs = pclient.allocations_for(sb["vcpus"], sb["memory_mb"], sb["disk_gb"], pclient.host_mode(h),
+                                         h["compute_rp_uuid"], h["sandredu_rp_uuid"])
+        return allocs if with_vm else pclient.without_vm(allocs)
+
+    def move_sandbox(self, ctx, sandbox_id: str, host: Optional[str] = None) -> dict[str, Any]:
+        """A sandbox moved to another host (decision D26): booked there next to its own booking (one consumer, both
+        hosts' providers, so the reconcile's heal leaves it alone), saved by its old host and offered under a one-time
+        token, pulled over TLS by its new host (decision D28), which binds its port, plugs it and restores it; then the
+        row names the new host, the old booking goes and the old host releases its copy. Under the row's take (one
+        change of a sandbox at a time) with status `moving` meanwhile. Any failure before the restore on the new host
+        rolls it back: the new host discards what it took, the old host binds the port back and restores the sandbox
+        there, and the booking is the old host's again."""
+        sb = db.sandbox_get(ctx, sandbox_id)
+        if sb["status"] not in db.LIVE_STATUSES or not sb.get("host"):
+            raise exception.Conflict(reason=f"sandbox {sandbox_id} is {sb['status']}: only a running, paused or "
+                                            "suspended sandbox can move")
+        from sandredu import engines as engines_mod
+
+        if not engines_mod.can_suspend(sb["engine"]):
+            raise exception.Conflict(reason=f"sandboxes of engine {sb['engine']} cannot move: a move writes the sandbox "
+                                            "to disk as a suspend does")
+        if sb.get("volumes"):
+            raise exception.Conflict(reason=f"sandbox {sandbox_id} has a volume attached: detach it before the move")
+        decision = dict(sb.get("decision") or {})
+        if decision.get("path") == "warm" and not decision.get("post_claim_at"):
+            raise exception.Conflict(reason=f"sandbox {sandbox_id} is still being handed over from the warm pool: move "
+                                            "it in a moment")
+        if not CONF.data_path.secret:
+            # the new host's token is made from its key, which the conductor derives from the secret: nothing that
+            # crosses RPC lets another reader fetch the files (review of the moves, finding 7)
+            raise exception.Conflict(reason="a move needs [data_path] secret on the conductor (decision D28)")
+        src = sb["host"]
+        targets = self._move_targets(ctx, sb, host)
+        src_url = (next((h for h in db.host_list(ctx) if h["name"] == src), None) or {}).get("data_url") or ""
+        if not src_url.startswith("https://"):
+            raise exception.Conflict(reason="the sandbox's host has no TLS data path: a move goes over TLS only "
+                                            "(decision D28)")
+        taken = db.sandbox_take_resize(ctx, sandbox_id, stale_before=_now() - datetime.timedelta(
+            seconds=self.MOVE_TAKE_OVER_S), statuses=db.LIVE_STATUSES)
+        if taken is None:
+            raise exception.Conflict(reason=f"sandbox {sandbox_id} is being resized, suspended, resumed or moved, or is "
+                                            "no longer live: try again in a moment")
+        move_id = str(uuid.uuid4())
+        try:
+            before = self.placement.get_allocations(sandbox_id)
+        except pclient.PlacementError:
+            db.sandbox_finish_transition(ctx, sandbox_id, taken, None, ())
+            raise
+        own = {rp: a["resources"] if "resources" in a else a for rp, a in (before.get("allocations") or {}).items()}
+        svc_project, svc_user = self.service_ids()
+        owner = (before.get("project_id") or svc_project, before.get("user_id") or svc_user)
+        with_vm = sb["status"] != "suspended"
+        dst = None
+        for h in targets:
+            # booked there first, beside its booking here: nothing is copied without room for it
+            try:
+                if self.placement.put_allocations(sandbox_id, {**own, **self._booking_on(sb, h, with_vm)}, *owner,
+                                                  must_exist=True):
+                    dst = h
+                    break
+                break                              # its booking went (a delete): nothing to move
+            except pclient.PlacementUnavailable:
+                db.sandbox_finish_transition(ctx, sandbox_id, taken, None, ())
+                raise
+            except pclient.PlacementError as e:
+                LOG.info("sandbox %s: %s has no room for it (%s)", sandbox_id, h["name"], e)
+        if dst is None:
+            db.sandbox_finish_transition(ctx, sandbox_id, taken, None, ())
+            raise exception.NoValidHost(reason="no host that can take the sandbox has room for it now",
+                                        details=", ".join(h["name"] for h in targets))
+        move = {"id": move_id, "from": src, "to": dst["name"], "started_at": _now().isoformat(), "status": sb["status"]}
+        if not db.sandbox_move_begin(ctx, sandbox_id, taken, {**decision, "move": move}):
+            self._move_unbook(sandbox_id, own, owner)
+            db.sandbox_finish_transition(ctx, sandbox_id, taken, None, ())
+            raise exception.Conflict(reason=f"sandbox {sandbox_id} changed while its move began: try again")
+        t0 = time.perf_counter()
+        from sandredu.agent import moves as moves_mod
+        from sandredu.common.datapath import derive_host_key
+
+        token = moves_mod.move_token(derive_host_key(CONF.data_path.secret, dst["name"]), move_id, sandbox_id)
+        offered = took = None
+        try:
+            # the old host gets the token's hash only; the new host makes the token itself, from its own key
+            offered = self.agent.move_offer(ctx, src, sandbox_id, move_id, moves_mod.token_hash(token))
+            took = self.agent.move_take(ctx, dst["name"], sandbox_id, move_id, src_url)
+        except Exception as e:
+            why = str(e).split("\n", 1)[0][:300]
+            LOG.warning("sandbox %s: its move from %s to %s failed (%s); rolling it back", sandbox_id, src,
+                        dst["name"], why)
+            if self._move_roll_back(ctx, sb, decision, move, taken, own, owner):
+                raise exception.Conflict(reason=f"the move failed and was rolled back: the sandbox is on its host as "
+                                                f"before ({why})") from e
+            raise exception.Conflict(reason=f"the move failed and could not be rolled back yet: the sandbox stays "
+                                            f"moving until the reconcile settles it ({why})") from e
+        state = took.get("state") or sb["status"]
+        moved = db.sandbox_move_end(ctx, sandbox_id, taken, {"host": dst["name"], "status": state,
+                                                             "decision": decision})
+        if not moved:
+            # its take is no longer this move's (it cannot be taken while moving, so this is not expected): both hosts'
+            # copies and bookings stay as they are for an operator, never one released under the other (review of the
+            # moves, finding 1)
+            LOG.error("sandbox %s: restored on %s, but its row is no longer this move's; both copies are kept",
+                      sandbox_id, dst["name"])
+            raise exception.Conflict(reason="the sandbox was restored on its new host, but its row changed meanwhile: "
+                                            "both hosts keep it until an operator settles it")
+        try:
+            self.agent.move_settle(ctx, dst["name"], sandbox_id, move_id)
+        except Exception:  # noqa: BLE001 - its record goes after MOVE_SETTLE_S on its own
+            LOG.warning("sandbox %s: %s could not settle its move now", sandbox_id, dst["name"], exc_info=True)
+        try:
+            # only the new host's booking from here, with the VM's vCPUs and memory unless it is suspended there
+            self.placement.put_allocations(sandbox_id, self._booking_on(sb, dst, state != "suspended"), *owner)
+        except pclient.PlacementError:
+            LOG.exception("sandbox %s: its booking on %s could not be given back after its move; the reconcile's heal "
+                          "takes it back", sandbox_id, src)
+        try:
+            self.agent.move_release(ctx, src, sandbox_id, move_id)
+        except Exception:  # noqa: BLE001 - the old host's copy goes with the orphan check, its port untouched
+            LOG.exception("sandbox %s: %s could not release its copy after the move", sandbox_id, src)
+        took_ms = round((time.perf_counter() - t0) * 1000, 1)
+        LOG.info("sandbox %s moved from %s to %s in %.1f ms (%s bytes)", sandbox_id, src, dst["name"], took_ms,
+                 took.get("bytes"))
+        return {"sandbox_id": sandbox_id, "from": src, "to": dst["name"], "state": state, "took_ms": took_ms,
+                "save_ms": (offered or {}).get("save_ms"), "pull_ms": took.get("pull_ms"),
+                "restore_ms": took.get("restore_ms"), "bytes": took.get("bytes")}
+
+    def _resolve_moves(self, ctx) -> int:
+        """Moves a conductor left half way (it stopped during one, or a rollback could not finish), once older than
+        MOVE_STALE_S: the new host is asked. It runs the sandbox: the move is finished (the row names it, the booking is
+        its alone, it settles, the old host releases its copy). It holds nothing: what it holds of the move goes, the old
+        host binds the port back and restores the sandbox, and the booking is the old host's again. A host that does not
+        answer leaves the move for the next pass."""
+        settled = 0
+        hosts = {h["name"]: h for h in db.host_list(ctx)}
+        for sb in db.sandbox_list(ctx, statuses=["moving"]):
+            sid = sb["id"]
+            decision = dict(sb.get("decision") or {})
+            move = decision.pop("move", None) or {}
+            taken = sb.get("resizing_at")
+            try:
+                started = datetime.datetime.fromisoformat(move["started_at"])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if taken is None or _now() - started < datetime.timedelta(seconds=self.MOVE_STALE_S):
+                continue
+            src, dst = hosts.get(move.get("from")), hosts.get(move.get("to"))
+            if dst is None:
+                # whether its new host still runs it cannot be asked: never rolled back on a guess, which could make
+                # two copies (third review, 3)
+                LOG.error("sandbox %s: its move's new host %s is gone from the hosts' list; an operator settles it",
+                          sid, move.get("to"))
+                continue
+            there = None
+            saved_there = False
+            if dst is not None:
+                try:
+                    there = (self.agent.action(ctx, dst["name"], sid, "status") or {}).get("state")
+                except Exception as e:  # noqa: BLE001
+                    name, _ = faults.remote_parts(e)
+                    code = getattr(e, "code", None) or (getattr(e, "kwargs", None) or {}).get("code")
+                    if not (name == "ShimError" and code in ("gone", "not_found", "saved")):
+                        LOG.warning("sandbox %s: its move's new host %s does not answer (%s); asked again later", sid,
+                                    dst["name"], name)
+                        continue
+                    there, saved_there = None, code == "saved"
+            try:
+                cur = self.placement.get_allocations(sid)
+                svc_project, svc_user = self.service_ids()
+                owner = (cur.get("project_id") or svc_project, cur.get("user_id") or svc_user)
+                if there in ("running", "paused", "suspended"):
+                    if db.sandbox_move_end(ctx, sid, taken, {"host": dst["name"], "status": there, "decision": decision}):
+                        # settled before the booking write, which can fail and end this pass (third review, E)
+                        try:
+                            self.agent.move_settle(ctx, dst["name"], sid, move["id"])
+                        except Exception:  # noqa: BLE001 - its report loop settles it after MOVE_IN_STALE_S
+                            LOG.warning("sandbox %s: %s could not settle its move now", sid, dst["name"])
+                        self.placement.put_allocations(sid, self._booking_on(sb, dst, there != "suspended"), *owner)
+                        if src is not None:
+                            self.agent.move_release(ctx, src["name"], sid, move["id"])
+                        LOG.warning("sandbox %s: its move to %s, left half way, is finished", sid, dst["name"])
+                        settled += 1
+                    continue
+                if src is None:
+                    # checked before any discard: the new host's copy may be the only one left (third review, 1)
+                    LOG.error("sandbox %s: its move left half way, and its old host is gone from the hosts' list; an "
+                              "operator settles it", sid)
+                    continue
+                if saved_there:
+                    # saved there: a take cut short (the move's own copy, which its discard removes), or a take that
+                    # finished and was then saved for that host's maintenance (the sandbox lives there, and is restored
+                    # there after it). Rolled back only in the first case (second review, A)
+                    if not (self.agent.move_discard(ctx, dst["name"], sid, move["id"]) or {}).get("discarded"):
+                        LOG.warning("sandbox %s: saved on %s, its move's new host, for that host's maintenance; its move "
+                                    "is finished once it runs there again", sid, dst["name"])
+                        continue
+                else:
+                    self.agent.move_discard(ctx, dst["name"], sid, move["id"])
+                r = self.agent.move_abort(ctx, src["name"], sid, move["id"])
+                if r.get("restored") not in ("restored", "not_saved"):
+                    LOG.error("sandbox %s: its move left half way, and %s could not restore it: %s", sid, src["name"], r)
+                    continue
+                state = r.get("state") or move.get("status") or "suspended"
+                if db.sandbox_move_end(ctx, sid, taken, {"status": state, "decision": decision}):
+                    self.placement.put_allocations(sid, self._booking_on(sb, src, state != "suspended"), *owner)
+                    LOG.warning("sandbox %s: its move to %s, left half way, is rolled back", sid, move.get("to"))
+                    settled += 1
+            except Exception:  # noqa: BLE001 - this sandbox again at the next pass; the others go on
+                LOG.exception("sandbox %s: settling its move left half way failed", sid)
+        return settled
+
+    def _take_held(self, row: dict[str, Any]) -> bool:
+        """A change holds the row now: a take younger than TAKE_STALE_S (an older one belongs to a worker that stopped,
+        and is taken over by the next change)."""
+        taken = row.get("resizing_at")
+        if taken is None:
+            return False
+        if isinstance(taken, str):
+            taken = datetime.datetime.fromisoformat(taken)
+        return taken.replace(tzinfo=None) > _now().replace(tzinfo=None) - datetime.timedelta(seconds=self.TAKE_STALE_S)
+
+    def _move_unbook(self, sandbox_id: str, own: dict[str, Any], owner: tuple[str, str]) -> None:
+        try:
+            self.placement.put_allocations(sandbox_id, own, *owner)
+        except pclient.PlacementError:
+            LOG.exception("sandbox %s: its booking on the new host could not be taken back; the reconcile's heal does",
+                          sandbox_id)
+
+    def _move_roll_back(self, ctx, sb: dict[str, Any], decision: dict[str, Any], move: dict[str, Any],
+                        taken: datetime.datetime, own: dict[str, Any], owner: tuple[str, str]) -> bool:
+        """A move that failed before its restore on the new host: the new host discards what it took (never the port);
+        then the old host binds the port back and restores the sandbox from its own files. When the new host cannot
+        say it holds nothing, the old host does not restore it (two copies would run): the row stays `moving` for the
+        reconcile (resolve_moves) or an operator."""
+        sid = sb["id"]
+        try:
+            self.agent.move_discard(ctx, move["to"], sid, move["id"])
+        except Exception:  # noqa: BLE001
+            LOG.exception("sandbox %s: its new host %s could not discard what it took; the move stays for the "
+                          "reconcile", sid, move["to"])
+            return False
+        # always asked, offered or not: an offer whose answer did not come may have saved it all the same
+        try:
+            r = self.agent.move_abort(ctx, move["from"], sid, move["id"])
+        except Exception:  # noqa: BLE001
+            LOG.exception("sandbox %s: %s could not restore it after its move failed; the move stays for the "
+                          "reconcile", sid, move["from"])
+            return False
+        if r.get("restored") not in ("restored", "not_saved"):
+            LOG.error("sandbox %s: restoring it on %s after its move failed: %s; the move stays for the reconcile", sid,
+                      move["from"], r)
+            return False
+        state = r.get("state") or sb["status"]
+        self._move_unbook(sid, own, owner)
+        return db.sandbox_move_end(ctx, sid, taken, {"status": state, "decision": decision})
 
     # a row left claiming whose agent cannot be asked is asked again by later reconciles for this long, then deleted
     # as before decision P40 (c)
@@ -1633,8 +1927,13 @@ class ConductorManager:
                 self.agent.prune_templates(ctx, h["name"], active, images)
             except Exception:  # noqa: BLE001
                 LOG.exception("asking %s to prune template files failed", h["name"])
+        try:
+            moves_settled = self._resolve_moves(ctx)
+        except Exception:  # noqa: BLE001 - the next reconcile asks again
+            LOG.exception("settling moves left half way failed; the next reconcile retries")
+            moves_settled = 0
         return {"expired": expired, "stuck": stuck, "deletes_finished": finished, "snapshots_fixed": snapshots_fixed,
-                "usage_frozen": usage_frozen, **healed}
+                "usage_frozen": usage_frozen, "moves_settled": moves_settled, **healed}
 
     def _heal_allocations(self, ctx) -> dict[str, int]:
         """Placement and the database agree on what each host holds (issue #1). `nova-manage placement audit
@@ -1702,6 +2001,18 @@ class ConductorManager:
                         self._rowless_seen.pop(consumer, None)
                     except pclient.PlacementError:
                         LOG.exception("removing the allocation of %s failed", consumer)
+                    continue
+                if row["status"] in ("running", "paused", "suspended") and row.get("host") \
+                        and row["host"] != h["name"] and not self._take_held(row):
+                    # booked here as well as on its own host: what a move or its rollback left when a booking write
+                    # failed (decision D26; review of the moves, finding 3). Written again on its own host alone
+                    LOG.warning("sandbox %s on %s is booked on %s too; its booking is written again on its own host",
+                                consumer, row["host"], h["name"])
+                    try:
+                        self._write_vm_booking(ctx, row, with_vm=row["status"] != "suspended")
+                        out["allocations_reshaped"] += 1
+                    except Exception:  # noqa: BLE001 - the next pass tries again
+                        LOG.exception("rewriting the booking of %s failed", consumer)
                     continue
                 if row["status"] not in ("deleted", "error"):
                     continue

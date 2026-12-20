@@ -192,7 +192,7 @@ Plus keystoneauth's session, password authentication and adapter options for the
 
 ## [data_path]
 
-- **`ca_file`** (string; default empty): API: CA bundle to verify agents' data path certificates (https URLs).
+- **`ca_file`** (string; default empty): API: CA bundle to verify agents' data path certificates (https URLs). Agent: the same, to check the old host of a sandbox moving here (decision D26); without it this host takes no move (D28).
 - **`cert_file`** (string; default empty): Agent: TLS certificate of the data path listener (Kolla backend TLS).
 - **`connect_timeout`** (float; default `2.0`): Seconds to connect to an agent before falling back to RPC.
 - **`host_key`** (string; default empty): Agent: this host's own key, derived from the secret for this host's name (sandredu-manage data-path host-key <host>; Kolla writes it). Requests are verified and reports signed with it, so the host never holds the shared secret (issue #11). Empty with [data_path] secret set: the agent derives its key itself, and also accepts requests signed with the secret (APIs older than per-host keys); sandredu-status warns about that.

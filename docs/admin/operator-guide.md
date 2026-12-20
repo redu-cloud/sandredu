@@ -599,6 +599,55 @@ value in the API's configuration as in the conductor's.
 one warm plan, enable it. The trim deletes the old warm VMs and the planner builds new ones (inferred from
 `sandredu/conductor/manager.py:623-630`; not run for this purpose).
 
+### Moving a sandbox to another host
+
+**Not verified yet**: no move between two real hosts with Neutron and OVN has run; checked on one
+machine only. Decision D26 (`docs/host-moves.md`), over TLS only (decision D28). An admin moves a running, paused or suspended
+sandbox, Firecracker only, with no volume attached:
+
+```
+openstack sandbox move <sandbox> [--host <host>]
+curl -X POST "$SANDREDU/v1/sandboxes/$ID/action" -H "X-Auth-Token: $TOKEN" -d '{"action": "move", "host": "node2"}'
+```
+
+What it needs, each host's agent reporting it as `capacity.moves` in `GET /v1/hosts`:
+
+- the old host sends one only with TLS on its data path (`[data_path] cert_file` and `key_file`; Kolla's backend
+  TLS): `moves.offer` true;
+- the new host takes one only with `[data_path] ca_file`, the CA its certificate check uses: `moves.take` true. It
+  checks the old host's certificate against the name in the old host's `data_url`;
+- the same engine and CPU fingerprint on both (a memory snapshot restores only there), room for the sandbox on the
+  new host, which must be enabled; without `--host` the conductor picks one.
+
+What happens: the sandbox's row goes to `moving` and its booking is written on both hosts under its one Placement
+consumer (the reconcile's heal leaves a live row's booking alone); the old host saves it (as a save for a maintenance
+does: memory file, scratch disk, `saved.json`) and offers its directory under a one-time token only the new host can
+make, from its own data path key (the conductor, which holds `[data_path] secret`, sends the old host the token's hash,
+so nothing that crosses RPC lets another reader fetch the files; a conductor without the secret refuses moves; during
+a key rotation the new host tries each key it holds); the new host pulls it over HTTPS, holes kept and each file's digest checked, binds the sandbox's Neutron
+port to itself (`binding:host_id` only), plugs it and restores it; then the row names the new host, the old booking
+goes and the old host removes its copy and its namespace without a word to Neutron, keeping a `<id>.moved-out` record
+beside its sandboxes for an hour, under which any cleanup of that id there leaves the port alone. While it moves, the sandbox's calls
+answer 503 `moving`, a delete 409, and both hosts' reports keep it (no orphan destroy, no vanished mark).
+
+Failures: before the restore on the new host, the move is rolled back (the new host discards what it took, never the
+port; the old host binds the port back and restores the sandbox from its own files) and the action answers 409 saying
+so. When a host does not answer during the rollback, the sandbox stays `moving`, and the conductor's reconcile, once the
+move is two hours old (`MOVE_STALE_S`), asks the new host: it finishes the move when the new host runs the sandbox, and
+rolls it back otherwise; when the new host holds it saved for that host's own maintenance, the move waits for the
+restore there and is finished then. A move whose new host's row is gone, or whose old host's row is gone while the
+new host holds no running copy, is left `moving` for an operator: neither copy is removed on a guess, and
+`sandredu-manage host delete` refuses a host a moving sandbox names. A host that dies holds its sandboxes' files: a move needs the old host up.
+
+What it ends, as a save does: terminals and SSH sessions, the collection of background commands' output (they go on in
+the guest), direct pause and resume leases, and open TCP connections through the egress proxy (inferred). Time: with
+real Firecracker on a PC, a 512 MiB sandbox with a 1.8 GB root filesystem was held 24.0 to 40.3 s (save 5.9 to 21.1 s,
+pull of 1.85 GB 13.3 to 14.6 s, restore 0.45 to 0.82 s; `tools/check_move.py`, 19 Dec 2026). Not measured: a move
+between two hosts with OVN. A sandbox directory with a symbolic link in it is not moved (sandredu makes none there), and
+the new host makes none from a manifest. A sandbox saved for a move never puts its host in maintenance, and no host
+restore, forced or not, restores it: only the move does. Not built: a host action to move every sandbox off a host
+(evacuate).
+
 ### Removing a host
 
 To decommission a host: disable it, wait until it has no sandboxes, stop `sandredu-agent` and `sandredu-vmm` there,

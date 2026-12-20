@@ -78,6 +78,8 @@ Every document in the repository, one line each. Paths are relative to this dire
 - [warm-networks.md](warm-networks.md): warm VMs for sandboxes on a network of the owner's (design, not built).
 - [direct-pause-resume.md](direct-pause-resume.md): pause and resume at a sandbox's direct endpoint, under a lease of
   the front service's account checks, with revocation per key and per sandbox (design, 4 Dec 2026, not built).
+- [host-moves.md](host-moves.md): moving a sandbox to another host, by save, copy and restore (design, 19 Dec
+  2026, not built; decision D26).
 - [keystone.md](keystone.md): service registration, tokens, secure-RBAC policy, quotas through unified limits.
 - [glance.md](glance.md): how templates use Glance images and how a host fetches them.
 - [template-boot-test.md](template-boot-test.md): the docker and desktop-browser templates (`templates/`) booted as

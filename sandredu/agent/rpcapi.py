@@ -307,6 +307,34 @@ class AgentAPI:
         self._check_up(host)
         return self._c(host, timeout=timeout).call(ctx, "save_sandboxes", wait_s=wait_s)
 
+    # moves between hosts (decision D26): the conductor calls them over RPC only, never over the data path
+    MOVE_OFFER_RPC_S = 600       # a save writes the VM's memory, as a suspend does (SNAPSHOT_RPC_S)
+    MOVE_TAKE_RPC_S = 3000       # the pull of the memory and disks, then a restore (moves.OFFER_TTL_S as long)
+    MOVE_RPC_S = 600             # an abort restores the sandbox on its old host
+
+    def move_offer(self, ctx, host: str, sandbox_id: str, move_id: str, token_hash: str,
+                   wait_s: float = 30.0) -> dict:
+        # the token's hash only: no secret crosses RPC (review of the moves, finding 7)
+        return self._c(host, timeout=self.MOVE_OFFER_RPC_S).call(ctx, "move_offer", sandbox_id=sandbox_id,
+                                                                 move_id=move_id, token_hash=token_hash, wait_s=wait_s)
+
+    def move_take(self, ctx, host: str, sandbox_id: str, move_id: str, source_url: str) -> dict:
+        # the new host makes the token from its own key
+        return self._c(host, timeout=self.MOVE_TAKE_RPC_S).call(ctx, "move_take", sandbox_id=sandbox_id,
+                                                                move_id=move_id, source_url=source_url)
+
+    def move_discard(self, ctx, host: str, sandbox_id: str, move_id: str) -> dict:
+        return self._c(host, timeout=self.MOVE_RPC_S).call(ctx, "move_discard", sandbox_id=sandbox_id, move_id=move_id)
+
+    def move_settle(self, ctx, host: str, sandbox_id: str, move_id: str) -> dict:
+        return self._c(host, timeout=60).call(ctx, "move_settle", sandbox_id=sandbox_id, move_id=move_id)
+
+    def move_release(self, ctx, host: str, sandbox_id: str, move_id: str) -> dict:
+        return self._c(host, timeout=self.MOVE_RPC_S).call(ctx, "move_release", sandbox_id=sandbox_id, move_id=move_id)
+
+    def move_abort(self, ctx, host: str, sandbox_id: str, move_id: str) -> dict:
+        return self._c(host, timeout=self.MOVE_RPC_S).call(ctx, "move_abort", sandbox_id=sandbox_id, move_id=move_id)
+
     def restore_sandboxes(self, ctx, host: str, force: bool = False, timeout: float = 3600) -> dict:
         self._check_up(host)
         return self._c(host, timeout=timeout).call(ctx, "restore_sandboxes", force=force)

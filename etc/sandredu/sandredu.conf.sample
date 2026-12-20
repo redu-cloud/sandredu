@@ -1061,8 +1061,9 @@
 # Agent: TLS key of the data path listener. (string value)
 #key_file =
 
-# API: CA bundle to verify agents' data path certificates (https URLs). (string
-# value)
+# API: CA bundle to verify agents' data path certificates (https URLs). Agent:
+# the same, to check the old host of a sandbox moving here (decision D26);
+# without it this host takes no move (D28). (string value)
 #ca_file =
 
 

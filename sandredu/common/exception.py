@@ -93,6 +93,13 @@ class NoValidHost(SandreduException):
     message = "No host can run this sandbox: %(reason)s"
 
 
+class SandboxMoving(SandreduException):
+    """The sandbox moves to another host now (decision D26): a call that needs it answers 503 with code `moving` until
+    the move ends, in seconds to minutes, as a save's `saved` does."""
+    code = 503
+    message = "Sandbox %(id)s is moving to another host: try again in a moment"
+
+
 class AgentUnavailable(SandreduException):
     code = 503
     message = "The sandbox's host agent did not answer: %(reason)s"

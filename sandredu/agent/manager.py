@@ -27,6 +27,7 @@ from sandredu.common import context as sctx
 from sandredu.common import exception, glance, rpc
 from sandredu.conf import CONF
 from sandredu.engines import base, load_engine
+from sandredu.agent import moves
 from sandredu.agent.shims import ShimSupervisor
 from sandredu.agent.templates import TemplateStore
 from sandredu.agent.volumes import mount_paths_meet
@@ -280,10 +281,14 @@ class AgentManager:
         # save runs) no new sandbox starts here; when each failed restore may be tried again
         self._save_lock = threading.Lock()
         self._started_at = time.time()
-        self._maintenance = bool(self.shims.saved())
+        self._maintenance = bool(self._saved_for_maintenance())
         self._saving = False                            # a save runs (under _cleanups_lock with _maintenance)
         self._claiming: set[str] = set()                # claims under way: a save waits for them, as for starts
         self._restore_next: dict[str, tuple[float, int]] = {}
+        # moves between hosts (decision D26): this host's offers of saved sandboxes, and one move per sandbox at a time
+        self.moves = moves.MoveOffers()
+        self._move_locks: dict[str, threading.Lock] = {}
+        self._move_locks_lock = threading.Lock()
         self._restore_thread: Optional[threading.Thread] = None
 
     # -- helpers --------------------------------------------------------------------------------------------
@@ -769,7 +774,11 @@ class AgentManager:
                     volume_error = e
             t_shim = time.perf_counter()
             h = self.netinfo.get(sandbox_id)                # dropped only when done: a retry needs the port id
-            if self.network is not None:
+            if self.network is not None and self._in_move(sandbox_id):
+                # moving to or from another host (decision D26): its port is the other host's to keep, so only the
+                # namespace and OVS interface here go, without a word to Neutron
+                self.network.unplug_local(sandbox_id, h.ovs_port if h else None)
+            elif self.network is not None:
                 self.network.cleanup(sandbox_id, h.port_id if h else None,
                                      recycle_network=h.network_id if h and h.recyclable else None,
                                      ovs_port=h.ovs_port if h else None, port=getattr(h, "port", None),
@@ -783,6 +792,10 @@ class AgentManager:
             if volume_error is not None:
                 raise volume_error
             self.allocations.pop(sandbox_id, None)
+            # a move's markers and record go with it: one left behind would keep a later sandbox of that id (one that
+            # moves back here) from its port's cleanup and its restores (review of the moves, finding 5)
+            for kind in (self.MOVE_OUT, self.MOVE_IN, self.MOVED_IN, self.MOVED_OUT):
+                self._move_marker(sandbox_id, kind).unlink(missing_ok=True)
             with self._cleanups_lock:            # recorded as done only when done: a failed one is tried again
                 self._cleanups[sandbox_id] = time.monotonic()
                 self._cleanup_failed.pop(sandbox_id, None)
@@ -1786,7 +1799,7 @@ class AgentManager:
                 with self._cleanups_lock:
                     self._saving = False
                     # new sandboxes stay refused while saved ones wait for their maintenance
-                    self._maintenance = bool(self.shims.saved())
+                    self._maintenance = bool(self._saved_for_maintenance())
 
     def _save_all(self, t0: float, vmm: dict[str, Any], boot: Optional[str], wait_s: float) -> dict[str, Any]:
         # starts and claims under way (a cold build, a warm fill or a claim begun before the host was disabled) end
@@ -1846,7 +1859,7 @@ class AgentManager:
         os.replace(tmp, path)
 
     def _save_one(self, sid: str, wait_s: float, vmm: dict[str, Any],
-                  boot: Optional[str]) -> tuple[str, str, Any]:
+                  boot: Optional[str], reason: str = "maintenance") -> tuple[str, str, Any]:
         rec = self.shims.workdir(sid) / self.AGENT_SAVE
         if self.shims.is_saved(sid):
             if not rec.exists():
@@ -1863,7 +1876,7 @@ class AgentManager:
         try:
             # always asked, never judged from a status read first: a warm VM's owner process answers so itself, after
             # a claim that holds it now (finding 5)
-            r = self._shim(sid).call("save", reason="maintenance", wait_s=wait_s)
+            r = self._shim(sid).call("save", reason=reason, wait_s=wait_s)
         except Exception as e:  # noqa: BLE001
             if self.shims.is_saved(sid):
                 # it saved, and the answer was lost (the call's own timeout): saved, its record kept (finding 1)
@@ -1917,6 +1930,8 @@ class AgentManager:
                     out["restored"].append({"id": sid, **detail})
                 elif what == "waiting":
                     out["waiting"].append(sid)
+                elif what == "moving":
+                    out.setdefault("moving", []).append(sid)
                 else:
                     out["failed"].append({"id": sid, "reason": detail})
             with self._cleanups_lock:
@@ -1928,7 +1943,12 @@ class AgentManager:
                             len(out["waiting"]))
             return out
 
-    def _restore_one(self, sid: str, vmm: dict[str, Any], boot: Optional[str], force: bool) -> tuple[str, Any]:
+    def _restore_one(self, sid: str, vmm: dict[str, Any], boot: Optional[str], force: bool,
+                     move_ok: bool = False) -> tuple[str, Any]:
+        if self._in_move(sid) and not move_ok:
+            # saved for a move (decision D26): only the move restores it, here (its abort) or on its new host; never a
+            # host restore, forced or not, which would make a second copy (review of the moves, finding 8)
+            return ("moving", None)
         rec = self._agent_save(sid) or {}
         # only once its maintenance happened: another vmm, or another boot of the host. A record that says neither (none
         # at all, a vmm or boot not known) waits: a restore under the vmm it was saved under ends again, unsaved, when
@@ -1981,7 +2001,7 @@ class AgentManager:
         changed (a failed one again after its wait). One run at a time."""
         if self._restore_thread is not None and self._restore_thread.is_alive():
             return
-        saved = self.shims.saved()
+        saved = self._saved_for_maintenance()
         if not saved:
             with self._cleanups_lock:
                 self._maintenance = self._saving
@@ -2001,6 +2021,323 @@ class AgentManager:
 
         self._restore_thread = threading.Thread(target=run, daemon=True, name="restore-saved")
         self._restore_thread.start()
+
+    # -- moves between hosts (decision D26, docs/host-moves.md) ----------------------------------------------
+    MOVE_OUT = ".move-out"     # beside the sandbox's directory on its old host, from its offer to its release or abort
+    MOVE_IN = ".move-in"       # beside it on its new host, from its take until it runs there
+    MOVED_IN = ".moved-in"     # beside it on its new host once it runs there, until the conductor settles the move
+    MOVED_OUT = ".moved-out"   # beside where it was on its old host for MOVE_SETTLE_S after the release (its port is the
+                               # new host's: a cleanup here that raced the release, or an orphan report, leaves it alone)
+    MOVE_PULL_TIMEOUT_S = 120.0
+    # what the new host takes of the old host's owner process configuration; its own paths, engine options, egress
+    # lists and the rest of what a restore sets here are its own (_restore_one; review of the moves, finding 6)
+    MOVE_CFG_KEYS = frozenset({"sandbox_id", "engine", "rules", "netns", "tap", "egress_port", "idle_pause_s",
+                               "guest_mtu", "egress_own", "net_rate_mbit", "extra", "pause_warm"})
+    MOVE_SETTLE_S = 3600.0     # a moved-in record older than this is settled by the report loop (no rollback is due)
+    MOVE_IN_STALE_S = 7200.0   # an in-marker older than this outlived any take (the conductor's MOVE_STALE_S)
+
+    def _move_marker(self, sandbox_id: str, kind: str) -> pathlib.Path:
+        return self.shims.dir / f"{sandbox_id}{kind}"
+
+    def _in_move(self, sandbox_id: str) -> bool:
+        """A move of the sandbox is under way to or from this host, or it moved away from here within MOVE_SETTLE_S: its
+        port is not this host's to release, recycle or delete, and only the move restores it."""
+        return any(self._move_marker(sandbox_id, k).exists() for k in (self.MOVE_OUT, self.MOVE_IN, self.MOVED_OUT))
+
+    def _saved_for_maintenance(self) -> list[str]:
+        """Sandboxes saved here for a maintenance, not for a move: only those keep the host in maintenance (a move's
+        saved copy is the move's to restore or remove; review of the moves, finding 4)."""
+        return [sid for sid in self.shims.saved() if not self._in_move(sid)]
+
+    @contextlib.contextmanager
+    def _move_lock(self, sandbox_id: str):
+        with self._move_locks_lock:
+            lock = self._move_locks.setdefault(sandbox_id, threading.Lock())
+        with lock:
+            yield
+
+    def move_offer(self, ctx, sandbox_id: str, move_id: str, token_hash: str, wait_s: float = 30.0) -> dict[str, Any]:
+        """The old host of a move (decision D26): the sandbox saved by its owner process (Shim.save, reason `move`), and
+        its directory offered to the new host under the move's one-time token (moves.MoveOffers). Its network stays
+        plugged here until the release, so an abort restores it here as it was. Refused, with nothing changed, when
+        this host's data path has no TLS (decision D28) or the save is refused (a volume, a change under way)."""
+        if not (CONF.data_path.cert_file and CONF.data_path.key_file):
+            raise exception.Invalid(reason="this host's data path has no TLS: a move goes over TLS only (decision D28)")
+        with self._move_lock(sandbox_id):
+            for kind in (self.MOVE_IN, self.MOVED_IN):
+                # leaving here: what an earlier move into this host left of this sandbox is stale (finding 5)
+                self._move_marker(sandbox_id, kind).unlink(missing_ok=True)
+            vmm, boot = self._vmm_identity(), self._boot_id()
+            if vmm is None:
+                raise exception.SandreduException("this host's vmm does not answer: the sandbox cannot be saved for its "
+                                                  "move")
+            marker = self._move_marker(sandbox_id, self.MOVE_OUT)
+            # written before the save: an agent that restarts after it never restores the sandbox here by itself
+            marker.write_text(json.dumps({"move_id": move_id, "at": time.time()}))
+            try:
+                t0 = time.perf_counter()
+                status, _sid, r = self._save_one(sandbox_id, wait_s, vmm, boot, reason="move")
+                if status != "saved":
+                    raise exception.Conflict(reason=f"the sandbox could not be saved for its move: {r or status}")
+                save_ms = round((time.perf_counter() - t0) * 1000, 1)
+                cfg = json.loads((self.shims.dir / f"{sandbox_id}.shim.json").read_text())
+                manifest = moves.build_manifest(self.shims.workdir(sandbox_id), extra={"shim": cfg})
+            except Exception:
+                if not self.shims.is_saved(sandbox_id):
+                    marker.unlink(missing_ok=True)     # not saved: it runs here as before
+                raise
+            self.moves.offer(move_id, sandbox_id, token_hash, self.shims.workdir(sandbox_id), manifest)
+            return {"from": (r or {}).get("from"), "files": len(manifest["files"]), "bytes": manifest["bytes"],
+                    "save_ms": save_ms}
+
+    def move_take(self, ctx, sandbox_id: str, move_id: str, source_url: str) -> dict[str, Any]:
+        """The new host of a move (decision D26): the sandbox's directory pulled from its old host over TLS, the old
+        host's certificate checked against [data_path] ca_file (moves.pull, decision D28); its Neutron port bound to
+        this host and its network plugged as after a reboot; a new owner process restoring it, as after a
+        maintenance. When any step fails nothing of it stays here and its port is left to the conductor, which binds
+        it back to the old host with the abort."""
+        self._not_in_maintenance()
+        with self._move_lock(sandbox_id):
+            wd = self.shims.workdir(sandbox_id)
+            cfg_path = self.shims.dir / f"{sandbox_id}.shim.json"
+            if wd.exists() or cfg_path.exists():
+                raise exception.Conflict(reason=f"sandbox {sandbox_id} already has files on its new host")
+            from sandredu.agent.datapath import agent_keys
+
+            own_key, accepted = agent_keys(self.host)
+            keys = [k for k in [own_key, *accepted] if k]
+            if not keys:
+                raise exception.Invalid(reason="this host has no data path key to show the old host it is the new one")
+            # arriving here: what an earlier move out of this host left of this sandbox is stale (finding 5), and so is
+            # this host's record of having cleaned it up (a rollback's discard, an earlier release), which would refuse
+            # its resizes and volume changes for an hour (second review, B)
+            for kind in (self.MOVE_OUT, self.MOVED_IN, self.MOVED_OUT):
+                self._move_marker(sandbox_id, kind).unlink(missing_ok=True)
+            with self._cleanups_lock:
+                self._cleanups.pop(sandbox_id, None)
+                self._cleanup_failed.pop(sandbox_id, None)
+            marker = self._move_marker(sandbox_id, self.MOVE_IN)
+            marker.write_text(json.dumps({"move_id": move_id, "at": time.time()}))
+            staging = self.shims.dir / f".move-{move_id}"
+            try:
+                # the token only this host can make (its own key): none crossed RPC (review of the moves, finding 7).
+                # During a key rotation the conductor may still derive the one before: each key this host holds is
+                # tried, the old host refusing the others before anything is written (second review, C)
+                got = None
+                for i, key in enumerate(dict.fromkeys(keys)):
+                    try:
+                        got = moves.pull(source_url, move_id, moves.move_token(key, move_id, sandbox_id), staging,
+                                         CONF.data_path.ca_file, timeout=self.MOVE_PULL_TIMEOUT_S)
+                        break
+                    except moves.TokenRefused:
+                        if i == len(dict.fromkeys(keys)) - 1:
+                            raise
+                cfg = (got["manifest"].get("extra") or {}).get("shim")
+                if not isinstance(cfg, dict):
+                    raise moves.MoveFailed("the old host sent no configuration of the sandbox's owner process")
+                # this host's own paths, never the old host's: its directory and socket here, and the suspend it
+                # carried as its snapshot (the old host's template snapshot may be another build here, or none)
+                cfg = {k: v for k, v in cfg.items() if k in self.MOVE_CFG_KEYS}
+                if cfg.get("engine") not in self.engines:
+                    raise moves.MoveFailed(f"this host has no engine {cfg.get('engine')!r} for the sandbox")
+                cfg = {**cfg, "workdir": str(wd), "control_socket": str(wd / "shim.sock"),
+                       "snapshot_dir": str(wd / "suspended")}
+                if cfg.get("netns") and self.network is not None:
+                    cfg["netns"] = self.network.names(sandbox_id)[0]     # this host's names, never the old host's
+                    cfg["tap"] = "tap0"
+                os.replace(staging, wd)
+                tmp = cfg_path.with_name(f".{cfg_path.name}.{move_id}.tmp")
+                fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+                with os.fdopen(fd, "w") as f:
+                    f.write(json.dumps(cfg, indent=2))
+                os.replace(tmp, cfg_path)         # replaces whatever is at that name, a link included, never through it
+                net = (self._agent_save(sandbox_id) or {}).get("net") or {}
+                if self.network is not None and cfg.get("netns"):
+                    if not net.get("port_id"):
+                        raise moves.MoveFailed("the old host read no network of the sandbox at its save")
+                    self.network.bind_here(sandbox_id, net["port_id"])
+                t0 = time.perf_counter()
+                status, detail = self._restore_one(sandbox_id, self._vmm_identity(), self._boot_id(), force=True,
+                                                   move_ok=True)
+                if status != "restored":
+                    raise moves.MoveFailed(f"the sandbox did not start again on its new host: {detail}")
+            except Exception:
+                self._move_discard_locked(sandbox_id, staging)
+                raise
+            # running here: a delete from now on cleans its port up as any other's. The record lets the conductor still
+            # roll this move back when its answer does not reach it (move_discard), until it settles the move
+            self._move_marker(sandbox_id, self.MOVED_IN).write_text(json.dumps({"move_id": move_id,
+                                                                                "at": time.time()}))
+            marker.unlink(missing_ok=True)
+            return {**(detail or {}), "files": got["files"], "bytes": got["bytes"], "pull_ms": got["took_ms"],
+                    "restore_ms": round((time.perf_counter() - t0) * 1000, 1)}
+
+    def _moved_in(self, sandbox_id: str) -> Optional[str]:
+        try:
+            return json.loads(self._move_marker(sandbox_id, self.MOVED_IN).read_text()).get("move_id")
+        except (OSError, ValueError):
+            return None
+
+    def move_settle(self, ctx, sandbox_id: str, move_id: str) -> dict[str, Any]:
+        """The new host, once the row names it: the move can no longer be rolled back here (the record goes)."""
+        with self._move_lock(sandbox_id):
+            try:
+                in_marker = json.loads(self._move_marker(sandbox_id, self.MOVE_IN).read_text()).get("move_id")
+            except (OSError, ValueError):
+                in_marker = None
+            if in_marker == move_id:
+                # a take whose agent stopped after the restore leaves its in-marker; the move is settled here now, so it
+                # goes too, or the sandbox would stay "in a move" on this host (second review, E)
+                self._move_marker(sandbox_id, self.MOVE_IN).unlink(missing_ok=True)
+            if self._moved_in(sandbox_id) != move_id:
+                return {"settled": in_marker == move_id}
+            self._move_marker(sandbox_id, self.MOVED_IN).unlink(missing_ok=True)
+            return {"settled": True}
+
+    def _settle_old_moves(self) -> None:
+        """From the report loop: moved-in records older than MOVE_SETTLE_S go (the conductor's calls of a move end
+        well before; one that stopped during a move leaves the rest to its reconcile, which asks this host)."""
+        now = time.time()
+        for kind in (self.MOVED_IN, self.MOVED_OUT):
+            for p in self.shims.dir.glob(f"*{kind}"):
+                try:
+                    if now - float(json.loads(p.read_text()).get("at") or 0) > self.MOVE_SETTLE_S:
+                        p.unlink(missing_ok=True)
+                except (OSError, ValueError):
+                    continue
+        for p in self.shims.dir.glob(f"*{self.MOVE_IN}"):
+            sid = p.name[:-len(self.MOVE_IN)]
+            with self._move_locks_lock:
+                lock = self._move_locks.setdefault(sid, threading.Lock())
+            if not lock.acquire(blocking=False):
+                continue                             # a take or a discard runs now: it owns the marker
+            try:
+                rec = json.loads(p.read_text())
+                if rec.get("discard"):
+                    # a discard its agent's stop cut short: finished now, never the port (third review, E)
+                    staging = pathlib.Path(rec.get("staging") or self.shims.dir / ".move-none")
+                    if staging.parent != self.shims.dir or not staging.name.startswith(".move-"):
+                        staging = self.shims.dir / ".move-none"          # only ever a staging folder of its own
+                    self._move_discard_locked(sid, staging)
+                elif (now - float(rec.get("at") or 0) > self.MOVE_IN_STALE_S and self.shims.workdir(sid).exists()
+                        and not self.shims.is_saved(sid)):
+                    # a take that finished here (its owner process runs it) and whose settle never came (E)
+                    p.unlink(missing_ok=True)
+            except (OSError, ValueError):
+                continue
+            finally:
+                lock.release()
+
+    def move_discard(self, ctx, sandbox_id: str, move_id: str) -> dict[str, Any]:
+        """The new host, when the conductor rolls a move back (a take that failed, or one that ran here but whose answer
+        did not reach the conductor): what the take left of the sandbox here goes, its owner process included, and
+        never its port, which the old host binds back. Only for this move (its marker or record); safe to repeat."""
+        with self._move_lock(sandbox_id):
+            if not (self._move_marker(sandbox_id, self.MOVE_IN).exists() or self._moved_in(sandbox_id) == move_id):
+                return {"discarded": False}
+            if self.shims.is_saved(sandbox_id) and (self._agent_save(sandbox_id) or {}).get("host") == self.host:
+                # saved by this host itself (its maintenance, after the take finished here): the sandbox lives here,
+                # whatever record of the move is left (third review, A's leftovers)
+                return {"discarded": False}
+            self._move_discard_locked(sandbox_id, self.shims.dir / f".move-{move_id}")
+            return {"discarded": True}
+
+    def _move_discard_locked(self, sandbox_id: str, staging: pathlib.Path) -> None:
+        # the marker first: the destroy below must leave the port alone
+        self._move_marker(sandbox_id, self.MOVE_IN).write_text(json.dumps({"discard": True, "at": time.time(),
+                                                                            "staging": str(staging)}))
+        handle = self.netinfo.get(sandbox_id)
+        port_id = ((self._agent_save(sandbox_id) or {}).get("net") or {}).get("port_id") or \
+            (getattr(handle, "port_id", None) if handle is not None else None)
+        # whether or not an owner process runs it here (a restore that started, or not): its stop answers None for none
+        try:
+            self.shims.destroy(sandbox_id, reason="move rolled back")
+        except Exception:  # noqa: BLE001 - its files go below either way
+            LOG.exception("sandbox %s: its owner process here could not be stopped after a move failed", sandbox_id)
+        else:
+            from sandredu.shim import eventlog
+
+            # the destroy archived the log of a sandbox that goes on on its old host: that copy goes too
+            arch = eventlog.find_archive(self.shims.dir, sandbox_id)
+            if arch is not None:
+                arch = pathlib.Path(arch)
+                shutil.rmtree(eventlog.parts_dir(arch), ignore_errors=True)
+                pathlib.Path(f"{arch}{eventlog.INDEX_SUFFIX}").unlink(missing_ok=True)
+                arch.unlink(missing_ok=True)
+        h = self.netinfo.pop(sandbox_id, None)
+        if self.network is not None:
+            self.network.unplug_local(sandbox_id, h.ovs_port if h else None)
+        shutil.rmtree(staging, ignore_errors=True)
+        shutil.rmtree(self.shims.workdir(sandbox_id), ignore_errors=True)
+        (self.shims.dir / f"{sandbox_id}.shim.json").unlink(missing_ok=True)
+        self.shims.forget(sandbox_id)
+        self._restore_next.pop(sandbox_id, None)
+        if self.network is not None and port_id:
+            # bound here by the take: unbound again before the old host binds it back, so this host's garbage
+            # collection never takes it for one of its own (review of the moves, finding 2)
+            try:
+                self.network.unbind_if_here(port_id)
+            except Exception:  # noqa: BLE001 - the old host's abort binds it to itself all the same
+                LOG.warning("sandbox %s: its port %s could not be unbound here after a move failed", sandbox_id,
+                            port_id, exc_info=True)
+        with self._cleanups_lock:
+            # nothing of it is left here: the owner process's exit, or an orphan report of it, finds it cleaned and
+            # never runs a full cleanup, which would delete or release the port the old host holds (finding 2)
+            self._cleanups[sandbox_id] = time.monotonic()
+        # before the in-marker goes: a cleanup that claimed it earlier finds one or the other, never neither, and leaves
+        # the port alone (third review, 2: the release's race, on this side). A take here clears it
+        self._move_marker(sandbox_id, self.MOVED_OUT).write_text(json.dumps({"discarded": True, "at": time.time()}))
+        self._move_marker(sandbox_id, self.MOVED_IN).unlink(missing_ok=True)
+        self._move_marker(sandbox_id, self.MOVE_IN).unlink(missing_ok=True)
+
+    def move_release(self, ctx, sandbox_id: str, move_id: str) -> dict[str, Any]:
+        """The old host, once the new one runs the sandbox and its row names the new host: the offer dropped, its
+        namespace and OVS interface here removed without a word to Neutron (the port is the new host's), its directory
+        and owner process configuration removed. Safe to repeat."""
+        with self._move_lock(sandbox_id):
+            self.moves.drop(move_id=move_id, sandbox_id=sandbox_id)
+            if not self._move_marker(sandbox_id, self.MOVE_OUT).exists():
+                return {"released": False}
+            h = self.netinfo.pop(sandbox_id, None)
+            net = (self._agent_save(sandbox_id) or {}).get("net") or {}
+            if self.network is not None:
+                self.network.unplug_local(sandbox_id, (h.ovs_port if h else None) or net.get("ovs_port"))
+            if h is not None:
+                self._ready_released(h)
+            shutil.rmtree(self.shims.workdir(sandbox_id), ignore_errors=True)
+            (self.shims.dir / f"{sandbox_id}.shim.json").unlink(missing_ok=True)
+            log = self.shims.dir / f"{sandbox_id}.shim.log"
+            with contextlib.suppress(FileNotFoundError):
+                if log.stat().st_size == 0:
+                    log.unlink()            # as a destroy does: a log with something in it stays for the leftover sweep
+            self.shims.forget(sandbox_id)
+            with self._cleanups_lock:
+                # recorded as cleaned: a destroy asked later (an orphan report of the move) finds nothing to do here
+                self._cleanups[sandbox_id] = time.monotonic()
+            # before the out-marker goes: a cleanup of it that began before this release (an orphan report built
+            # earlier) finds one or the other, never neither, and leaves the port alone (second review, the release race)
+            self._move_marker(sandbox_id, self.MOVED_OUT).write_text(json.dumps({"move_id": move_id,
+                                                                                 "at": time.time()}))
+            self._move_marker(sandbox_id, self.MOVE_OUT).unlink(missing_ok=True)
+            return {"released": True}
+
+    def move_abort(self, ctx, sandbox_id: str, move_id: str) -> dict[str, Any]:
+        """The old host, when the move did not complete: the offer dropped, the port bound here again (the new host may
+        have bound it), and the sandbox restored here from the files its save left (as a restore with force). A
+        sandbox the offer never saved runs here still: only the marker goes."""
+        with self._move_lock(sandbox_id):
+            self.moves.drop(move_id=move_id, sandbox_id=sandbox_id)
+            marker = self._move_marker(sandbox_id, self.MOVE_OUT)
+            if not self.shims.is_saved(sandbox_id):
+                marker.unlink(missing_ok=True)
+                return {"restored": "not_saved"}
+            net = (self._agent_save(sandbox_id) or {}).get("net") or {}
+            if self.network is not None and net.get("port_id"):
+                self.network.bind_here(sandbox_id, net["port_id"])
+            marker.unlink(missing_ok=True)
+            status, detail = self._restore_one(sandbox_id, self._vmm_identity(), self._boot_id(), force=True,
+                                               move_ok=True)
+            return {"restored": status, **(detail if isinstance(detail, dict) else {"error": detail})}
 
     # -- periodic ------------------------------------------------------------------------------------------
     @staticmethod
@@ -2611,6 +2948,10 @@ class AgentManager:
                         continue
                     if self.shims.is_saved(sh["sandbox_id"]):
                         continue            # saved for the host's maintenance: it ended on purpose (decision D20)
+                    if self._move_marker(sh["sandbox_id"], self.MOVE_IN).exists():
+                        # a take or a discard of it runs here (decision D26): the exit is an older owner process's (a
+                        # rolled-back move's), and the take or discard owns what is here (third review, 4)
+                        continue
                     if self._nothing_left(sh["sandbox_id"]) or self._cleaning_up(sh["sandbox_id"]):
                         # it exited because this agent destroyed it, or is destroying it now
                         LOG.debug("owner process of %s exited after its destroy", sh["sandbox_id"])
@@ -2621,6 +2962,7 @@ class AgentManager:
                 LOG.exception("vmm list failed")
         if self._maintenance:
             self._restore_when_due()
+        self._settle_old_moves()
         if self.conductor is not None:
             from sandredu.shim.core import disk_totals
 
@@ -2639,6 +2981,11 @@ class AgentManager:
                              # builds warm VMs already on projects' networks and hands one only to a claim of its
                              # project that asks for it ([seam] warm_on_networks, docs/warm-networks.md section 11)
                              "warm_on_networks": bool(CONF.agent.network_enabled and self.network is not None),
+                             # moves between hosts (decision D26), over TLS only (decision D28): sends one with a TLS
+                             # listener, takes one with a CA to check the other host's certificate. Not reported by an
+                             # agent from before, which is never picked
+                             "moves": {"offer": bool(CONF.data_path.cert_file and CONF.data_path.key_file),
+                                       "take": bool(CONF.data_path.ca_file)},
                              # serves direct command endpoints on this port (docs/direct.md); 0: none. The API asks
                              # for one only on a host that reports a port, so an agent from before is never asked
                              "direct_port": self._direct_port(),
@@ -2691,8 +3038,8 @@ class AgentManager:
             # changes [agent] vmm_socket but not the vmm's socket
             LOG.error("[agent] vmm_socket %s does not exist: is sandredu-vmm running, and is its --socket the same "
                       "path? (after moving state_path, set both)", CONF.agent.vmm_socket)
-        saved = set(self.shims.saved())
-        self._maintenance = bool(saved)
+        saved = set(self.shims.saved())             # those of a move too: kept from every collection below
+        self._maintenance = bool(self._saved_for_maintenance())
         # saved for a maintenance (decision D20): live for every collection below, their files and network kept for
         # the restore
         live = set(saved)

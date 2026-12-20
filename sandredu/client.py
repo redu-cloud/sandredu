@@ -211,6 +211,13 @@ class Client:
     def sandbox_action(self, sandbox_id: str, action: str) -> dict[str, Any]:
         return self.request("POST", f"/v1/sandboxes/{sandbox_id}/action", json={"action": action})
 
+    def sandbox_move(self, sandbox_id: str, host: Optional[str] = None) -> dict[str, Any]:
+        """Move a sandbox to another host (decision D26; admins): saved, carried over TLS and restored there, as it was.
+        `host`: the new host, else the cloud picks one. Answers once the move ended: {action, result} with the hosts and
+        the time the sandbox was held."""
+        return self.request("POST", f"/v1/sandboxes/{sandbox_id}/action",
+                            json={"action": "move", **({"host": host} if host else {})})
+
     def sandbox_suspend(self, sandbox_id: str) -> dict[str, Any]:
         """Suspend to disk (decision D14, item 4): its memory and disks to its host's disk and its VM ended, so it holds
         no memory; it wakes on sandbox_action(id, "resume") or on its next command (an exec, a file)."""

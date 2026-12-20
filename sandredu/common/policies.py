@@ -89,6 +89,11 @@ rules = [
                     "front service, for its operator.",
         operations=[{"path": SANDBOX + "/{id}/action", "method": "POST"}]),
     policy.DocumentedRuleDefault(
+        name="sandredu:sandbox:move", check_str=ADMIN, scope_types=["project"],
+        description="Move a sandbox to another host (the action move; decision D26, docs/host-moves.md), checked as "
+                    "well as sandredu:sandbox:action. Admins only by default: a move names hosts.",
+        operations=[{"path": SANDBOX + "/{id}/action", "method": "POST"}]),
+    policy.DocumentedRuleDefault(
         name="sandredu:sandbox:suspend", check_str=ADMIN_OR_MEMBER, scope_types=["project"],
         description="Suspend a sandbox to disk (the action suspend; decision D14, item 4), checked as well as "
                     "sandredu:sandbox:action. Set it to \"!\" while a conductor from before suspend still runs: "

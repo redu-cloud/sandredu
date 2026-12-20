@@ -289,6 +289,23 @@ class SuspendSandbox(_Action):
     action = "suspend"
 
 
+class MoveSandbox(command.ShowOne):
+    """Move a sandbox to another host (admins): it is saved on its host, its files go over TLS to the other host, which
+    restores it as it was (running, paused or suspended), with its address, port and files. The sandbox is held while it
+    moves. Without --host the cloud picks a host with the same engine and CPU and room for it."""
+
+    def get_parser(self, prog_name):
+        p = super().get_parser(prog_name)
+        p.add_argument("sandbox", metavar="<sandbox>", help="Sandbox ID")
+        p.add_argument("--host", metavar="<host>", help="The host to move it to")
+        return p
+
+    def take_action(self, a):
+        r = (self.app.client_manager.sandbox.sandbox_move(a.sandbox, host=a.host) or {}).get("result") or {}
+        cols = ("sandbox_id", "from", "to", "state", "took_ms", "save_ms", "pull_ms", "restore_ms", "bytes")
+        return cols, tuple(r.get(c) for c in cols)
+
+
 class ExtendSandbox(command.ShowOne):
     """Keep a running, paused or suspended sandbox longer: it ends <seconds> from now, never sooner than it already
     would, and at most the cloud's [api] max_lifetime_days (365 by default) after it began. It never shortens it: run

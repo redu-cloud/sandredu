@@ -181,6 +181,19 @@ openstack sandbox suspend <sandbox>
 |---|---|
 | `<sandbox>` | Sandbox ID |
 
+## openstack sandbox move
+
+Move a sandbox to another host (admins): it is saved on its host, its files go over TLS to the other host, which restores it as it was (running, paused or suspended), with its address, port and files. The sandbox is held while it moves. Without --host the cloud picks a host with the same engine and CPU and room for it.
+
+```
+openstack sandbox move [--host <host>] <sandbox>
+```
+
+| Argument | Description |
+|---|---|
+| `<sandbox>` | Sandbox ID |
+| `--host <host>` | The host to move it to |
+
 ## openstack sandbox resize
 
 Resize a running sandbox within its template's elastic range (vCPUs and memory; docs/elastic.md).

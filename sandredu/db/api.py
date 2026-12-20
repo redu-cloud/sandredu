@@ -713,12 +713,17 @@ def sandbox_get_hot(ctx, sandbox_id: str) -> dict[str, Any]:
     return sandbox_get(ctx, sandbox_id)
 
 
+_SET_STATUS_FROM = ("building", "claiming", "warm", "running", "paused", "suspended", "deleting", "error")
+
+
 @ping.retry_unsent
 def sandbox_set_status(ctx, sandbox_id: str, status: str) -> None:
     """A pause's or a resume's status write: no read of the row back (R2: nobody used it), and its connection taken
     without a ping when used a moment ago (R3), as sandbox_set_running's. Writing the same status twice is harmless, so
     the run once more after a lost statement is too."""
-    sandbox_update(ctx, sandbox_id, {"status": status}, return_row=False)
+    # never over a moving row (decision D26): a pause or resume that reached its owner process just before the move's
+    # save is carried by the move, which writes the state the new host restored (review of the moves, finding 1)
+    sandbox_update(ctx, sandbox_id, {"status": status}, return_row=False, expected_status=list(_SET_STATUS_FROM))
 
 
 # timeout_s is a 32-bit INT column: a lifetime past it (an extend on a cloud without a cap, decision D20) is kept as this
@@ -915,6 +920,33 @@ def sandbox_finish_transition(ctx, sandbox_id: str, taken_at: datetime.datetime,
                 return True
         session.execute(update(S).where(S.id == sandbox_id, S.resizing_at == taken_at).values(resizing_at=None))
         return False
+
+
+@_retry_on_deadlock
+def sandbox_move_begin(ctx, sandbox_id: str, taken_at: datetime.datetime, decision: dict[str, Any]) -> bool:
+    """A move between hosts (decision D26) taken at `taken_at` (sandbox_take_resize) marked on its row: status
+    `moving` and `decision` (with the move in it), only while the row is live under that take."""
+    configure()
+    S = models.Sandbox
+    with _main.writer.using(ctx) as session:
+        res = session.execute(update(S).where(S.id == sandbox_id, S.resizing_at == taken_at,
+                                              S.status.in_(list(LIVE_STATUSES)))
+                              .values(status="moving", decision=decision))
+        return res.rowcount == 1
+
+
+@_retry_on_deadlock
+def sandbox_move_end(ctx, sandbox_id: str, taken_at: datetime.datetime, values: dict[str, Any]) -> bool:
+    """The end of a move taken at `taken_at`: `values` (its host when it moved, its status, its decision without the
+    move) written and the take given back, only while the row is still moving under that take."""
+    configure()
+    S = models.Sandbox
+    with _main.writer.using(ctx) as session:
+        # the take alone: a row under a move's take changes only through the move (pause and resume leave a moving
+        # row alone, sandbox_set_status); review of the moves, finding 1
+        res = session.execute(update(S).where(S.id == sandbox_id, S.resizing_at == taken_at)
+                              .values(resizing_at=None, **values))
+        return res.rowcount == 1
 
 
 @_retry_on_deadlock
@@ -1276,7 +1308,8 @@ def _usage_values(n, cpu, mem, disk) -> dict[str, int]:
             "sandbox_disk_gb": int(disk)}
 
 
-_USAGE_STATUSES = ("claiming", "building", "running", "paused", "suspended")
+# a moving sandbox (decision D26) still counts: it holds its booking on both hosts until the move ends
+_USAGE_STATUSES = ("claiming", "building", "running", "paused", "suspended", "moving")
 _USAGE = (select(func.count(), func.coalesce(func.sum(_SB.c.vcpus), 0), func.coalesce(func.sum(_SB.c.memory_mb), 0),
                  func.coalesce(func.sum(_SB.c.disk_gb), 0))
           .where(_SB.c.project_id == bindparam("project_id"), _SB.c.status.in_(list(_USAGE_STATUSES))))

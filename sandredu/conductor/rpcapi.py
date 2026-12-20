@@ -46,6 +46,13 @@ class ConductorAPI:
         """Decision D14, item 4: a suspended sandbox's vCPUs and memory no longer booked (fenced by the take)."""
         return self._c(60).call(ctx, "suspend_allocation", sandbox_id=sandbox_id, taken_at=taken_at)
 
+    # a move between hosts (decision D26): an offer (600 s), a take (3000 s) and the rest
+    MOVE_RPC_S = 4200
+
+    def move_sandbox(self, ctx, sandbox_id: str, host: Optional[str] = None) -> dict[str, Any]:
+        """Decision D26: the sandbox moved to another host (or to `host`), as ConductorManager.move_sandbox does it."""
+        return self._c(self.MOVE_RPC_S).call(ctx, "move_sandbox", sandbox_id=sandbox_id, host=host)
+
     def resume_allocation(self, ctx, sandbox_id: str) -> dict[str, Any]:
         """Decision D14, item 4: a suspended sandbox's vCPUs and memory booked again before it wakes."""
         return self._c(60).call(ctx, "resume_allocation", sandbox_id=sandbox_id)

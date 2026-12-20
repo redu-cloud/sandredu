@@ -581,7 +581,8 @@ paths:
             schema:
               type: object
               properties:
-                action: {type: string, enum: [pause, resume, suspend, resize, extend, fork, egress_rules, secrets, idle_pause, direct_revoke, direct_gap_close]}
+                action: {type: string, enum: [pause, resume, suspend, move, resize, extend, fork, egress_rules, secrets, idle_pause, direct_revoke, direct_gap_close]}
+                host: {type: string, description: "move (admins, policy sandredu:sandbox:move; decision D26): the host to move it to; without it the cloud picks one"}
                 reason: {type: string, description: "direct_revoke (at most 64 characters), direct_gap_close (at most 500): why. Both are the front service's (policies sandredu:sandbox:direct_revoke and sandredu:sandbox:direct_gap_close; docs/direct-pause-resume.md, 7.6 and section 9)"}
                 from_n: {type: integer, minimum: 1, description: "direct_gap_close: the first direct call number whose records no read can find"}
                 to_n: {type: integer, minimum: 1, description: "direct_gap_close: the last one (numbers already taken only)"}
@@ -1344,7 +1345,7 @@ components:
               code:
                 type: string
                 description: owner-process errors only
-                enum: [denied, invalid_state, suspended, gone, guest, internal, start_failed]
+                enum: [denied, invalid_state, suspended, gone, guest, internal, start_failed, moving]
     SandboxCreate:
       type: object
       description: "template, or snapshot (decision D14): a sandbox made from a snapshot has its template, engine and size, and starts on its host from its memory and disks"
@@ -1465,7 +1466,7 @@ components:
       properties:
         id: {type: string, format: uuid}
         name: {type: [string, "null"]}
-        status: {type: string, enum: [building, claiming, running, paused, suspended, deleting, error]}
+        status: {type: string, enum: [building, claiming, running, paused, suspended, moving, deleting, error]}
         project_id: {type: string}
         user_id: {type: [string, "null"]}
         template_id: {type: string}

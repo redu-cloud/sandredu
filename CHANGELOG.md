@@ -6,6 +6,26 @@ Kolla-Ansible in a 4-vCPU libvirt VM on a desktop); how each was measured is in 
 
 ## Unreleased
 
+### A sandbox moves to another host (19 and 20 Dec 2026, decisions D26 and D28; NOT VERIFIED between real hosts)
+- Not verified yet: no move between two real hosts with Neutron and OVN has run. Checked on one machine only: unit
+  tests (tests/unit/test_moves.py, test_moves_transfer.py), and tools/check_move.py, which moves a sandbox with real
+  Firecracker between two agents on one machine without a network. Three read-only reviews found defects; all are
+  fixed with tests, but no review has been done by anyone but the author's tools.
+- `POST /v1/sandboxes/{id}/action {"action": "move", "host"?}` (admins: `sandredu:sandbox:move`) and `openstack
+  sandbox move`: a running, paused or suspended Firecracker sandbox is saved on its host, its directory pulled by the
+  new host over the agents' data path with TLS (the old host's certificate checked against `[data_path] ca_file`;
+  refused over a plain data path), its port bound and plugged there and the sandbox restored as it was, with its id,
+  port, address, files, memory and one event log chain. Status `moving` meanwhile (calls 503 `moving`, a delete 409).
+- Booked on both hosts under its one Placement consumer while it moves; a failure is rolled back (409 saying so), and
+  a move left half way is finished or rolled back by the conductor's reconcile after two hours. The token is the new
+  host's, made from its own data path key; the old host gets its hash (the conductor needs `[data_path] secret`).
+  The old host keeps a `<id>.moved-out` record for an hour, under which no cleanup there touches the port (so does
+  the new host after a rollback's discard); `sandredu-manage host delete` refuses a host a moving sandbox names.
+- Agents report `capacity.moves` (`offer`: a TLS listener, `take`: a CA); each API process makes a call again when
+  the host it kept for a sandbox answers `gone` while its row names another.
+- `tools/check_move.py`: a move with real Firecracker between two agents on one machine. Not built: a host action
+  that moves every sandbox off a host.
+
 ### Files of any size, written in parts (19 Dec 2026, decision D27; not verified on a cloud yet)
 - Not verified on a cloud yet: checked by unit tests, the guest agent's Rust tests and a functional test in a real
   Firecracker VM on one machine; no template of a running cloud has the new guest agent yet.

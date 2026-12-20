@@ -580,7 +580,9 @@ data_path_opts = [
     cfg.FloatOpt("connect_timeout", default=2.0, help="Seconds to connect to an agent before falling back to RPC."),
     cfg.StrOpt("cert_file", default="", help="Agent: TLS certificate of the data path listener (Kolla backend TLS)."),
     cfg.StrOpt("key_file", default="", help="Agent: TLS key of the data path listener."),
-    cfg.StrOpt("ca_file", default="", help="API: CA bundle to verify agents' data path certificates (https URLs)."),
+    cfg.StrOpt("ca_file", default="", help="API: CA bundle to verify agents' data path certificates (https URLs). "
+                                           "Agent: the same, to check the old host of a sandbox moving here "
+                                           "(decision D26); without it this host takes no move (D28)."),
 ]
 
 # Terminals (docs/terminal.md): the websocket proxy, and the sessions the API hands out

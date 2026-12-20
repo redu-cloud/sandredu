@@ -1769,6 +1769,39 @@ class NetworkManager:
                          cidr=str(ipaddress.ip_network(subnet["cidr"])), direct_port=0,
                          timings={"handle_again": True})
 
+    def bind_here(self, sandbox_id: str, port_id: str) -> dict[str, Any]:
+        """A moving sandbox's Neutron port bound to this host (decision D26): on its new host before the replug, or on
+        its old one again when the move is rolled back. Only `binding:host_id` changes (owner, device and groups stay);
+        a binding Neutron refuses raises."""
+        port = self.neutron.update_port(port_id, {"binding:host_id": self.host})
+        if port.get("binding:vif_type") in UNBOUND_VIF_TYPES:
+            raise exception.HostMisconfigured(
+                reason=f"Neutron could not bind port {port_id} to the sandbox's host (binding:vif_type "
+                       f"{port.get('binding:vif_type')})",
+                details=f"host {self.host}, sandbox {sandbox_id}: it must be an OVN chassis of that name "
+                        "(docs/network.md N1)")
+        return port
+
+    def unbind_if_here(self, port_id: str) -> None:
+        """A moving sandbox's port, bound to this host by a take that was rolled back, unbound again (decision D26): only
+        while it is still bound here, so a binding the old host made since stays. Nothing else of the port changes."""
+        port = self.neutron.get_port(port_id)
+        if port.get("binding:host_id") == self.host:
+            self.neutron.update_port(port_id, {"binding:host_id": ""})
+
+    def unplug_local(self, sandbox_id: str, ovs_port: Optional[str] = None) -> None:
+        """A moving sandbox's network on this host removed without a word to Neutron (decision D26): its OVS interfaces
+        and its namespace, never its port, which the other host of the move holds."""
+        ns, legacy = self.names(sandbox_id)
+        names = {ovs_port or legacy}
+        try:
+            names |= {name for name, _ext in self._sandredu_ifaces(match=f"external_ids:vm-uuid={sandbox_id}")}
+        except Exception:  # noqa: BLE001 - the name from its handle (or the legacy one) still goes
+            LOG.warning("sandbox %s: its OVS interfaces could not be listed; removing %s only", sandbox_id, names)
+        for name in sorted(names - {""}):
+            sh(CONF.agent.ovs_vsctl, "--if-exists", "del-port", CONF.agent.ovs_bridge, name, check=False)
+        sh("ip", "netns", "del", ns, check=False)
+
     def replug(self, sandbox_id: str, net: dict[str, Any]) -> NetHandle:
         """A saved sandbox's network made again after its host rebooted (decision D20): its namespace, TAP and OVS
         interface on the same Neutron port, so the same MAC and address, as _plug made them at its start. The port is

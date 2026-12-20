@@ -16,7 +16,9 @@ import ssl
 import threading
 import time
 from typing import Any, Callable, Optional
+import urllib.parse
 
+from sandredu.agent import moves
 from sandredu.common import context as sctx
 from sandredu.common.datapath import HEADER, Verifier, derive_host_key
 from sandredu.conf import CONF
@@ -131,8 +133,52 @@ class _Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         if self.path == "/healthcheck":
             self._send(200, {"ok": True})
+        elif self.path.startswith(moves.ROUTE):
+            self._move_get(self.path[len(moves.ROUTE):])
         else:
             self._send(404, {"error": {"type": "NotFound", "message": "no such path"}})
+
+    _MOVE_RANGE = re.compile(r"bytes=([0-9]{1,15})-([0-9]{1,15})")
+
+    def _move_get(self, rest: str) -> None:
+        """A move's manifest, or a part of one of its files, for the sandbox's new host (decision D26,
+        sandredu/agent/moves.py), under the move's one-time token and on a TLS listener only (decision D28). An unknown
+        move, a wrong or expired token and a plain listener all get the same 404."""
+        offers = getattr(self.server.manager, "moves", None)
+        auth = self.headers.get("Authorization") or ""
+        token = auth[len("Bearer "):].strip() if auth.startswith("Bearer ") else None
+        move_id, _, what = rest.partition("/")
+        offer = None
+        if offers is not None and self.server.ssl_context is not None:
+            offer = offers.find(urllib.parse.unquote(move_id), token)
+        if offer is None:
+            self._send(404, {"error": {"type": "NotFound", "message": "no such move"}})
+            return
+        if what == "manifest":
+            self._send(200, offer["manifest"])
+            return
+        m = self._MOVE_RANGE.fullmatch(self.headers.get("Range") or "")
+        if not what.startswith("file/") or not what[5:].isdigit() or m is None:
+            self._send(404, {"error": {"type": "NotFound", "message": "no such part"}})
+            return
+        start, end = int(m.group(1)), int(m.group(2))
+        try:
+            parts = moves.read_part(offer, int(what[5:]), start, end)
+            first = next(parts, b"")
+        except (ValueError, OSError) as e:
+            self._send(416, {"error": {"type": "RangeNotSatisfiable", "message": str(e)}})
+            return
+        self.send_response(206)
+        self.send_header("Content-Type", "application/octet-stream")
+        self.send_header("Content-Length", str(end - start + 1))
+        self.end_headers()
+        try:
+            self.wfile.write(first)
+            for chunk in parts:
+                self.wfile.write(chunk)
+        except OSError:
+            # the file went short under the read, or the new host went away: the new host sees a short body
+            self.close_connection = True
 
     def _refuse(self, status: int, kind: str, message: str) -> None:
         # the body was not read: the connection cannot carry another request

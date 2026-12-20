@@ -262,6 +262,9 @@ def host_delete(ctx, name: str, placement=None) -> None:
 
     live = db.sandbox_list(ctx, host=name, statuses=["building", "claiming", "warm", "running", "paused",
                                                      "suspended", "deleting"], include_warm=True)
+    # a sandbox moving to or from it (decision D26) needs both hosts until its move ends (third review, 3)
+    live += [sb for sb in db.sandbox_list(ctx, statuses=["moving"])
+             if name in (sb.get("host"), ((sb.get("decision") or {}).get("move") or {}).get("to"))]
     if live:
         raise exception.Conflict(reason=f"{len(live)} sandboxes still on {name}: disable the host and wait until "
                                         "it has none (warm VMs go with the next warm plan)")

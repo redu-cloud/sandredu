@@ -1400,7 +1400,14 @@ class API:
         try:
             try:
                 ctx = self._context(req)
-                resp = handler(req, ctx, **match)
+                try:
+                    resp = handler(req, ctx, **match)
+                except Exception as e:  # noqa: BLE001
+                    if not self._moved_since(ctx, e, match.get("sid")):
+                        raise
+                    # the sandbox moved to another host since this process kept its host (decision D26): the old host
+                    # had no owner process for it, so nothing ran; once more, with its row read again
+                    resp = handler(req, ctx, **match)
             except webob.exc.HTTPException as e:
                 resp = _error(e.code, e.title, e.explanation or e.detail or "")
             except Exception as e:  # noqa: BLE001
@@ -1415,6 +1422,24 @@ class API:
         return _with_later(resp, ctx, later.end())
 
     # -- helpers --------------------------------------------------------------------------------------------
+    def _moved_since(self, ctx, e: BaseException, sid: Optional[str]) -> bool:
+        """A call that found no owner process on the host this process kept for the sandbox (`gone`), while its row
+        names another host, or says it is moving: it moved since (decision D26). The kept host goes, so the call can be
+        made again; False for anything else."""
+        if not sid or _shim_code(e) != "gone":
+            return False
+        hit = self._where.get(sid)
+        if hit is None:
+            return False
+        try:
+            sb = db.sandbox_get(sctx.get_admin_context(), sid)
+        except Exception:  # noqa: BLE001 - deleted, or the database did not answer: the first answer stands
+            return False
+        if sb.get("status") == "moving" or (sb.get("status") in db.LIVE_STATUSES and sb.get("host") != hit[0]):
+            self._where.pop(sid, None)
+            return True
+        return False
+
     def _context(self, req: webob.Request) -> sctx.RequestContext:
         ctx = sctx.RequestContext.from_environ(req.environ)
         if CONF.api.auth_strategy == "noauth":
@@ -1461,6 +1486,9 @@ class API:
             seen["status"] = sb["status"]
         if sb["status"] == "claiming" and sb.get("host"):
             sb = self._claimed_soon(ctx, sid, sb)
+        if sb["status"] == "moving":
+            # to another host now (decision D26): try again once the move ends
+            raise exception.SandboxMoving(id=sid, error_code="moving")
         if sb["status"] not in db.LIVE_STATUSES or not sb.get("host"):
             raise exception.Conflict(reason=f"sandbox {sid} is {sb['status']}")
         self._where[sid] = (sb["host"], sb["project_id"])
@@ -2724,6 +2752,8 @@ class API:
             return self._fork(ctx, sid, body)
         if action == "suspend":                 # its memory and disks to its host's disk (decision D14, item 4)
             return self._suspend(ctx, sid)
+        if action == "move":                    # to another host (decision D26), admins only
+            return self._move(ctx, sid, body)
         if action == "egress_rules":            # its egress rules replaced while it runs (20 Nov 2026)
             return self._egress_rules(ctx, sid, body)
         if action == "secrets":                 # secrets bound to hosts replaced (docs/secrets.md)
@@ -2759,7 +2789,13 @@ class API:
                 return _json(200, {"action": action, "result": self._wake(ctx, sid, host, "api")})
             raise
         _owner_parts(r)
-        db.sandbox_set_status(ctx, sid, "paused" if action == "pause" else "running")
+        try:
+            db.sandbox_set_status(ctx, sid, "paused" if action == "pause" else "running")
+        except exception.Conflict:
+            if db.sandbox_get(ctx, sid)["status"] != "moving":
+                raise
+            # its move began meanwhile (decision D26): the move carries the state it reaches, and its row stays moving
+            raise exception.SandboxMoving(id=sid, error_code="moving")
         return _json(200, {"action": action, "result": r})
 
     def _extend(self, ctx, sid: str, body: dict[str, Any]):
@@ -2955,6 +2991,24 @@ class API:
     # -- suspend to disk (decision D14, item 4) -------------------------------------------------------------------
     # How long a call that found its sandbox suspended waits for a suspend or a wake under way to end (their take)
     WAKE_WAIT_S = 120.0
+
+    def _move(self, ctx, sid: str, body: dict[str, Any]):
+        """The sandbox moved to another host (decision D26, docs/host-moves.md): saved on its host, its files carried
+        over TLS (decision D28), its port bound and plugged there and the sandbox restored, as running, paused or
+        suspended as it was. Admins only (sandredu:sandbox:move). `host` names the new host; without it the conductor
+        picks one with the same engine and CPU and room for it. Answers when the move ended, with the hosts and how long
+        the sandbox was held (save, pull, restore)."""
+        sb = self._sandbox(ctx, sid, "sandredu:sandbox:action")
+        policy.authorize(ctx, "sandredu:sandbox:move", {"project_id": sb["project_id"]})
+        if set(body) - {"action", "host"}:
+            raise exception.Invalid(reason="move takes host only")
+        host = body.get("host")
+        if host is not None and (not isinstance(host, str) or not host.strip()):
+            raise exception.Invalid(reason="host must be a host's name")
+        self._where.pop(sid, None)
+        r = self.conductor.move_sandbox(ctx, sid, host=host)
+        self._where.pop(sid, None)
+        return _json(200, {"action": "move", "result": r})
 
     def _suspend(self, ctx, sid: str):
         """A running or paused sandbox's memory and disks written to its host's disk, and its VM ended: suspended, it
