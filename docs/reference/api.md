@@ -1638,6 +1638,10 @@ Response 200: `{"hosts": [...]}`, sorted by name. Each host has the fields of se
 | `sandboxes` | integer | sandboxes on the host in `running`, `paused`, `suspended` or `claiming` |
 | `state_disk` | object or null | the host's state filesystem (where sandboxes' disks and suspends are written) as its agent's last report read it with `statvfs`, refreshed every report: `{"total_bytes", "used_bytes", "free_bytes"}`, as `df` counts them (free is what an ordinary user may still write, so used plus free is less than the total by the root-reserved blocks); null when the agent could not read it or is from before 2026-11-21. Alert on it before the disk fills: an idle suspend skips a sandbox once its memory would leave less than max(10 % of the total, 2 GiB) free |
 
+`capacity.shared_disks`: whether a sandbox's disk shares its snapshot's blocks on this host (docs/admin/shared-disks.md):
+`true`; `false`, each start from a snapshot copies its disk whole; null, its agent could not try it. Not there from an
+older agent.
+
 ```json
 {
   "hosts": [

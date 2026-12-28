@@ -441,8 +441,8 @@ clone may change what later clones start from.
 
 | File | What a clone gets | Why it is safe |
 |---|---|---|
-| Rootfs | a hardlink (`_link_or_copy`: `os.link`, or `cp --sparse=always --reflink=auto` when linking fails) | attached read-only (Firecracker `is_read_only`, Cloud Hypervisor `readonly`); the guest writes to an overlay on the scratch disk |
-| Scratch disk | a private sparse copy of the snapshot's `scratch.ext4` (`_sparse_copy`) | private; reflinked where the filesystem can |
+| Rootfs | a hardlink (`_link_or_copy`: `os.link`, or a copy as the scratch disk's when linking fails) | attached read-only (Firecracker `is_read_only`, Cloud Hypervisor `readonly`); the guest writes to an overlay on the scratch disk |
+| Scratch disk | a private copy of the snapshot's `scratch.ext4` (`_sparse_copy`): it shares the snapshot's blocks where the filesystem can (`base.share_blocks`, docs/admin/shared-disks.md), otherwise `cp --sparse=always` | private: either file's later writes go to blocks of its own |
 | Memory | Firecracker: the snapshot's `mem` with `mem_backend: File`, "mapped privately, so clones share the host page cache until they write" (module docstring). Cloud Hypervisor: a hardlink to `memory-ranges`, restored with `memory_restore_mode: CopyOnWrite` (the default of `[cloud_hypervisor] memory_restore_mode`) | guest writes go to private pages, never to the file |
 | VM state | Firecracker: the snapshot's `vmstate` (a hardlink inside the jail). Cloud Hypervisor: a hardlink to `state.json`, plus a private, rewritten `config.json` | read only |
 

@@ -18,11 +18,16 @@ from __future__ import annotations
 import abc
 import dataclasses
 import enum
+import errno
+import fcntl
+import logging
 import os
 import pathlib
 import stat
 import time
 from typing import Any, Callable, Optional
+
+LOG = logging.getLogger(__name__)
 
 
 class GuestKind(str, enum.Enum):
@@ -196,6 +201,120 @@ def grow_file(path: os.PathLike | str, size_bytes: int) -> None:
             os.ftruncate(fd, size_bytes)
     finally:
         os.close(fd)
+
+
+# ioctl(dst, FICLONE, src): dst becomes a copy of src that shares its blocks on disk, and either file's later writes go to
+# blocks of its own (linux v6.8:include/uapi/linux/fs.h, FICLONE = _IOW(0x94, 9, int); ioctl_ficlonerange(2)). XFS made
+# with reflink (mkfs.xfs' default) and btrfs do it; ext4 does not.
+FICLONE = 0x40049409
+# what the kernel answers when it cannot share these two files' blocks at all: a full copy does the work
+_CANNOT_SHARE = (errno.EOPNOTSUPP, errno.ENOTTY, errno.EXDEV, errno.EINVAL, errno.ENOSYS)
+
+
+def share_blocks(src_fd: int, dst: os.PathLike | str) -> bool:
+    """`dst`, a new file, as a copy of the open file `src_fd` that shares its blocks on disk: nothing is read or written
+    but the filesystem's own records, whatever the file's size, and what either file's user writes later is that file's
+    alone. False, with nothing at `dst`, when the filesystem cannot: the caller copies the bytes. (Nothing, not an empty
+    file: ext4 writes a file that was emptied and filled again to the disk as it is closed, auto_da_alloc, so the copy
+    would wait for the disk, a snapshot's while its VM is paused. Review of 8bb4c5a.)
+
+    A file already at `dst` is replaced, never written into: it can be a hard link to a file others use (a template's
+    root filesystem in a sandbox's directory, left by a start that failed), which emptying it would destroy for all of
+    them. One that is the source itself is refused, as cp refuses it."""
+    src = os.fstat(src_fd)
+    flags, mode = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, stat.S_IMODE(src.st_mode) & 0o777
+    try:
+        out = os.open(dst, flags, mode)
+    except FileExistsError:
+        there = os.stat(dst, follow_symlinks=False)
+        if (there.st_dev, there.st_ino) == (src.st_dev, src.st_ino):
+            raise EngineError(f"{dst} is the file it would be a copy of; refusing to copy it onto itself")
+        os.unlink(dst)
+        out = os.open(dst, flags, mode)
+    try:
+        fcntl.ioctl(out, FICLONE, src_fd)
+        if os.fstat(out).st_size == src.st_size:         # FICLONE has no length to answer: a short one is not trusted
+            return True
+        LOG.warning("%s: only a part of its source was shared; copying all of it", dst)
+    except OSError as e:
+        if e.errno not in _CANNOT_SHARE:
+            LOG.warning("%s could not share its source's blocks (%s); copying them", dst, e)
+    finally:
+        os.close(out)
+    os.unlink(dst)
+    return False
+
+
+def shares_blocks(directory: os.PathLike | str) -> Optional[bool]:
+    """Whether copies inside `directory` share their blocks, tried with two small files there; None when that could not
+    be tried. On a host where they do not, every sandbox made from a snapshot copies its whole disk (docs/admin/shared-disks.md)."""
+    a, b = (pathlib.Path(directory) / f".shares-blocks-{os.getpid()}-{n}" for n in "ab")
+    try:
+        try:
+            a.write_bytes(b"\1" * 4096)
+            fd = os.open(a, os.O_RDONLY | os.O_CLOEXEC)
+            try:
+                return share_blocks(fd, b)
+            finally:
+                os.close(fd)
+        finally:
+            for p in (a, b):
+                p.unlink(missing_ok=True)
+    except OSError as e:
+        LOG.warning("whether copies in %s share their blocks could not be tried: %s", directory, e)
+        return None
+
+
+_HOLE = 4096                    # cp's own unit: a block of zeros of this size is left out (coreutils' sparse_copy)
+_PUNCH_HOLE_KEEP_SIZE = 0x03    # linux/falloc.h: FALLOC_FL_KEEP_SIZE | FALLOC_FL_PUNCH_HOLE
+
+
+def dig_holes(path: os.PathLike | str) -> None:
+    """The file's blocks of zeros given back to the filesystem (they read as zeros all the same), as `cp
+    --sparse=always` leaves them out of the copy it writes. A copy that shares blocks has every block its source has,
+    zeros too, so a snapshot's size on disk, which its owner may pay for, would be larger than a full copy's. Reads
+    the file; a failure leaves it readable as it is, and larger. (`fallocate --dig-holes` does not do: util-linux 2.39.3
+    left 2,856 of 4,000 scattered blocks of zeros in a copy on XFS, measured.)"""
+    import ctypes
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.fallocate.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_int64, ctypes.c_int64]
+    zeros = bytes(_HOLE)
+
+    def give_back(start: int, end: int) -> None:
+        if libc.fallocate(fd, _PUNCH_HOLE_KEEP_SIZE, start, end - start) != 0:
+            raise OSError(ctypes.get_errno(), os.strerror(ctypes.get_errno()))
+
+    fd = -1
+    try:
+        fd = os.open(path, os.O_RDWR | os.O_NOFOLLOW | os.O_CLOEXEC)
+        size, end = os.fstat(fd).st_size, 0
+        while end < size:
+            try:
+                at = os.lseek(fd, end, os.SEEK_DATA)
+            except OSError as e:
+                if e.errno == errno.ENXIO:       # only a hole is left
+                    break
+                raise
+            end = os.lseek(fd, at, os.SEEK_HOLE)
+            first = None                         # where the blocks of zeros before `at` began
+            while at < end:
+                chunk = os.pread(fd, min(1 << 20, end - at), at)
+                if not chunk:
+                    break
+                for i in range(0, len(chunk), _HOLE):
+                    if chunk[i:i + _HOLE] == zeros:
+                        first = at + i if first is None else first
+                    elif first is not None:
+                        give_back(first, at + i)
+                        first = None
+                at += len(chunk)
+            if first is not None:
+                give_back(first, at)
+    except OSError as e:
+        LOG.warning("%s: its blocks of zeros could not be given back, so its size on disk counts them: %s", path, e)
+    finally:
+        if fd >= 0:
+            os.close(fd)
 
 
 class Unsupported(EngineError):

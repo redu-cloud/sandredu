@@ -6,6 +6,21 @@ Kolla-Ansible in a 4-vCPU libvirt VM on a desktop); how each was measured is in 
 
 ## Unreleased
 
+### Sandboxes' disks share their snapshot's blocks where the filesystem can
+- A start from a snapshot (or a template), and a snapshot of a running sandbox, make the disk with the kernel's
+  `FICLONE` on XFS and btrfs: no data is copied, whatever its size. On ext4, and wherever the kernel says no, the full
+  copy as before. Same API, same files, same snapshot size on disk: the blocks of zeros a shared copy
+  has are given back once the sandbox goes on. A running sandbox's written data is brought to the disk before it is
+  paused for its snapshot, so the pause does not wait for it. A file in the place of a copy is replaced, never written
+  into, and a copy onto its own source is refused.
+- `capacity.shared_disks` in `GET /v1/hosts` (true, false, null: could not be tried), and one WARNING at an agent's start
+  when it is false.
+- For hosts on ext4: `sandredu_state_volume_gb` in the Kolla role (0, off) makes a volume for the state directory on a new
+  host, one file on its own disk with XFS in it; `sandredu-state-volume` (installed by the role) does the same for a host
+  with sandboxes, its VMs saved first (`migrate`), and goes back (`undo`). docs/admin/shared-disks.md.
+- Measured in a VM with its disk held to 120 MB/s, eight starts in a row from one snapshot: about 26 s and 3,290 MiB
+  written before, 0.6 to 2.1 s and 34 to 44 MiB after (two runs of each).
+
 ### Sandboxes without a vCPU booking, and one CPU cap per host (4 Dec 2026, decision D24, both off by default)
 - `[placement] book_vcpus` (conductors, `true`): `false` makes shared-mode sandboxes book `MEMORY_MB` on Nova's
   compute node and their disk and slot, and no `VCPU`, in creates, warm VMs, resizes, suspends, resumes and restored

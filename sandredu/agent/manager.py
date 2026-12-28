@@ -196,6 +196,12 @@ class AgentManager:
 
         self.volumes = Volumes(self.host, state)        # Cinder volumes (docs/volumes.md); nothing until one comes
         self._open_state_to_vm_group(state)
+        # whether a sandbox's disk shares its snapshot's blocks here (reported: GET /v1/hosts, capacity.shared_disks)
+        self.shared_disks = base.shares_blocks(state)
+        if self.shared_disks is False:
+            LOG.warning("copies in %s do not share their blocks (its filesystem cannot): every sandbox made from a "
+                        "snapshot copies its whole disk here, and so does every snapshot (docs/admin/shared-disks.md)",
+                        state)
         self.placement = placement
         self.network = network
         self.conductor = conductor
@@ -2628,6 +2634,9 @@ class AgentManager:
                              # the state filesystem, where sandboxes' disks and suspends are written, as the idle
                              # suspend's check reads it (GET /v1/hosts shows it as state_disk)
                              "state_disk": disk_totals(self.shims.dir),
+                             # sandboxes' disks share their snapshots' blocks (docs/admin/shared-disks.md): false,
+                             # each start from a snapshot copies its disk whole; null, not known
+                             "shared_disks": self.shared_disks,
                              # moves warm VMs onto networks of their owners at their claims (docs/warm-networks.md)
                              "network_attach": self._can_attach(),
                              # builds warm VMs already on projects' networks and hands one only to a claim of its

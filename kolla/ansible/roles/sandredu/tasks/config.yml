@@ -80,6 +80,47 @@
   become: true
   when: inventory_hostname in groups['sandredu-agent']
 
+# The sandboxes' files on a volume whose copies share their blocks (docs/admin/shared-disks.md). Made here only on a
+# host whose state directory is empty; a host with sandboxes' files is moved by hand (migrate), its VMs saved first
+- name: Copying over the tool for the sandboxes' volume
+  ansible.builtin.copy:
+    src: "sandredu-state-volume.sh"
+    dest: "/usr/local/sbin/sandredu-state-volume"
+    owner: "root"
+    group: "root"
+    mode: "0755"
+  become: true
+  when:
+    - inventory_hostname in groups['sandredu-agent']
+    - sandredu_state_volume_gb | int > 0
+
+- name: Creating the sandboxes' volume on a new host
+  ansible.builtin.command:
+    argv:
+      - "/usr/local/sbin/sandredu-state-volume"
+      - "create"
+      - "{{ sandredu_state_volume_gb | int }}"
+  environment:
+    SANDREDU_STATE: "{{ sandredu_state_path }}"
+  become: true
+  register: sandredu_state_volume
+  changed_when: "'created' in sandredu_state_volume.stdout"
+  failed_when: sandredu_state_volume.rc not in [0, 3]
+  when:
+    - inventory_hostname in groups['sandredu-agent']
+    - sandredu_state_volume_gb | int > 0
+    - kolla_action != 'config'
+
+- name: Saying which hosts keep their plain state directory
+  ansible.builtin.debug:
+    msg: >-
+      {{ sandredu_state_path }} on {{ inventory_hostname }} has files on a filesystem whose copies do not share their
+      blocks: it stays as it is until its sandboxes are saved and sandredu-state-volume migrate is run on it
+      (docs/admin/shared-disks.md)
+  when:
+    - sandredu_state_volume.rc is defined
+    - sandredu_state_volume.rc == 3
+
 - name: Check if policies shall be overwritten
   ansible.builtin.stat:
     path: "{{ item }}"

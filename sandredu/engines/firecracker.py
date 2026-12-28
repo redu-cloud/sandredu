@@ -96,25 +96,33 @@ def _now() -> float:
     return time.monotonic()
 
 
-def _sparse_copy(src: pathlib.Path, dst: pathlib.Path) -> None:
-    # cp skips holes (SEEK_DATA/SEEK_HOLE) and reflinks when the filesystem can.
-    subprocess.run(["cp", "--sparse=always", "--reflink=auto", str(src), str(dst)], check=True)
+def _sparse_copy(src: pathlib.Path, dst: pathlib.Path) -> bool:
+    """`dst` as a copy of `src`: sharing its blocks where the filesystem can (base.share_blocks: no data is written,
+    whatever the size), otherwise its bytes, holes and blocks of zeros left out. True when they share."""
+    fd = os.open(src, os.O_RDONLY | os.O_CLOEXEC)
+    try:
+        return _copy_from_fd(fd, dst)
+    finally:
+        os.close(fd)
 
 
-def _copy_from_fd(fd: int, dst: pathlib.Path) -> None:
-    """A sparse copy of the file `fd` is open on: cp reads /dev/fd/N, which opens that file itself, never a path a VMM
-    could have put a link in place of."""
-    subprocess.run(["cp", "--sparse=always", "--reflink=auto", f"/dev/fd/{fd}", str(dst)], check=True, pass_fds=(fd,))
+def _copy_from_fd(fd: int, dst: pathlib.Path) -> bool:
+    """A copy of the file `fd` is open on, as _sparse_copy makes one: the descriptor itself, or for the bytes cp on
+    /dev/fd/N, which opens that file, never a path a VMM could have put a link in place of."""
+    if base.share_blocks(fd, dst):
+        return True
+    subprocess.run(["cp", "--sparse=always", "--reflink=never", f"/dev/fd/{fd}", str(dst)], check=True, pass_fds=(fd,))
+    return False
 
 
-def _copy_regular(src: pathlib.Path, dst: pathlib.Path, single_link: bool = True) -> None:
-    """A sparse copy of a file a VMM can write (in its jail), opened without following links and only when it is a
-    regular file (with one link unless single_link is false): a VMM that put a link there to another file the host can
+def _copy_regular(src: pathlib.Path, dst: pathlib.Path, single_link: bool = True) -> bool:
+    """A copy (_copy_from_fd) of a file a VMM can write (in its jail), opened without following links and only when it is
+    a regular file (with one link unless single_link is false): a VMM that put a link there to another file the host can
     read (another project's snapshot memory, the service's configuration) would otherwise have it copied into a
     snapshot as root, and handed to the next VM made from it (review of d3b45e6, finding 2)."""
     fd = base.open_regular(src, single_link=single_link)
     try:
-        _copy_from_fd(fd, dst)
+        return _copy_from_fd(fd, dst)
     finally:
         os.close(fd)
 
@@ -430,7 +438,8 @@ class FirecrackerEngine(base.Engine):
         return self.jail_root(spec.sandbox_id.replace("_", "-")[:64]) if self.use_jailer else spec.workdir
 
     def prepare_workdir(self, snapshot: base.Snapshot, spec: base.VMSpec, link_scratch: bool = False) -> None:
-        """Private files of a clone: shared rootfs (hardlink) + scratch disk as at snapshot time (sparse copy).
+        """Private files of a clone: shared rootfs (hardlink) + scratch disk as at snapshot time (a copy that shares
+        its blocks where the filesystem can: base.share_blocks).
 
         With the jailer the snapshot's state and memory files are hardlinked into the jail as well (Firecracker can
         only open paths inside its chroot); hardlinks keep one page cache for every clone. `link_scratch`: the
@@ -711,6 +720,14 @@ class FirecrackerEngine(base.Engine):
         # moved the scratch disk out left the disk outside the VM's directory (review of 8b02acf, finding F4)
         fp = self.host_fingerprint()
         fc_version = self.version()
+        if was_running and not move_scratch and base.shares_blocks(directory):
+            # blocks are shared once they are on the disk: what the VM wrote and the host still holds in memory is
+            # written out here, while the VM runs, so that its pause below does not wait for it (up to gigabytes)
+            fd = base.open_regular(handle.workdir / SCRATCH_NAME)
+            try:
+                os.fdatasync(fd)
+            finally:
+                os.close(fd)
         if was_running:
             self.pause(handle)
         t0 = _now()
@@ -732,10 +749,11 @@ class FirecrackerEngine(base.Engine):
                 _link_or_copy(started, directory / ROOTFS_NAME)
             else:
                 _copy_regular(handle.workdir / ROOTFS_NAME, directory / ROOTFS_NAME, single_link=False)
+            shared = False
             if move_scratch:
                 _move(handle.workdir / SCRATCH_NAME, directory / SCRATCH_NAME)
             else:
-                _copy_regular(handle.workdir / SCRATCH_NAME, directory / SCRATCH_NAME)
+                shared = _copy_regular(handle.workdir / SCRATCH_NAME, directory / SCRATCH_NAME)
             took = _now() - t0
             # the memory holds the owner's data: readable by root and the jailer's group (a restore maps it read-only
             # inside a jail), not by everyone as a template's is
@@ -787,6 +805,9 @@ class FirecrackerEngine(base.Engine):
             raise
         if was_running and resume:
             self.resume(handle)
+        if shared:
+            # after the VM goes on: this reads the whole disk, of the snapshot's own copy, which nothing writes
+            base.dig_holes(directory / SCRATCH_NAME)
         return snap
 
     @staticmethod

@@ -32,6 +32,8 @@ Every document in the repository, one line each. Paths are relative to this dire
 
 - [admin/operator-guide.md](admin/operator-guide.md): running sandredu day to day: services, logs, host drain,
   templates, quotas, troubleshooting, upgrades.
+- [admin/shared-disks.md](admin/shared-disks.md): sandboxes' disks that share their snapshot's blocks, and the volume
+  for a host whose filesystem cannot.
 - [admin/for-nova-operators.md](admin/for-nova-operators.md): what maps to what for someone who runs Nova: services,
   commands, configuration sections, policy, quotas, logs.
 - [reference/cli.md](reference/cli.md): every `openstack sandbox` command with its arguments (generated from the
