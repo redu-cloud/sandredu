@@ -152,6 +152,19 @@ class Snapshot(Base):
     deleted_at: Mapped[datetime.datetime | None] = mapped_column(DateTime, nullable=True)
 
 
+class SnapshotCopy(Base):
+    """A copy of a user snapshot on another host than the one it was taken on (docs/snapshots-any-host.md): sandboxes
+    start from it there once it is ready. Goes with the snapshot's delete."""
+
+    __tablename__ = "snapshot_copies"
+    snapshot_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    host: Mapped[str] = mapped_column(String(255), primary_key=True, index=True)
+    status: Mapped[str] = mapped_column(String(16))                       # copying | ready | failed
+    attempts: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    fault: Mapped[str | None] = mapped_column(Text, nullable=True)
+    updated_at: Mapped[datetime.datetime] = mapped_column(DateTime, default=_now, onupdate=_now)
+
+
 # a time to the microsecond on MariaDB too, whose DATETIME keeps whole seconds unless asked (usage times are compared
 # with a reader's `since`)
 PreciseDateTime = DateTime().with_variant(mysql.DATETIME(fsp=6), "mysql", "mariadb")

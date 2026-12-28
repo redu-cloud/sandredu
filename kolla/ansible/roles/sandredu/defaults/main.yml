@@ -397,6 +397,15 @@ sandredu_qemu_unprivileged: "{{ sandredu_use_jailer }}"
 # Cinder volumes one Firecracker sandbox can have (docs/volumes.md): placeholder drives in every snapshot; on with
 # Cinder, 0 (off) without it
 sandredu_volume_slots: "{{ 2 if enable_cinder | bool else 0 }}"
+# Snapshots that start on any host (docs/snapshots-any-host.md). sandredu_cpu_template: every host's sandboxes get the CPU
+# in {{ node_custom_config }}/sandredu/cpu-template.json, which `sandredu-manage cpu common` makes of what all hosts
+# have; a change builds the templates' snapshots anew. sandredu_snapshot_copies: on how many other hosts each snapshot
+# gets a copy, made in the background at sandredu_snapshot_copy_mb_s MB a second at most, while
+# sandredu_snapshot_copy_keep_free_percent of a host's state filesystem stays free. It needs sandredu_data_path: direct
+sandredu_cpu_template: "no"
+sandredu_snapshot_copies: 0
+sandredu_snapshot_copy_mb_s: 40
+sandredu_snapshot_copy_keep_free_percent: 35
 # Cinder volumes on Ceph RBD (docs/volumes.md, "Ceph RBD"): the agent maps each one with the host kernel's RBD client
 # (`rbd map`), so the hosts load the rbd module, and the agent gets the cluster's ceph.conf and the keyring of the user
 # Cinder's connections name (Kolla's ceph_cinder_user), from /etc/kolla/config/sandredu/ or, as nova-compute has them,

@@ -284,6 +284,28 @@ class AgentAPI:
         host reported): a cast, so a host that is down holds up nothing."""
         self._c(host).cast(ctx, "delete_snapshot", snapshot_id=snapshot_id)
 
+    def delete_snapshot_copies(self, ctx, snapshot_id: str, host: Optional[str] = None) -> None:
+        """A snapshot's copies on other hosts (or the one on `host`): their rows removed, then their files, by a cast; a
+        host that is down removes them when it reports them with no row (ConductorManager._remove_orphan_snapshots)."""
+        from sandredu.db import api as db
+
+        for h in db.snapshot_copies_delete(ctx, snapshot_id, host):
+            self.delete_snapshot_async(ctx, h, snapshot_id)
+
+    def can_start_snapshot(self, ctx, host: str, snapshot_id: str) -> bool:
+        """Whether that host's copy of the snapshot is whole and starts there now. Short: a create waits for it."""
+        return bool(self._c(host, timeout=5, retry=0).call(ctx, "can_start_snapshot", snapshot_id=snapshot_id))
+
+    def offer_snapshot(self, ctx, host: str, snapshot_id: str, token_sha256: str) -> dict:
+        """The snapshot's host lets the holder of that token fetch its files: {"url", "cert_sha256"}."""
+        return self._c(host, timeout=60).call(ctx, "offer_snapshot", snapshot_id=snapshot_id, token_sha256=token_sha256)
+
+    def fetch_snapshot(self, ctx, host: str, snapshot_id: str, nonce: str, size_bytes: int, url: str,
+                       cert_sha256: str) -> None:
+        """The other host fetches it, in the background, and tells the conductor when that ended (snapshot_copied)."""
+        self._c(host).cast(ctx, "fetch_snapshot", snapshot_id=snapshot_id, nonce=nonce, size_bytes=size_bytes,
+                           url=url, cert_sha256=cert_sha256)
+
     def destroy(self, ctx, host: str, sandbox_id: str, reason: str = "api") -> dict:
         # a host that stopped reporting destroys the VM itself when it reports again (ConductorManager.report_host)
         self._check_up(host)

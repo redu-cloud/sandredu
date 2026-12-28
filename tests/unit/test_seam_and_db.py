@@ -212,7 +212,7 @@ def test_lease_one_holder_until_it_expires():
 
 
 def test_migrations_reach_head_on_a_fresh_database(tmp_path):
-    # sandredu-manage db sync on an empty database: every revision applies, ending at 0017_sandbox_warm_networks
+    # sandredu-manage db sync on an empty database: every revision applies, ending at 0018_snapshot_copies
     import subprocess
     import sys
 
@@ -224,7 +224,34 @@ def test_migrations_reach_head_on_a_fresh_database(tmp_path):
     assert r.returncode == 0, r.stderr[-2000:]
     r = subprocess.run([sys.executable, "-m", "sandredu.cmd.manage", "--config-file", str(conf), "db", "version"],
                        capture_output=True, text=True)
-    assert "0017_sandbox_warm_networks" in r.stdout, (r.stdout, r.stderr[-1000:])
+    assert "0018_snapshot_copies" in r.stdout, (r.stdout, r.stderr[-1000:])
+
+
+def test_a_database_marked_as_an_older_revision_keeps_its_tables_and_goes_forward_again(tmp_path):
+    # what going back to a release that does not know the last revision needs: its db sync refuses a database at it
+    import sqlalchemy as sa
+
+    conf = tmp_path / "sandredu.conf"
+    conf.write_text(f"[database]\nconnection = sqlite:///{tmp_path}/m.db\n")
+
+    def run(*a):
+        import subprocess
+        import sys
+        r = subprocess.run([sys.executable, "-m", "sandredu.cmd.manage", "--config-file", str(conf), "db", *a],
+                           capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr[-2000:]
+        return r.stdout
+    run("sync")
+    engine = sa.create_engine(f"sqlite:///{tmp_path}/m.db")
+    with engine.begin() as c:
+        c.execute(sa.text("INSERT INTO snapshot_copies (snapshot_id, host, status, attempts, updated_at) "
+                          "VALUES ('s', 'h', 'ready', 1, '2026-12-28')"))
+    assert "its tables as they were" in run("stamp", "0017_sandbox_warm_networks")
+    assert "0017_sandbox_warm_networks" in run("version")
+    run("sync")
+    assert "0018_snapshot_copies" in run("version")
+    with engine.begin() as c:
+        assert c.execute(sa.text("SELECT host FROM snapshot_copies")).scalar() == "h"
 
 
 def test_the_usage_table_is_added_to_a_database_from_before_it(tmp_path):
@@ -256,7 +283,7 @@ def test_the_usage_table_is_added_to_a_database_from_before_it(tmp_path):
                                                                       "sandbox_usage_project_at_idx",
                                                                       "sandbox_usage_project_recorded_idx"}
     with engine.begin() as c:
-        assert c.execute(sa.text("SELECT version_num FROM alembic_version")).scalar() == "0017_sandbox_warm_networks"
+        assert c.execute(sa.text("SELECT version_num FROM alembic_version")).scalar() == "0018_snapshot_copies"
 
 
 def test_the_usage_list_indexes_are_added_to_a_database_from_before_them(tmp_path):
@@ -284,7 +311,7 @@ def test_the_usage_list_indexes_are_added_to_a_database_from_before_them(tmp_pat
     assert idx["sandbox_usage_project_at_idx"] == ["project_id", "final", "at"]
     assert idx["sandbox_usage_project_recorded_idx"] == ["project_id", "final", "recorded_at"]
     with engine.begin() as c:
-        assert c.execute(sa.text("SELECT version_num FROM alembic_version")).scalar() == "0017_sandbox_warm_networks"
+        assert c.execute(sa.text("SELECT version_num FROM alembic_version")).scalar() == "0018_snapshot_copies"
 
 
 def test_the_deleted_index_is_added_to_a_database_from_before_it(tmp_path):

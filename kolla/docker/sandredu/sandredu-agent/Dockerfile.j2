@@ -40,13 +40,13 @@ RUN curl -fsSL -o /tmp/fc.tgz https://github.com/firecracker-microvm/firecracker
     && install -m 0755 /tmp/release-{{ firecracker_version }}-x86_64/jailer-{{ firecracker_version }}-x86_64 /usr/local/bin/jailer \
     && rm -rf /tmp/fc.tgz /tmp/release-{{ firecracker_version }}-x86_64
 
-{# The release firecracker replaced by the same version with firecracker/patches/0001 (the virtio-mem region within
-   the host's address reach: live resize on a host CPU with 39 address bits), built by firecracker/build-release.sh and
-   checked against its sha256. It reports the same version, so the host fingerprint and every snapshot stay valid; the
+{# The release firecracker replaced by the same version with firecracker/patches/ (0001, the virtio-mem region within the
+   host's address reach: live resize on a 39-bit CPU; 0002, snapshots that start on any host), built by
+   firecracker/build-release.sh and checked against its sha256. It reports the same version, so the host fingerprint and every snapshot stay valid; the
    jailer stays the release one. An empty firecracker_redu_sha256 keeps the release binary. #}
-{% set firecracker_redu_sha256 = firecracker_redu_sha256 | default('5f67dd98065736860bd0b30d7b164d57c9fd253f8bb7f8274350364cacaa6c03') %}
+{% set firecracker_redu_sha256 = firecracker_redu_sha256 | default('b0aeb5ec29c1876cc0c4374bb40e1fb4fe05c0e7dd37d87afc5c42904261e768') %}
 {% if firecracker_redu_sha256 %}
-COPY firecracker-v1.17.0-redu1-x86_64 /usr/local/bin/firecracker
+COPY firecracker-v1.17.0-redu2-x86_64 /usr/local/bin/firecracker
 RUN echo "{{ firecracker_redu_sha256 }}  /usr/local/bin/firecracker" | sha256sum -c - \
     && chmod 0755 /usr/local/bin/firecracker
 {% endif %}

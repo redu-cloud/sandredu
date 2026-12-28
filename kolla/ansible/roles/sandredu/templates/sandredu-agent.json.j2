@@ -12,6 +12,12 @@
             "dest": "/etc/sandredu/{{ sandredu_policy_file }}",
             "owner": "root",
             "perm": "0600"
+        }{% endif %}{% if sandredu_cpu_template | bool %},
+        {
+            "source": "{{ container_config_directory }}/cpu-template.json",
+            "dest": "/etc/sandredu/cpu-template.json",
+            "owner": "root",
+            "perm": "0644"
         }{% endif %}{% if sandredu_cinder_rbd | bool %},
         {
             "source": "{{ container_config_directory }}/{{ sandredu_ceph_cluster }}.conf",

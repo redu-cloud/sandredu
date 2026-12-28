@@ -3243,6 +3243,7 @@ class API:
             raise exception.Conflict(reason=f"snapshot {s['id']} is still being taken")
         db.snapshot_update(ctx, s["id"], {"status": "deleting"}, expected_status=["available", "error"])
         try:
+            self.agent.delete_snapshot_copies(ctx, s["id"])
             self.agent.delete_snapshot(ctx, s["host"], s["id"])
         except Exception as e:
             db.snapshot_update(ctx, s["id"], {"status": "error", "fault": faults.for_error(e)},
@@ -3267,7 +3268,10 @@ class API:
         return _json(200, {"snapshots": [snapshot_view(s, admin=admin) for s in rows]})
 
     def snapshot_show(self, req, ctx, snap_id):
-        return _json(200, {"snapshot": snapshot_view(self._snapshot(ctx, snap_id, "sandredu:snapshot:get"), ctx=ctx)})
+        view = snapshot_view(self._snapshot(ctx, snap_id, "sandredu:snapshot:get"), ctx=ctx)
+        if policy.is_admin(ctx):
+            view["copies"] = [{k: c[k] for k in ("host", "status", "fault")} for c in db.snapshot_copies(ctx, snap_id)]
+        return _json(200, {"snapshot": view})
 
     def snapshot_delete(self, req, ctx, snap_id):
         self._delete_snapshot(ctx, self._snapshot(ctx, snap_id, "sandredu:snapshot:delete"))

@@ -32,7 +32,7 @@ def test_cli_after_db_sync(tmp_path):
     r = subprocess.run([sys.executable, "-m", "sandredu.cmd.status", "--config-file", str(conf), "upgrade", "check"],
                        capture_output=True, text=True)
     assert r.returncode == 1, (r.stdout, r.stderr[-1500:])                 # warnings: no hosts yet
-    assert "Database schema" in r.stdout and "schema at 0017_sandbox_warm_networks" in r.stdout, r.stdout
+    assert "Database schema" in r.stdout and "schema at 0018_snapshot_copies" in r.stdout, r.stdout
 
 
 def test_agent_key_check_and_the_manage_command():

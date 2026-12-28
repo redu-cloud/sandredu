@@ -28,7 +28,8 @@ def _render(path: pathlib.Path, **more) -> dict:
     text = env.from_string(path.read_text()).render(**{
         "container_config_directory": "/var/lib/kolla/config_files", "kolla_copy_ca_into_containers": True,
         "sandredu_enable_tls_backend": True, "sandredu_policy_file": "policy.yaml", "sandredu_cinder_rbd": True,
-        "sandredu_ceph_cluster": "ceph", "sandredu_ceph_user": "cinder", "sandredu_template_builds": True, **more})
+        "sandredu_ceph_cluster": "ceph", "sandredu_ceph_user": "cinder", "sandredu_template_builds": True,
+        "sandredu_cpu_template": True, **more})
     return json.loads(text)
 
 
@@ -41,6 +42,35 @@ def test_the_agent_gets_the_ceph_files_only_for_rbd_volumes():
         assert files[dest]["owner"] == "root" and files[dest]["perm"] == "0600", dest
     assert not [d for d in (e["dest"] for e in _render(agent, sandredu_cinder_rbd=False)["config_files"])
                 if d.startswith("/etc/ceph/")]
+
+
+def test_the_agent_gets_the_shared_cpu_only_when_it_is_on():
+    # docs/snapshots-any-host.md: one file for every host, and the option that names it
+    import yaml
+
+    agent = ROLE / "templates" / "sandredu-agent.json.j2"
+    mine = [e for e in _render(agent)["config_files"] if "cpu-template" in e["dest"]]
+    assert mine == [{"source": "/var/lib/kolla/config_files/cpu-template.json", "dest": "/etc/sandredu/cpu-template.json",
+                     "owner": "root", "perm": "0644"}]
+    assert not [e for e in _render(agent, sandredu_cpu_template="no")["config_files"] if "cpu-template" in e["dest"]]
+    defaults = yaml.safe_load((ROLE / "defaults" / "main.yml").read_text())
+    assert (defaults["sandredu_cpu_template"], defaults["sandredu_snapshot_copies"]) == ("no", 0)
+    conf = (ROLE / "templates" / "sandredu.conf.j2").read_text()
+    env = jinja2.Environment(undefined=jinja2.StrictUndefined, trim_blocks=True)
+    env.filters["bool"] = lambda v: str(v).lower() in ("true", "yes", "1")
+    part = env.from_string("[firecracker]" + conf.split("[firecracker]", 1)[1].split("[cloud_hypervisor]", 1)[0])
+    given = {k: v for k, v in defaults.items() if k.startswith("sandredu_")}
+    off = part.render(**{**given, "sandredu_use_jailer": True, "sandredu_volume_slots": 2, "sandredu_data_path": "direct"})
+    assert "cpu_template" not in off and "copies = 0\n" in off and "copy_keep_free_percent = 35\n" in off
+    on = {**given, "sandredu_use_jailer": True, "sandredu_volume_slots": 2, "sandredu_cpu_template": "yes",
+          "sandredu_snapshot_copies": 1}
+    text = part.render(**{**on, "sandredu_data_path": "direct"})
+    assert "cpu_template = /etc/sandredu/cpu-template.json\n" in text and "[snapshots]\ncopies = 1\n" in text
+    assert "copies = 0\n" in part.render(**{**on, "sandredu_data_path": "rpc"})      # no listener to fetch from
+    task = next(t for t in yaml.safe_load((ROLE / "tasks" / "config.yml").read_text())
+                if t.get("name") == "Copying over the CPU every host's sandboxes get")
+    assert "sandredu_cpu_template | bool" in task["when"] and task["ansible.builtin.copy"]["dest"].endswith(
+        "/sandredu-agent/cpu-template.json")
 
 
 def _kolla_2026_1(perm: str) -> int:

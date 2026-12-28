@@ -129,7 +129,15 @@ firecracker_bin = /usr/local/bin/firecracker
 jailer_bin = /usr/local/bin/jailer
 use_jailer = {{ sandredu_use_jailer }}
 volume_slots = {{ sandredu_volume_slots }}
+{% if sandredu_cpu_template | bool %}
+cpu_template = /etc/sandredu/cpu-template.json
+{% endif %}
 chroot_base = /var/lib/sandredu/jail
+
+[snapshots]
+copies = {{ sandredu_snapshot_copies if sandredu_data_path == 'direct' else 0 }}
+copy_mb_s = {{ sandredu_snapshot_copy_mb_s }}
+copy_keep_free_percent = {{ sandredu_snapshot_copy_keep_free_percent }}
 
 [cloud_hypervisor]
 ch_bin = /usr/local/bin/cloud-hypervisor

@@ -6,6 +6,25 @@ Kolla-Ansible in a 4-vCPU libvirt VM on a desktop); how each was measured is in 
 
 ## Unreleased
 
+### Snapshots that start on any host (both options off by default)
+- `[firecracker] cpu_template`: the sandboxes of every host get one CPU, what all of the hosts have. `sandredu-manage cpu
+  show` prints what a host can give, `sandredu-manage cpu common` makes the template of all of them. A host that lacks
+  something of it says so and keeps its own CPU. The guest's clock is kvm-clock then, right on every host, and a template
+  whose guest measured its timer wrong at boot (a busy host) is booted again. A change builds
+  the templates' snapshots anew; snapshots taken before start on their own host, as before.
+- `[snapshots] copies`: each user snapshot is copied to that many other hosts in the background (`copy_mb_s`,
+  `copy_keep_free_percent`), over TLS with a certificate each agent makes for itself, tried there once. Sandboxes start on
+  the snapshot's own host, and on one with a copy when that is down, disabled or full. No start waits for a copy. Deletes remove every copy, `size_bytes` stays the
+  snapshot's, `sandredu-manage host delete` keeps the snapshots that have a copy.
+- Migration `0018_snapshot_copies` (one new table). `sandredu-manage db stamp REVISION`, for going back to a release that
+  does not know it (docs/snapshots-any-host.md, "Going back"). `capacity.snapshot_copies` in `GET /v1/hosts`; `copies` for admins in
+  `GET /v1/snapshots/{id}`.
+- Firecracker patch 0002 (`firecracker/README.md`): a restore on a host that cannot scale the TSC, or whose KVM has fewer
+  registers, and elastic sandboxes' memory region where a 39-bit CPU reaches it. The version it reports is the same.
+- Kolla role: `sandredu_cpu_template`, `sandredu_snapshot_copies`, `sandredu_snapshot_copy_mb_s`,
+  `sandredu_snapshot_copy_keep_free_percent`. Every agent and conductor has to run this version before they are turned on.
+- docs/snapshots-any-host.md.
+
 ### Sandboxes' disks share their snapshot's blocks where the filesystem can
 - A start from a snapshot (or a template), and a snapshot of a running sandbox, make the disk with the kernel's
   `FICLONE` on XFS and btrfs: no data is copied, whatever its size. On ext4, and wherever the kernel says no, the full

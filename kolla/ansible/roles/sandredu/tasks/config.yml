@@ -70,6 +70,17 @@
     - sandredu_template_builds | bool
     - service | service_enabled_and_mapped_to_host
 
+# One CPU for the sandboxes of every host (docs/snapshots-any-host.md)
+- name: Copying over the CPU every host's sandboxes get
+  ansible.builtin.copy:
+    src: "{{ node_custom_config }}/sandredu/cpu-template.json"
+    dest: "{{ node_config_directory }}/sandredu-agent/cpu-template.json"
+    mode: "0660"
+  become: true
+  when:
+    - inventory_hostname in groups['sandredu-agent']
+    - sandredu_cpu_template | bool
+
 - name: Ensuring the local state directory exists on agent hosts
   ansible.builtin.file:
     path: "{{ sandredu_state_path }}"

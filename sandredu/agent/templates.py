@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import os
 import pathlib
+import re
 import shutil
 import time
 import subprocess
@@ -55,6 +56,30 @@ class TemplateStore:
                 self.glance_download(image_id, tmp)
                 os.replace(tmp, d / name)
         return d / name
+
+    def image_of(self, path: pathlib.Path) -> Optional[str]:
+        """The Glance image a snapshot's root filesystem is a link to, while its file is still here."""
+        st = path.stat()
+        for f in self.idir.glob("*/rootfs.ext4"):
+            try:
+                s = f.stat()
+            except OSError:
+                continue
+            if (s.st_dev, s.st_ino) == (st.st_dev, st.st_ino):
+                return f.parent.name
+        return None
+
+    def link_image(self, image_id: str, path: pathlib.Path) -> bool:
+        """This host's copy of a Glance image's root filesystem linked at `path`, downloaded first when it has none; False
+        when it cannot (the image is gone from Glance)."""
+        if not re.fullmatch(r"[0-9a-f-]{36}", image_id):
+            return False
+        try:
+            os.link(self._image(image_id, "rootfs.ext4"), path)
+            return True
+        except Exception as e:  # noqa: BLE001 - the snapshot's host sends its own then
+            LOG.info("image %s could not be linked for a snapshot's copy: %s", image_id, e)
+            return False
 
     def _scratch(self, size_mb: int = 4096) -> pathlib.Path:
         """Pre-formatted empty scratch disk, the same for every template (each clone gets a sparse copy)."""

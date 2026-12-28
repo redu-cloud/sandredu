@@ -7,6 +7,7 @@ sandbox's critical path are exposed. GET /healthcheck answers without authentica
 
 from __future__ import annotations
 
+import hashlib
 import http.server
 import json
 import logging
@@ -17,6 +18,7 @@ import threading
 import time
 from typing import Any, Callable, Optional
 
+from sandredu.agent import copies
 from sandredu.common import context as sctx
 from sandredu.common.datapath import HEADER, Verifier, derive_host_key
 from sandredu.conf import CONF
@@ -131,8 +133,41 @@ class _Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         if self.path == "/healthcheck":
             self._send(200, {"ok": True})
+        elif self.path.startswith(copies.ROUTE) and isinstance(self.connection, ssl.SSLSocket):
+            self._copy_get(self.path[len(copies.ROUTE):])
         else:
             self._send(404, {"error": {"type": "NotFound", "message": "no such path"}})
+
+    _RANGE = re.compile(r"bytes=([0-9]{1,15})-([0-9]{1,15})")
+
+    def _copy_get(self, rest: str) -> None:
+        """A snapshot's manifest, or a part of one of its files, for the host that makes a copy of it (copies.py), under
+        that copy's token. An unknown snapshot, a wrong token and an expired one get the same 404 as any other path."""
+        offers = getattr(self.server.manager, "offers", None)
+        auth = self.headers.get("Authorization") or ""
+        snapshot_id, _, what = rest.partition("/")
+        offer = offers.find(snapshot_id, auth.removeprefix("Bearer ").strip()) if offers is not None else None
+        m = self._RANGE.fullmatch(self.headers.get("Range") or "")
+        if offer is not None and what == "manifest":
+            return self._send(200, offer["manifest"])
+        try:
+            if offer is None or m is None:
+                raise ValueError("no such path")
+            start, end = int(m.group(1)), int(m.group(2))
+            parts = copies.read_part(offer, what, start, end)
+            first = next(parts)
+        except (ValueError, OSError):
+            return self._send(404, {"error": {"type": "NotFound", "message": "no such path"}})
+        self.send_response(206)
+        self.send_header("Content-Type", "application/octet-stream")
+        self.send_header("Content-Length", str(end - start + 1))
+        self.end_headers()
+        try:
+            self.wfile.write(first)
+            for chunk in parts:
+                self.wfile.write(chunk)
+        except OSError:
+            self.close_connection = True          # a short body: the other host sees it and gives this copy up
 
     def _refuse(self, status: int, kind: str, message: str) -> None:
         # the body was not read: the connection cannot carry another request
@@ -282,13 +317,36 @@ class DataPathServer(http.server.ThreadingHTTPServer):
             # client can treat "readable" as "closed by the agent"
             ctx.num_tickets = 0
             self.ssl_context = ctx
+        # copies of snapshots go over TLS even where nothing else on this port does: with the agent's own certificate,
+        # for a connection that begins with a TLS handshake (copies.py)
+        self.copies_context: Optional[ssl.SSLContext] = None
         super().__init__((bind, port), _Handler)
+
+    def certificate(self, cert_file: Optional[str], host: str) -> str:
+        """The sha256 of the certificate a host that fetches a snapshot's files will see here: the listener's, else one
+        made now for that alone."""
+        if self.ssl_context is not None and cert_file:
+            with open(cert_file) as f:
+                pem = f.read()
+            end = "-----END CERTIFICATE-----"
+            first = pem[pem.index("-----BEGIN CERTIFICATE-----"):pem.index(end) + len(end)]
+            return hashlib.sha256(ssl.PEM_cert_to_DER_cert(first)).hexdigest()
+        self.copies_context, sha256 = copies.own_certificate(host)
+        return sha256
 
     def finish_request(self, request, client_address):  # noqa: ANN001
         # the TLS handshake runs in the connection's own thread, not in the accept loop
-        if self.ssl_context is not None:
+        ctx = self.ssl_context
+        try:
+            if ctx is None and self.copies_context is not None:
+                request.settimeout(_Handler.timeout)
+                if request.recv(1, socket.MSG_PEEK) == b"\x16":              # a TLS record: a handshake
+                    ctx = self.copies_context
+        except OSError:
+            return
+        if ctx is not None:
             try:
-                request = self.ssl_context.wrap_socket(request, server_side=True)
+                request = ctx.wrap_socket(request, server_side=True)
             except (ssl.SSLError, OSError) as e:
                 LOG.warning("data path: TLS handshake with %s failed: %s", client_address[0], e)
                 return

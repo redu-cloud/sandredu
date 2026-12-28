@@ -4,7 +4,7 @@ this host, without root: everything runs in a user, network and mount namespace 
 changes.
 
     unshare -rnm .venv/bin/python tools/check_save_restore.py --template .cache/templates/ubuntu-node \\
-        --firecracker .cache/fc-bin/redu1/firecracker-v1.17.0-redu1-x86_64 --workdir <short new dir>
+        --firecracker .cache/fc-bin/redu2/firecracker-v1.17.0-redu2-x86_64 --workdir <short new dir>
 
 The work directory's path must be short: each VM's vsock socket is <workdir>/sandboxes/<sandbox id>/v.sock, and a Unix
 socket's path has at most 107 bytes.

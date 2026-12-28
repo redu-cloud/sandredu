@@ -824,7 +824,7 @@ conductors would show it; not done yet. Install guides: [install/README.md](inst
 path to pick), [install/kolla.md](install/kolla.md), [install/manual.md](install/manual.md); Kolla design notes:
 [kolla.md](kolla.md); day-to-day operation: [admin/operator-guide.md](admin/operator-guide.md).
 
-Operations: `sandredu-status upgrade check` (oslo.upgradecheck), `sandredu-manage db sync|version|purge`,
+Operations: `sandredu-status upgrade check` (oslo.upgradecheck), `sandredu-manage db sync|version|stamp|purge`,
 `host list|disable|enable|delete`, `events verify`; `GET /healthcheck` (no token) and `GET /v1/metrics`
 (Prometheus text, admin); openstacksdk support in `sandredu.sdk`.
 

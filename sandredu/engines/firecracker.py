@@ -19,11 +19,13 @@ sandbox's bandwidth cap, docs/net-rate.md); PUT /snapshot/create and /snapshot/l
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
 import logging
 import os
 import pathlib
+import re
 import shutil
 import signal
 import stat
@@ -34,7 +36,7 @@ from typing import Any, Callable, Optional
 
 from sandredu.engines import base
 from sandredu.engines.uds_http import APIError, UnixHTTPClient
-from sandredu.guest_client import GuestClient
+from sandredu.guest_client import GuestClient, GuestError
 
 LOG = logging.getLogger(__name__)
 
@@ -156,6 +158,10 @@ def _link_or_copy(src: pathlib.Path, dst: pathlib.Path) -> None:
         _sparse_copy(src, dst)
 
 
+class _TimerOff(base.EngineError):
+    """The booted guest measured its timer wrong: a boot to do again."""
+
+
 class FirecrackerEngine(base.Engine):
     resizable = True           # elastic sandboxes (docs/elastic.md); capabilities().resize says if this host can
     snapshots = True           # user snapshots and fork (decision D14): snapshot() and a restore from it
@@ -167,8 +173,10 @@ class FirecrackerEngine(base.Engine):
                  use_jailer: bool = False, jailer_uid: int = 0, jailer_gid: int = 0,
                  chroot_base: str = "/srv/jailer", log_level: str = "Warning", api_timeout: float = 10.0,
                  boot_timeout: float = 60.0, cgroup_limits: bool = True, memory_overhead_mb: int = 128,
-                 parent_cgroup: Optional[str] = None, volume_slots: int = 0):
+                 parent_cgroup: Optional[str] = None, volume_slots: int = 0, cpu_template: str = ""):
         self.firecracker_bin = firecracker_bin
+        self.cpu_template = cpu_template          # the file with the CPU every host's sandboxes share (common_cpu.py)
+        self._cpu: Any = False                    # its content once checked here; None: this host's own CPU
         # placeholder drives every snapshot carries, so a restored VM can take Cinder volumes: Firecracker has no
         # block hotplug, but a running VM's drive may be pointed at another file or device (PATCH /drives,
         # firecracker@v1.17.0:docs/api_requests/patch-block.md, "a placeholder drive ... updated with the real one")
@@ -222,7 +230,49 @@ class FirecrackerEngine(base.Engine):
         # "wb": the slots' drives are Writeback (volume_drive); snapshots made before, with Unsafe ones, are not used
         return f"vol{self.volume_slots}wb" if self.volume_slots else ""
 
+    def common_cpu(self) -> Optional[dict[str, Any]]:
+        """The CPU template for new sandboxes ([firecracker] cpu_template), once this host is known to have all of it;
+        None without one, or when this host lacks something: its sandboxes then get its own CPU, as without the option,
+        and their snapshots start only here. Read once."""
+        if self._cpu is False:
+            self._cpu = None
+            if self.cpu_template:
+                from sandredu.engines import common_cpu     # here: owner processes, which start with sandboxes, need none
+
+                try:
+                    t = json.loads(pathlib.Path(self.cpu_template).read_text())
+                    lacks = common_cpu.problems(t, common_cpu.host_cpu())
+                except (OSError, ValueError, LookupError, TypeError) as e:
+                    lacks = [f"{type(e).__name__}: {e}"]
+                if lacks:
+                    LOG.error("[firecracker] cpu_template %s is not used: this host cannot give sandboxes that CPU (%s). "
+                              "Snapshots of its sandboxes start only here", self.cpu_template, "; ".join(lacks))
+                else:
+                    self._cpu = t
+        return self._cpu
+
     def host_fingerprint(self) -> str:
+        """The CPU new sandboxes get here: the common one, the same on every host that has it, else this host's own."""
+        t = self.common_cpu()
+        return self._cpu_fingerprint(t) if t else self._own_fingerprint()
+
+    def starts(self, snapshot: base.Snapshot) -> bool:
+        # also what was taken before cpu_template was set (this host's own CPU), or changed: the snapshot says which
+        # CPU it has, and this host may still have all of that
+        fp = snapshot.host_fingerprint
+        if fp in (self.host_fingerprint(), self._own_fingerprint()):
+            return True
+        t = snapshot.meta.get("cpu_template")
+        if not t or fp != self._cpu_fingerprint(t):
+            return False
+        from sandredu.engines import common_cpu
+        return not common_cpu.problems(t, common_cpu.host_cpu())
+
+    def _cpu_fingerprint(self, template: dict[str, Any]) -> str:
+        from sandredu.engines import common_cpu
+        return f"fc{self.version()}-cpu-{common_cpu.tag(template)}"
+
+    def _own_fingerprint(self) -> str:
         info: dict[str, str] = {}
         with open("/proc/cpuinfo") as f:
             for line in f:
@@ -301,8 +351,35 @@ class FirecrackerEngine(base.Engine):
         return g
 
     # -- template snapshot ----------------------------------------------------------------------------------
+    TIMER_BOOTS = 5
+
     def build_snapshot(self, template: base.TemplateArtifacts, directory: pathlib.Path,
                        warmup: Optional[Callable[[GuestClient], None]] = None) -> base.Snapshot:
+        """Boots again, TIMER_BOOTS times in all, while the guest measured its timer wrong (_timer_off); then it keeps
+        what it has: timers some percent late are better than no template."""
+        for left in range(self.TIMER_BOOTS - 1, -1, -1):
+            try:
+                return self._build_snapshot(template, directory, warmup, any_timer=not left)
+            except _TimerOff as e:
+                LOG.warning("template %s: %s; booting it again", template.name, e)
+                shutil.rmtree(directory)
+        raise AssertionError("not reached")
+
+    @staticmethod
+    def _timer_off(guest: GuestClient) -> float:
+        """How far the guest's timer is off, as a share of its rate. One whose timers are not set in TSC cycles measures
+        its APIC timer once, over the first 100 ms or so of its boot: on a busy host that can come out wrong, and every
+        sandbox of the template would have it. KVM's runs at 1 GHz, 16 to a tick, which is this multiplier in Linux.
+        The answer is the guest's, whose image a member may have made: searched once from front to back, whatever it is."""
+        try:
+            text = guest.read_file("/proc/timer_list", max_bytes=1 << 20)[:1 << 20]
+        except (OSError, GuestError):
+            return 0.0
+        m = re.search(rb"\bmult: {1,20}(\d{1,10})\b", text.partition(b"Clock Event Device: lapic\n")[2])
+        return abs(int(m.group(1)) / ((1 << 32) / 16) - 1) if m else 0.0       # a kernel that does not tell: as it is
+
+    def _build_snapshot(self, template: base.TemplateArtifacts, directory: pathlib.Path,
+                        warmup: Optional[Callable[[GuestClient], None]], any_timer: bool) -> base.Snapshot:
         directory.mkdir(parents=True, exist_ok=True)
         assert template.kernel and template.rootfs and template.scratch
         _link_or_copy(template.rootfs, directory / ROOTFS_NAME)
@@ -343,6 +420,16 @@ class FirecrackerEngine(base.Engine):
             if template.network:
                 n = GUEST_NET
                 boot_args += f" ip={n['guest_ip']}::{n['gateway']}:{n['netmask']}::eth0:off"
+            cpu = self.common_cpu()
+            host_clock = False
+            if cpu:
+                from sandredu.engines import common_cpu
+                api.put("/cpu-config", cpu)
+                host_clock = common_cpu.host_clock(cpu)
+                if host_clock:
+                    # timers in nanoseconds: one set in TSC cycles would be off on a host with another TSC rate. And the
+                    # TSC no clock at all: else the kernel wakes twice a second to compare it with kvm-clock
+                    boot_args += " lapic=notscdeadline tsc=unstable"
             api.put("/boot-source", {"kernel_image_path": kernel, "boot_args": boot_args})
             api.put("/drives/rootfs", {"drive_id": "rootfs", "path_on_host": ROOTFS_NAME,
                                        "is_root_device": True, "is_read_only": True})
@@ -365,6 +452,11 @@ class FirecrackerEngine(base.Engine):
             guest = self._connect_guest(wd / VSOCK_NAME, self.boot_timeout)
             timings["boot_to_guest_s"] = _now() - t0
             pong = guest.ping()
+            off = self._timer_off(guest) if host_clock else 0.0
+            if off > 0.005:
+                if not any_timer:
+                    raise _TimerOff(f"its guest's timer is {off:.1%} off")
+                LOG.warning("template %s: its guest's timer is %.1f %% off, and stays so", template.name, off * 100)
             if el:
                 # the template's own size before its warm-up and snapshot (review of e30ca54: the warm-up ran with
                 # the floor's memory): memory above the floor plugged, vCPUs above its count offline, so every VM
@@ -422,7 +514,7 @@ class FirecrackerEngine(base.Engine):
             network=template.network,
             meta={"template": template.name, "guest": pong, "timings": timings,
                   "firecracker": self.version(), "built_at": time.time(), "volume_slots": self.volume_slots,
-                  "elastic": {**el, "region_mib": region} if el else None},
+                  "elastic": {**el, "region_mib": region} if el else None, "cpu_template": self.common_cpu()},
         )
         (directory / "snapshot.json").write_text(json.dumps(
             {"id": snap.id, "engine": snap.engine, "files": snap.files, "host_fingerprint": snap.host_fingerprint,
@@ -461,7 +553,8 @@ class FirecrackerEngine(base.Engine):
             os.chown(wd, self.jailer_uid, self.jailer_gid)
 
     def restore(self, snapshot: base.Snapshot, spec: base.VMSpec, resume: bool = True,
-                prepared: bool = False, connect_guest: bool = True, link_scratch: bool = False) -> base.VMHandle:
+                prepared: bool = False, connect_guest: bool = True, link_scratch: bool = False,
+                cgroups: bool = True) -> base.VMHandle:
         timings: dict[str, float] = {}
         t0 = _now()
         if not prepared:
@@ -472,7 +565,7 @@ class FirecrackerEngine(base.Engine):
         vm_id = spec.sandbox_id.replace("_", "-")[:64]
         t1 = _now()
         proc, api_path = self._spawn(wd, vm_id, netns=spec.netns, jailed=jailed, vcpus=snapshot.vcpus or 1,
-                                     memory_mb=snapshot.memory_mb or 512)
+                                     memory_mb=snapshot.memory_mb or 512, cgroups=cgroups)
         try:
             api = self._wait_api(proc, api_path)
         except Exception:
@@ -490,6 +583,13 @@ class FirecrackerEngine(base.Engine):
             "vsock_override": {"uds_path": ("/" + VSOCK_NAME) if jailed else str(wd / VSOCK_NAME)},
             "clock_realtime": True,
         }
+        cpu = snapshot.meta.get("cpu_template")
+        if cpu:
+            from sandredu.engines import common_cpu
+            # moves kvm-clock on by the snapshot's age. A guest that reads time from the TSC is not touched by it, and
+            # goes on from where it was; one that reads kvm-clock would find days gone by, and all its timers due.
+            # Either's time of day is set by the seam (guest `claim` and `set_time`)
+            load["clock_realtime"] = not common_cpu.host_clock(cpu)
         if snapshot.network and spec.tap_name:
             load["network_overrides"] = [{"iface_id": NET_IFACE, "host_dev_name": spec.tap_name}]
         # The bandwidth cap (docs/net-rate.md). A load cannot set one (NetworkOverride has iface_id and host_dev_name
@@ -532,7 +632,7 @@ class FirecrackerEngine(base.Engine):
                 self._remove_jail(vm_id)
                 self.prepare_workdir(snapshot, spec, link_scratch=link_scratch)
             proc, api_path = self._spawn(wd, vm_id, netns=spec.netns, jailed=jailed, vcpus=snapshot.vcpus or 1,
-                                         memory_mb=snapshot.memory_mb or 512)
+                                         memory_mb=snapshot.memory_mb or 512, cgroups=cgroups)
             try:
                 api = self._wait_api(proc, api_path)
                 load.pop("clock_realtime")
@@ -579,6 +679,24 @@ class FirecrackerEngine(base.Engine):
                                      "size": {"vcpus": snapshot.vcpus, "memory_mb": snapshot.memory_mb}})
         handle.meta["_proc"] = proc  # not serialized; the shim keeps the Popen
         return handle
+
+    TRY_SCRATCH = "try-scratch"
+
+    def try_load(self, snapshot: base.Snapshot, netns: Optional[str] = None, tap_name: Optional[str] = None) -> None:
+        # nothing reads the disk of a VM that never runs: an empty one of its size stands in, so none is copied. Without
+        # cgroup limits, as a build: this runs in the agent, whose cgroup cannot give any
+        scratch = snapshot.directory / self.TRY_SCRATCH
+        vm = f"try-{uuid.uuid4().hex[:12]}"
+        workdir = snapshot.directory / vm
+        try:
+            with open(scratch, "xb") as f:           # never through a file of that name that came with the copy
+                f.truncate(snapshot.path("scratch").stat().st_size)
+            self.destroy(self.restore(
+                dataclasses.replace(snapshot, files={**snapshot.files, "scratch": self.TRY_SCRATCH}),
+                base.VMSpec(sandbox_id=vm, workdir=workdir, netns=netns, tap_name=tap_name), resume=False, cgroups=False))
+        finally:
+            scratch.unlink(missing_ok=True)
+            shutil.rmtree(workdir, ignore_errors=True)
 
     def _api(self, handle: base.VMHandle, timeout: Optional[float] = None) -> UnixHTTPClient:
         assert handle.api_socket is not None
@@ -718,7 +836,9 @@ class FirecrackerEngine(base.Engine):
         jailed = bool(handle.meta.get("jailed"))
         # before the VM pauses: both may run the firecracker binary the first time, and an error once a suspend had
         # moved the scratch disk out left the disk outside the VM's directory (review of 8b02acf, finding F4)
-        fp = self.host_fingerprint()
+        # the CPU this VM was started with, which is not always the one new VMs get here (cpu_template set since)
+        fp = base_snapshot.host_fingerprint if base_snapshot is not None else self.host_fingerprint()
+        cpu = base_snapshot.meta.get("cpu_template") if base_snapshot is not None else self.common_cpu()
         fc_version = self.version()
         if was_running and not move_scratch and base.shares_blocks(directory):
             # blocks are shared once they are on the disk: what the VM wrote and the host still holds in memory is
@@ -773,7 +893,7 @@ class FirecrackerEngine(base.Engine):
                 meta={"parent": handle.sandbox_id, "kind": kind, "taken_at": time.time(),
                       "took_s": round(took, 3), "firecracker": fc_version,
                       "volume_slots": int(handle.meta.get("volume_slots") or 0),
-                      "elastic": handle.meta.get("elastic"),
+                      "elastic": handle.meta.get("elastic"), "cpu_template": cpu,
                       # the cap its net device's limiters hold, which a restore of it starts with (docs/net-rate.md)
                       "net_rate_mbit": handle.meta.get("net_rate_mbit") if network else None,
                       "template": (bs.meta.get("template") if bs else None), "from_snapshot": bs.id if bs else None})

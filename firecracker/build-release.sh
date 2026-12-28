@@ -1,21 +1,31 @@
 #!/usr/bin/env bash
-# Build the patched Firecracker release binary inside the test VM `sandredu-aio` (Ubuntu 24.04, passwordless sudo),
-# as upstream builds releases: the toolchain the tree pins (rust-toolchain.toml, 1.97.0), target
+# Build the patched Firecracker release binary on Ubuntu 24.04 (a VM with passwordless sudo, or a container as root), as
+# upstream builds releases: the toolchain the tree pins (rust-toolchain.toml, 1.97.0), target
 # x86_64-unknown-linux-musl (static, with the release seccomp filters compiled in), profile release.
 # Usage: build-release.sh SRC OUT
-#   SRC: a Firecracker git tree at tag v1.17.0 (95f868c) whose only change is patches/0001 (checked here).
+#   SRC: a Firecracker git repository that has tag v1.17.0 (95f868c); only read. What is built is that commit with the
+#        patches in patches/ applied in their order, in a new directory, whatever SRC has checked out or changed.
 #   OUT: where the binary and its sha256 go.
 # Downloads (approved 21 Nov 2026): rustup-init and the toolchain from static.rust-lang.org (rustup-init checked
 # against its published sha256; rustup checks every component against the channel manifest); musl-tools and
 # libseccomp-dev from the Ubuntu archive. Crates from crates.io, pinned by Cargo.lock's checksums.
 set -euo pipefail
 SRC=$(realpath "${1:?SRC}"); OUT=$(realpath -m "${2:?OUT}")
-PATCH="$(dirname "$(realpath "$0")")/patches/0001-virtio-mem-region-within-host-address-reach.patch"
-[ "$(git -C "$SRC" rev-parse HEAD)" = 95f868c8e345b1cc8faccd1a3c910b4989dc3f58 ] || { echo "SRC is not at v1.17.0"; exit 1; }
-cmp -s <(git -C "$SRC" diff) "$PATCH" || { echo "SRC's changes are not exactly $PATCH"; exit 1; }
-
-dpkg -s musl-tools libseccomp-dev linux-libc-dev >/dev/null 2>&1 \
-  || { sudo apt-get update -qq; sudo apt-get install -y -qq musl-tools libseccomp-dev linux-libc-dev; }
+PATCHES="$(dirname "$(realpath "$0")")/patches"
+COMMIT=95f868c8e345b1cc8faccd1a3c910b4989dc3f58
+NAME=firecracker-v1.17.0-redu2-x86_64
+SUDO=$([ "$(id -u)" = 0 ] || echo sudo)
+PKGS="musl-tools libseccomp-dev linux-libc-dev libclang-dev git curl ca-certificates cmake g++ file"
+# shellcheck disable=SC2086
+dpkg -s $PKGS >/dev/null 2>&1 || { $SUDO apt-get update -qq; $SUDO apt-get install -y -qq $PKGS; }
+B=$(mktemp -d "${FC_BUILD_DIR:-${TMPDIR:-/tmp}}/fc-build.XXXXXX")
+trap 'rm -rf "$B"' EXIT
+git -c safe.directory='*' clone -q --no-checkout "$SRC" "$B/src"
+git -C "$B/src" -c advice.detachedHead=false checkout -q "$COMMIT"
+for p in "$PATCHES"/0*.patch; do
+  echo "applying $(basename "$p")"
+  git -C "$B/src" apply --index "$p"
+done
 # musl-gcc sees only musl's headers, and the C part of userfaultfd-sys includes the kernel's UAPI headers (linux/,
 # asm/), which do not depend on the libc: a directory with only those, as upstream's build container has them
 KH="$HOME/.cache/musl-kernel-headers"
@@ -36,15 +46,15 @@ if ! [ -x "$HOME/.cargo/bin/rustup" ]; then
   rm -rf "$d"
 fi
 export PATH="$HOME/.cargo/bin:$PATH"
-cd "$SRC"
+cd "$B/src"
 rustup show active-toolchain || rustup toolchain install          # installs what rust-toolchain.toml pins
 cargo build --release --target x86_64-unknown-linux-musl -p firecracker -j 4
 mkdir -p "$OUT"
 bin=build/cargo_target/x86_64-unknown-linux-musl/release/firecracker
-install -m 0755 "$bin" "$OUT/firecracker-v1.17.0-redu1-x86_64"
+install -m 0755 "$bin" "$OUT/$NAME"
 # as upstream's release does: the debug info split into its own file, linked from the stripped binary
-(cd "$OUT" && objcopy --only-keep-debug firecracker-v1.17.0-redu1-x86_64 firecracker-v1.17.0-redu1-x86_64.debug \
-  && objcopy --strip-debug --add-gnu-debuglink=firecracker-v1.17.0-redu1-x86_64.debug firecracker-v1.17.0-redu1-x86_64 \
-  && sha256sum firecracker-v1.17.0-redu1-x86_64 > firecracker-v1.17.0-redu1-x86_64.sha256)
-file "$OUT/firecracker-v1.17.0-redu1-x86_64"; cat "$OUT/firecracker-v1.17.0-redu1-x86_64.sha256"
+(cd "$OUT" && objcopy --only-keep-debug $NAME $NAME.debug \
+  && objcopy --strip-debug --add-gnu-debuglink=$NAME.debug $NAME \
+  && sha256sum $NAME > $NAME.sha256)
+file "$OUT/$NAME"; cat "$OUT/$NAME.sha256"
 rustc --version

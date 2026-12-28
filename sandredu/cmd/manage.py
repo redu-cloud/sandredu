@@ -14,7 +14,8 @@ from oslo_log import log as logging
 from sandredu.conf import CONF
 
 
-def db_sync() -> None:
+def db_sync(stamp: Optional[str] = None) -> None:
+    """The schema at the latest revision; `stamp`: only the record of its revision set, the tables left as they are."""
     from alembic import command
     from alembic.config import Config
 
@@ -25,8 +26,8 @@ def db_sync() -> None:
     engine = db.get_engine()
     with engine.begin() as conn:
         cfg.attributes["connection"] = conn
-        command.upgrade(cfg, "head")
-    print("database at head")
+        command.stamp(cfg, stamp) if stamp else command.upgrade(cfg, "head")
+    print(f"database marked as {stamp}, its tables as they were" if stamp else "database at head")
 
 
 def template_register(args) -> None:
@@ -237,6 +238,26 @@ def db_version() -> None:
         print(MigrationContext.configure(conn).get_current_revision() or "empty")
 
 
+def cpu_cmd(args) -> int:
+    from sandredu.engines import common_cpu
+
+    try:
+        if args.cpu_cmd == "show":
+            out = common_cpu.host_cpu()
+        else:
+            hosts = [json.loads(pathlib.Path(f).read_text()) for f in args.hosts]
+            out = common_cpu.common(hosts)
+            for f, h in zip(args.hosts, hosts):
+                lacks = common_cpu.problems(out, h)
+                if lacks:                           # never, by how it is made; checked all the same
+                    raise ValueError(f"{f}: {'; '.join(lacks)}")
+    except (OSError, ValueError, LookupError, TypeError) as e:
+        print(f"{type(e).__name__}: {e}", file=sys.stderr)
+        return 1
+    print(json.dumps(out, indent=1))
+    return 0
+
+
 def host_cmd(args) -> None:
     from sandredu.common import context
     from sandredu.db import api as db
@@ -276,8 +297,9 @@ def host_delete(ctx, name: str, placement=None) -> None:
     # word, and a Nova compute node's provider must never go (review of issue #21's fix)
     if pclient.host_mode(h) == "dedicated" and h.get("compute_rp_uuid") == pclient.dedicated_root_uuid(name):
         placement.delete_provider(h["compute_rp_uuid"])        # sandredu's own root in dedicated mode
+    kept = db.snapshot_host_gone(ctx, name)
     db.host_delete(ctx, name)
-    print(f"host {name} deleted")
+    print(f"host {name} deleted" + (f"; {kept} snapshots taken there live on in their copies" if kept else ""))
 
 
 def _template_args(t) -> None:
@@ -310,6 +332,9 @@ def main(argv=None) -> int:
     db_sub = db_p.add_subparsers(dest="db_cmd", required=True)
     db_sub.add_parser("sync", help="upgrade the schema to the latest revision")
     db_sub.add_parser("version", help="print the current schema revision")
+    st = db_sub.add_parser("stamp", help="mark the schema as REVISION and change no table: before going back to a version "
+                                         "that does not know the current revision, whose db sync would refuse it")
+    st.add_argument("revision")
     pg = db_sub.add_parser("purge", help="remove rows of sandboxes and templates deleted more than N days ago; rows "
                                          "of [agent] long_retention_projects are cleared instead and removed after "
                                          "long_retention_days")
@@ -365,11 +390,20 @@ def main(argv=None) -> int:
         x = h_sub.add_parser(verb, help=("disable a host: no new sandboxes, warm VMs trimmed, running ones stay"
                                          if verb == "disable" else "enable a host again"))
         x.add_argument("name")
+    cp = sub.add_parser("cpu", help="one CPU for the sandboxes of every host (docs/snapshots-any-host.md)")
+    c_sub = cp.add_subparsers(dest="cpu_cmd", required=True)
+    c_sub.add_parser("show", help="what this host's KVM can give a sandbox, as JSON: run it on every sandbox host")
+    cc = c_sub.add_parser("common", help="the [firecracker] cpu_template of what all those hosts have")
+    cc.add_argument("hosts", nargs="+", metavar="FILE", help="what `cpu show` printed on each host")
     args = ap.parse_args(argv)
+    if args.cmd == "cpu":
+        return cpu_cmd(args)
     CONF([f"--config-file={f}" for f in args.config_file], project="sandredu")
     logging.setup(CONF, "sandredu")
     if args.cmd == "db-sync" or (args.cmd == "db" and args.db_cmd == "sync"):
         db_sync()
+    elif args.cmd == "db" and args.db_cmd == "stamp":
+        db_sync(args.revision)
     elif args.cmd == "db" and args.db_cmd == "purge":
         import datetime
 

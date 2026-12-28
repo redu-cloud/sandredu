@@ -3,7 +3,7 @@
 user and network namespace of its own, where it makes tap0 itself, so nothing on the host changes.
 
     unshare -rn .venv/bin/python tools/check_live_net_rate.py --template .cache/templates/ubuntu-node \\
-        --firecracker .cache/fc-bin/redu1/firecracker-v1.17.0-redu1-x86_64 --workdir <short new dir under .cache>
+        --firecracker .cache/fc-bin/redu2/firecracker-v1.17.0-redu2-x86_64 --workdir <short new dir under .cache>
 
 The work directory's path must be short: each VM's vsock socket is <workdir>/<8 characters>/v.sock, and a Unix
 socket's path has at most 107 bytes (a load into a long one fails "path must be shorter than SUN_LEN").

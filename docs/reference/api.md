@@ -488,7 +488,7 @@ Request body:
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `template` | string | this or `snapshot` | template name or id: one of your project's templates or a public one |
-| `snapshot` | string | this or `template` | a snapshot of your project's (decision D14): the sandbox has its template, engine and size (other `vcpus`, `memory_mb`, `disk_gb` or `template`: 400), starts on its host from its memory and disks (the cold path), and gets no volumes at create (400) |
+| `snapshot` | string | this or `template` | a snapshot of your project's (decision D14): the sandbox has its template, engine and size (other `vcpus`, `memory_mb`, `disk_gb` or `template`: 400), starts on its host, or on one with a copy of it ([../snapshots-any-host.md](../snapshots-any-host.md)), from its memory and disks (the cold path), and gets no volumes at create (400) |
 | `name` | string | no | free-form name |
 | `vcpus` | integer | no | requested vCPUs. The decision seam chooses the final size. The default seam takes the request, else the template, else `[seam] default_vcpus` (`DefaultSeam.size`, `sandredu/seam/default.py`) |
 | `memory_mb` | integer | no | requested memory, same rule (`[seam] default_memory_mb`) |
@@ -1275,8 +1275,9 @@ the call) is finished by the conductor after 15 minutes (`_reconcile_snapshots`)
 
 Where it lives: on the sandbox's host, under `<state_path>/user-snapshots/<id>/` (`vmstate`, `mem`, the scratch disk,
 a hard link to the template's root filesystem, `snapshot.json`), the memory and state mode 0640, readable by root and
-the jailer's group. A memory snapshot restores only on a CPU like its host's, so a sandbox made from it starts on that
-host. Under the jailer the snapshot is written inside the VM's jail under names of its own and moved out: the jail's
+the jailer's group. A memory snapshot restores only on the CPU its sandbox had, so a sandbox made from it starts on that
+host, and on others that give sandboxes the same CPU once they have a copy
+([../snapshots-any-host.md](../snapshots-any-host.md)). Under the jailer the snapshot is written inside the VM's jail under names of its own and moved out: the jail's
 `vmstate` and `mem` are hard links to the template's snapshot files, which writing over would change for every clone
 (`FirecrackerEngine.snapshot`).
 
@@ -1287,11 +1288,12 @@ default admin or project reader. Response 200: `{"snapshots": [...]}`.
 
 ### GET /v1/snapshots/{id}
 
-One snapshot. 404 for another project's, as for sandboxes.
+One snapshot. 404 for another project's, as for sandboxes. Admins also get `copies`, its copies on other hosts: `host`,
+`status` (`copying`, `ready` or `failed`) and `fault`.
 
 ### DELETE /v1/snapshots/{id}
 
-Delete a snapshot: its files on its host are removed; sandboxes made from it go on (theirs are copies and links).
+Delete a snapshot: its files on its host, and its copies on others, are removed; sandboxes made from it go on (theirs are copies and links).
 Policy `sandredu:snapshot:delete`. Response 204. Errors: 403; 404; 409 while it is being taken; 503 when its host does
 not answer (the row is then `error`, and a later delete tries again).
 
@@ -1640,7 +1642,8 @@ Response 200: `{"hosts": [...]}`, sorted by name. Each host has the fields of se
 
 `capacity.shared_disks`: whether a sandbox's disk shares its snapshot's blocks on this host (docs/admin/shared-disks.md):
 `true`; `false`, each start from a snapshot copies its disk whole; null, its agent could not try it. Not there from an
-older agent.
+older agent. `capacity.snapshot_copies`: whether the host makes and
+gives copies of user snapshots ([../snapshots-any-host.md](../snapshots-any-host.md)).
 
 ```json
 {

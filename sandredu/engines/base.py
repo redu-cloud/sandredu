@@ -660,6 +660,14 @@ class Engine(abc.ABC):
     def host_fingerprint(self) -> str:
         """Identifies hosts whose snapshots are interchangeable (CPU model and flags, engine version)."""
 
+    def starts(self, snapshot: Snapshot) -> bool:
+        """Whether this host has the CPU and engine the snapshot was taken with."""
+        return snapshot.host_fingerprint == self.host_fingerprint()
+
+    def try_load(self, snapshot: Snapshot, netns: Optional[str] = None, tap_name: Optional[str] = None) -> None:
+        """Whether this host can load a snapshot that came from another one: loaded once, never run, and ended. Raises
+        when it cannot. An engine without it takes the fingerprint's word."""
+
     @abc.abstractmethod
     def build_snapshot(self, template: TemplateArtifacts, directory: pathlib.Path, warmup=None) -> Snapshot:
         """Cold-boot the template once, wait for the guest agent, run `warmup(guest)` and snapshot it.

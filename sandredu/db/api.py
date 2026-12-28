@@ -835,6 +835,83 @@ def snapshot_stale(ctx, statuses: list[str], before: datetime.datetime) -> list[
         return [to_dict(s) for s in session.execute(q).scalars()]
 
 
+# -- copies of user snapshots on other hosts (docs/snapshots-any-host.md) ----------------------------------------
+def snapshot_copies(ctx, snapshot_id: Optional[str] = None, host: Optional[str] = None,
+                    status: Optional[str] = None) -> list[dict[str, Any]]:
+    configure()
+    C = models.SnapshotCopy
+    with _main.reader.using(ctx) as session:
+        q = select(C)
+        for column, value in ((C.snapshot_id, snapshot_id), (C.host, host), (C.status, status)):
+            if value is not None:
+                q = q.where(column == value)
+        return [to_dict(c) for c in session.execute(q).scalars()]
+
+
+@_retry_on_deadlock
+def snapshot_copy_begin(ctx, snapshot_id: str, host: str) -> bool:
+    """A copy of an available snapshot begins on `host`: its row made, or a failed one's taken up again. False when the
+    snapshot is not available any more, or a copy is there or under way."""
+    configure()
+    C = models.SnapshotCopy
+    with _main.writer.using(ctx) as session:
+        s = session.scalars(select(models.Snapshot).where(models.Snapshot.id == snapshot_id).with_for_update()).first()
+        if s is None or s.status != "available" or s.host == host:
+            return False
+        c = session.get(C, (snapshot_id, host))
+        if c is None:
+            session.add(C(snapshot_id=snapshot_id, host=host, status="copying"))
+            return True
+        if c.status != "failed":
+            return False
+        c.status, c.fault, c.attempts, c.updated_at = "copying", None, c.attempts + 1, models._now()
+        return True
+
+
+@_retry_on_deadlock
+def snapshot_copy_end(ctx, snapshot_id: str, host: str, fault: Optional[str], was: str = "copying") -> bool:
+    """A copy under way ended: ready, or failed with `fault`; or a ready one (`was`) turned out to be no good, or a failed
+    one to be good. False when there is none such (the snapshot was deleted)."""
+    configure()
+    C = models.SnapshotCopy
+    with _main.writer.using(ctx) as session:
+        r = session.execute(update(C).where(C.snapshot_id == snapshot_id, C.host == host, C.status == was)
+                            .values(status="failed" if fault else "ready", fault=fault, updated_at=models._now()))
+        return r.rowcount == 1
+
+
+@_retry_on_deadlock
+def snapshot_copies_delete(ctx, snapshot_id: str, host: Optional[str] = None) -> list[str]:
+    """The rows of a snapshot's copies (or of the one on `host`) removed; the hosts they were on, whose files the caller
+    has removed."""
+    configure()
+    C = models.SnapshotCopy
+    with _main.writer.using(ctx) as session:
+        rows = [c for c in session.scalars(select(C).where(C.snapshot_id == snapshot_id)) if host in (None, c.host)]
+        for c in rows:
+            session.delete(c)
+        return [c.host for c in rows]
+
+
+@_retry_on_deadlock
+def snapshot_host_gone(ctx, host: str) -> int:
+    """A host that is decommissioned: its copies' rows go, and a snapshot taken there that has a ready copy elsewhere
+    lives on there. Returns how many of those there were."""
+    configure()
+    C, S = models.SnapshotCopy, models.Snapshot
+    with _main.writer.using(ctx) as session:
+        for c in session.scalars(select(C).where(C.host == host)):
+            session.delete(c)
+        moved = 0
+        for s in session.scalars(select(S).where(S.host == host, S.status == "available")):
+            c = session.scalars(select(C).where(C.snapshot_id == s.id, C.status == "ready").order_by(C.host)).first()
+            if c is not None:
+                s.host = c.host
+                session.delete(c)
+                moved += 1
+        return moved
+
+
 @_retry_on_deadlock
 def sandbox_volumes_change(ctx, sandbox_id: str,
                            change: Callable[[dict[str, Any]], list[dict[str, Any]]]) -> list[dict[str, Any]]:

@@ -110,6 +110,7 @@ renders one file per service from its role's templates and the operator's overri
 
 - **`cgroup_limits`** (boolean; default `true`): With the jailer: per-VM cgroup v2 with cpu.max = vCPUs and memory.max = guest + overhead. Also read from `[engine_firecracker] cgroup_limits` (deprecated).
 - **`chroot_base`** (string; default `$state_path/jail`): Where the jailer builds one chroot per VM. Also read from `[engine_firecracker] chroot_base` (deprecated).
+- **`cpu_template`** (string; default empty): File with the CPU every host's sandboxes get (Firecracker's CPU template JSON, made of what all hosts have by sandredu-manage cpu common; the same file on every host): their snapshots then start on any of them (docs/snapshots-any-host.md). A host that lacks something of it logs that and goes on with its own CPU. Empty: each host's own CPU. A change builds new template snapshots. Also read from `[engine_firecracker] cpu_template` (deprecated).
 - **`firecracker_bin`** (string; default `/usr/local/bin/firecracker`): Firecracker binary (a release from github.com/firecracker-microvm/firecracker). Also read from `[engine_firecracker] firecracker_bin` (deprecated).
 - **`jailer_bin`** (string; default `/usr/local/bin/jailer`): Firecracker's jailer binary (same release). Also read from `[engine_firecracker] jailer_bin` (deprecated).
 - **`jailer_gid`** (integer; default `42500`): Group of that uid; it also gets traverse rights to the state directory. Also read from `[engine_firecracker] jailer_gid` (deprecated).
@@ -202,6 +203,12 @@ Plus keystoneauth's session, password authentication and adapter options for the
 - **`previous_host_keys`** (list; default empty): Agent: keys also accepted while the secret is rotated (this host's key derived from the previous secret).
 - **`previous_secrets`** (list; default empty): Agents also accept requests signed with these secrets, so the secret can be rotated without failed calls: set the new secret and the old one here on every agent, then the new secret on the API hosts, then remove the old one.
 - **`secret`** (string; default empty): Shared secret for HMAC-signed requests between sandredu-api and sandredu-agent (P14). Empty turns the direct data path off (the API then uses RPC).
+
+## [snapshots]
+
+- **`copies`** (integer, min 0; default `0`): How many other hosts get a copy of each user snapshot, made in the background, so that sandboxes start from it there too. Only a host that gives sandboxes the same CPU gets one ([firecracker] cpu_template), and only over the data path ([agent] data_path_port, [data_path] secret). 0: none, a snapshot starts on its host only. Set the same value on every host.
+- **`copy_keep_free_percent`** (integer, min 0, max 99; default `35`): A host gets no copy that would leave less of its state filesystem free than this, and gives up its oldest copies when it has 5 percent less than this.
+- **`copy_mb_s`** (integer, min 1; default `40`): Megabytes a second a host fetches copies at, one copy at a time.
 
 ## [wsproxy]
 

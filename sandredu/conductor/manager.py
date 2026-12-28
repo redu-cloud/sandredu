@@ -12,6 +12,7 @@ import datetime
 import hmac
 import os
 import re
+import secrets
 import threading
 import time
 import uuid
@@ -21,6 +22,7 @@ import oslo_messaging as messaging
 from oslo_log import log as logging
 
 from sandredu import seam as seam_mod
+from sandredu.agent import copies
 from sandredu.agent.rpcapi import AgentAPI
 from sandredu.common import context as sctx
 from sandredu.common import exception, faults, hoststate, rpc
@@ -177,13 +179,21 @@ class ConductorManager:
         n_volumes = len(request.get("volumes") or [])
         short = {h["name"] for h in view.hosts if hoststate.volume_slots(h, size.engine) < n_volumes}
         why = f"fewer than {n_volumes} volume slot(s) for {size.engine}"
+        there = {h["name"] for h in view.hosts}
         if request.get("snapshot_host"):
-            # a sandbox made from a snapshot starts where the snapshot's files are (decision D14); the reason names
-            # no host (members read it, P30)
-            short = {h["name"] for h in view.hosts if h["name"] != request["snapshot_host"]}
-            why = "not the host the snapshot is on"
-        host, allocs = self._allocate(ctx, sid, size, req, view, alloc_project, req.user_id, exclude=short,
-                                      exclude_why=why)
+            # a sandbox made from a snapshot starts where the snapshot's files are (decision D14): on the host it was
+            # taken on, and when that takes no more on one with a copy (docs/snapshots-any-host.md); the reason names no
+            # host (members read it, P30)
+            there, why = {request["snapshot_host"]}, "not the host the snapshot is on"
+        try:
+            host, allocs = self._allocate(ctx, sid, size, req, view, alloc_project, req.user_id, exclude_why=why,
+                                          exclude=short | {h["name"] for h in view.hosts if h["name"] not in there})
+        except exception.NoValidHost:
+            there = self._copies_that_start(ctx, request, view) if request.get("snapshot_host") else set()
+            if not there:
+                raise
+            host, allocs = self._allocate(ctx, sid, size, req, view, alloc_project, req.user_id, exclude_why=why,
+                                          exclude=short | {h["name"] for h in view.hosts if h["name"] not in there})
         # the API sends the lifetime it decided; 0 is no end (decision D20: expires_at null, never ended by the
         # reconcile), and only a request without one (an older API's, or a direct caller's) gets the default
         timeout_s = req.timeout_s if req.timeout_s is not None else CONF.conductor.default_timeout_s
@@ -871,7 +881,7 @@ class ConductorManager:
         live = host.pop("live", None)
         on_disk = host.pop("user_snapshots", None)
         db.host_upsert(ctx, name, host)
-        if on_disk:
+        if on_disk is not None:
             try:
                 self._remove_orphan_snapshots(ctx, name, on_disk)
             except Exception:  # noqa: BLE001 - the rest of the report (vanished sandboxes, orphan VMs) still runs
@@ -1456,17 +1466,33 @@ class ConductorManager:
         whose answer came after the API gave up on it, or of one whose row was deleted while its host was down. The
         host reports only directories that have not changed for a while (the agent's SNAPSHOT_REPORT_AFTER_S), so a
         snapshot still being written is not among them. Removed by a delete sent to the host (review of d3b45e6,
-        finding 3)."""
-        known = {s["id"] for s in db.snapshot_list(ctx, host=host,
-                                                  statuses=["creating", "available", "deleting", "error"])}
+        finding 3). And a copy that was ready for longer than that and is not among them is none any more."""
+        # the copies first: one that becomes the snapshot itself meanwhile (`host delete`) is in what is read after it.
+        # A copy counts only while its snapshot is there (an API from before copies leaves its row)
+        here = {c["snapshot_id"]: c for c in db.snapshot_copies(ctx, host=host)}
+        if not here and not on_disk:
+            return
+        live = {s["id"]: s["host"] for s in db.snapshot_list(ctx, statuses=self.SNAPSHOT_LIVE)}
+        known = {i for i, h in live.items() if h == host or i in here}
+        gone = [i for i, c in here.items() if c["status"] == "ready" and i in live and i not in on_disk
+                and (_now() - c["updated_at"]).total_seconds() > self.COPY_REPORTED_S]
+        up = {h["name"] for h in db.host_list(ctx) if host_is_up(h)} if gone or set(on_disk) - known else set()
+        for i in gone:
+            if live[i] in up and db.snapshot_copy_end(ctx, i, host, "its files are gone from the host", "ready"):
+                LOG.warning("the copy of snapshot %s is gone from %s; it gets another", i, host)
         for snap_id in sorted(set(on_disk) - known):
             if not isinstance(snap_id, str) or not _SNAP_ID.fullmatch(snap_id):
                 continue
+            if snap_id in live and live[snap_id] not in up:
+                continue        # a copy with no row, and the snapshot's own host is down: it may be all there is
             LOG.warning("snapshot %s is on %s with no row; removing its files", snap_id, host)
             try:
                 self.agent.delete_snapshot_async(ctx, host, snap_id)
             except Exception:  # noqa: BLE001
                 LOG.exception("removing orphan snapshot %s on %s failed; the next report retries", snap_id, host)
+
+    COPY_REPORTED_S = 3600.0        # a host reports a copy SNAPSHOT_REPORT_AFTER_S (900) after it was made
+    SNAPSHOT_LIVE = ["creating", "available", "deleting", "error"]
 
     # A snapshot row left in creating or deleting this long by an API worker that stopped during its call (a snapshot's
     # call waits at most agent/rpcapi.py SNAPSHOT_RPC_S, a delete's 60 s)
@@ -1487,6 +1513,7 @@ class ConductorManager:
                     self.agent.delete_snapshot(ctx, s["host"], s["id"])
                 else:
                     self.agent.delete_snapshot_async(ctx, s["host"], s["id"])
+                self.agent.delete_snapshot_copies(ctx, s["id"])
                 db.snapshot_update(ctx, s["id"], {"status": "deleted", "deleted_at": _now(),
                                                   **({"fault": "interrupted while it was taken"}
                                                      if s["status"] == "creating" else {})},
@@ -1495,6 +1522,137 @@ class ConductorManager:
             except Exception:  # noqa: BLE001 - the next reconcile tries again
                 LOG.exception("finishing snapshot %s failed", s["id"])
         return fixed
+
+    # -- copies of user snapshots on other hosts (docs/snapshots-any-host.md) ------------------------------------
+    COPY_PLAN_S = 15.0
+    COPY_CHECK_S = 300.0            # with [snapshots] copies = 0: only for the copies there still are
+    COPY_RETRY_S = 300.0            # a failed copy is tried again after this, twice as long after each failure
+    COPY_RETRY_MAX_S = 86400.0
+
+    def copy_snapshots(self, ctx=None) -> int:
+        """One pass of the copying: every available snapshot, the newest first, gets [snapshots] copies copies on hosts
+        whose sandboxes have the CPU of its own, and room for it; at most one copy at a time from and to each host. A
+        host short of room gives up its oldest copy first, unless the snapshot's own host is down: it may be all there is.
+        Copies whose snapshot was deleted are removed. Both also with copies = 0, and on hosts that make none. Starts never wait for any of this. Returns the copies begun."""
+        ctx = ctx or sctx.get_admin_context()
+        now, keep = _now(), CONF.snapshots.copy_keep_free_percent
+        alive = {h["name"]: h for h in db.host_list(ctx) if host_is_up(h)}
+        up = {n: h for n, h in alive.items() if (h.get("capacity") or {}).get("snapshot_copies")}
+        all_copies = db.snapshot_copies(ctx)                       # before the snapshots: see _remove_orphan_snapshots
+        if not all_copies and not CONF.snapshots.copies:
+            return 0
+        live = db.snapshot_list(ctx, statuses=self.SNAPSHOT_LIVE)
+        for sid in {c["snapshot_id"] for c in all_copies} - {s["id"] for s in live}:
+            self.agent.delete_snapshot_copies(ctx, sid)
+        snaps = [s for s in live if s["status"] == "available" and not s["fork"]]
+        by_id = {s["id"]: s for s in snaps}
+        rows: dict[str, dict[str, dict[str, Any]]] = collections.defaultdict(dict)
+        busy: set[str] = set()
+        for c in all_copies:
+            rows[c["snapshot_id"]][c["host"]] = c
+            if c["status"] != "copying":
+                continue
+            s = by_id.get(c["snapshot_id"]) or {}
+            if (now - c["updated_at"]).total_seconds() > copies.longest_s(s.get("size_bytes") or 0,
+                                                                          CONF.snapshots.copy_mb_s):
+                if db.snapshot_copy_end(ctx, c["snapshot_id"], c["host"], "its host did not say how it ended"):
+                    c.update(status="failed", updated_at=now)
+            else:
+                busy |= {c["host"], s.get("host") or c["host"]}
+
+        def free_after(name: str, size: int) -> float:
+            return self._free_after(alive[name], size)
+
+        for name in alive:
+            if free_after(name, 0) < keep - 5:
+                old = [(by_id[sid]["created_at"], sid) for sid, on in rows.items()
+                       if sid in by_id and by_id[sid]["host"] in alive
+                       and (on.get(name) or {}).get("status") in ("ready", "failed")]     # a failed one may have files
+                if old:
+                    sid = min(old)[1]
+                    LOG.warning("%s is short of disk: its copy of snapshot %s goes", name, sid)
+                    self.agent.delete_snapshot_copies(ctx, sid, name)
+        begun = 0
+        for s in sorted(snaps, key=lambda s: s["created_at"], reverse=True):
+            on = rows[s["id"]]
+            if s["host"] not in up or s["host"] in busy or \
+                    sum(c["status"] != "failed" for c in on.values()) >= CONF.snapshots.copies:
+                continue
+            size = s.get("size_bytes") or 0
+            for name in sorted(set(up) - busy - {s["host"]}, key=lambda n: -free_after(n, size)):
+                c = on.get(name)
+                wait = min(self.COPY_RETRY_MAX_S, self.COPY_RETRY_S * 2 ** min(c["attempts"] - 1, 10)) if c else 0
+                if up[name].get("disabled") or free_after(name, size) < keep or \
+                        (up[name].get("fingerprints") or {}).get(s["engine"]) != s["host_fingerprint"] or \
+                        (c and (c["status"] != "failed" or (now - c["updated_at"]).total_seconds() < wait)):
+                    continue
+                if self._begin_copy(ctx, s, name):
+                    busy |= {s["host"], name}
+                    begun += 1
+                break
+        return begun
+
+    @staticmethod
+    def _free_after(host: dict[str, Any], size: int) -> float:
+        """The percentage of a host's state filesystem that is free once `size` more bytes are on it."""
+        disk = (host.get("capacity") or {}).get("state_disk") or {}
+        total = disk.get("total_bytes") or 0
+        return 100.0 * ((disk.get("free_bytes") or 0) - size) / total if total else 0.0
+
+    def _copies_that_start(self, ctx, request: dict[str, Any], view: seam_base.CloudView) -> set[str]:
+        """The hosts with a copy of the snapshot that can take a sandbox made from it. What each says now counts, not what
+        the copy's row says: its files may be gone or its engine another one since, or the other way round. Not one where
+        the sandbox's disk, a whole copy unless the host's disks share blocks, would leave less room than a copy may.
+        Nothing is removed here, and a copy whose snapshot's own host is down stays what it is: it may be all there is."""
+        out = set()
+        hosts = {h["name"]: h for h in view.hosts}
+        own = hosts.get(request["snapshot_host"])
+        rows = {c["host"]: c["status"] for c in db.snapshot_copies(ctx, snapshot_id=request["snapshot_id"])
+                if c["status"] != "copying" and c["host"] in hosts}
+        size = (db.snapshot_get(ctx, request["snapshot_id"]).get("size_bytes") or 0) if rows else 0
+        for name, status in rows.items():
+            h = hosts[name]
+            if h.get("disabled") or not host_is_up(h) or not (h.get("capacity") or {}).get("shared_disks") and \
+                    self._free_after(h, size) < CONF.snapshots.copy_keep_free_percent - 5:
+                continue
+            try:
+                if self.agent.can_start_snapshot(ctx, name, request["snapshot_id"]):
+                    out.add(name)
+                    if status == "failed":
+                        db.snapshot_copy_end(ctx, request["snapshot_id"], name, None, "failed")
+                elif status == "ready" and own is not None and host_is_up(own):
+                    db.snapshot_copy_end(ctx, request["snapshot_id"], name, "it does not start there any more", "ready")
+            except Exception as e:  # noqa: BLE001 - the others may do
+                LOG.warning("%s did not say whether its copy of snapshot %s starts: %s", name, request["snapshot_id"], e)
+        return out
+
+    def _begin_copy(self, ctx, s: dict[str, Any], name: str) -> bool:
+        from sandredu.common.datapath import derive_host_key
+
+        if not db.snapshot_copy_begin(ctx, s["id"], name):
+            return False
+        try:
+            # the token is the new host's to make from its own key; the snapshot's host gets only its hash
+            nonce = secrets.token_hex(16)
+            tok = copies.token(derive_host_key(CONF.data_path.secret, name), s["id"], nonce)
+            offer = self.agent.offer_snapshot(ctx, s["host"], s["id"], copies.token_hash(tok))
+            self.agent.fetch_snapshot(ctx, name, s["id"], nonce, s.get("size_bytes") or 0, offer["url"],
+                                      offer["cert_sha256"])
+            return True
+        except Exception as e:  # noqa: BLE001 - tried again later
+            LOG.warning("snapshot %s: no copy on %s: %s", s["id"], name, e)
+            db.snapshot_copy_end(ctx, s["id"], name, f"{type(e).__name__}: {e}"[:1000])
+            return False
+
+    def snapshot_copied(self, ctx, request: dict[str, Any]) -> bool:
+        """Cast from an agent, signed as its reports are: its copy of a snapshot is ready, or failed (`fault`). One of a
+        snapshot deleted meanwhile has no row: its files go when the host reports them (_remove_orphan_snapshots)."""
+        if not isinstance(request, dict) or not self._signed_by_its_host(request, "snapshot copy"):
+            return False
+        sid, fault = request.get("snapshot_id"), request.get("fault")
+        if not isinstance(sid, str) or "fault" not in request:
+            return False
+        return db.snapshot_copy_end(ctx, sid, request["name"], str(fault) if fault else None)
 
     NO_END_MARK_S = 3600.0          # how often each host is told its sandboxes with no end (P39)
 
@@ -1853,6 +2011,9 @@ class ConductorManager:
                          name="reconcile").start()
         threading.Thread(target=loop, args=(self.purge_deleted, self.PURGE_INTERVAL_S), daemon=True,
                          name="purge").start()
+        if CONF.data_path.secret:
+            every = self.COPY_PLAN_S if CONF.snapshots.copies else self.COPY_CHECK_S
+            threading.Thread(target=loop, args=(self.copy_snapshots, every), daemon=True, name="copy-snapshots").start()
 
     PURGE_INTERVAL_S = 3600.0
     PURGE_MAX_BATCHES = 100           # at most 100000 rows a pass; a backlog goes over several passes

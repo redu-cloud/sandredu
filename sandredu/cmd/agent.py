@@ -50,6 +50,8 @@ def main(argv=None) -> int:
                                        own, CONF.data_path.max_skew_s,
                                        cert_file=CONF.data_path.cert_file or None,
                                        key_file=CONF.data_path.key_file or None, accepted=accepted[1:])
+            if CONF.snapshots.copies:
+                mgr.copy_certificate = data_path.certificate(CONF.data_path.cert_file, CONF.host)
             data_path.start()
     mgr.run_periodic()
     stop = threading.Event()

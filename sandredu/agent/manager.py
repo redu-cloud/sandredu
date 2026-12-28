@@ -27,6 +27,7 @@ from sandredu.common import context as sctx
 from sandredu.common import exception, glance, rpc
 from sandredu.conf import CONF
 from sandredu.engines import base, load_engine
+from sandredu.agent import copies
 from sandredu.agent.shims import ShimSupervisor
 from sandredu.agent.templates import TemplateStore
 from sandredu.agent.volumes import mount_paths_meet
@@ -143,7 +144,7 @@ def engine_options(name: str) -> dict[str, Any]:
         return {"firecracker_bin": c.firecracker_bin, "jailer_bin": c.jailer_bin, "use_jailer": c.use_jailer,
                 "jailer_uid": c.jailer_uid, "jailer_gid": c.jailer_gid, "chroot_base": c.chroot_base,
                 "log_level": c.log_level, "cgroup_limits": c.cgroup_limits, "volume_slots": c.volume_slots,
-                "memory_overhead_mb": c.memory_overhead_mb}
+                "memory_overhead_mb": c.memory_overhead_mb, "cpu_template": c.cpu_template}
     if name == "cloud-hypervisor":
         c = CONF.cloud_hypervisor
         fc = CONF.firecracker
@@ -205,6 +206,11 @@ class AgentManager:
         self.placement = placement
         self.network = network
         self.conductor = conductor
+        # copies of user snapshots between hosts (copies.py): what others may fetch here, and the one fetched now
+        self.offers = copies.Offers()
+        self.copy_certificate: Optional[str] = None     # set once the data path listens; None: no copies
+        self._fetches = _DaemonWorkers(1, "snapshot-copy")
+        self._fetching: Optional[str] = None
         self._execs: dict[str, int] = {}                # sandbox id -> execs running
         self._execs_lock = threading.Lock()
         # streams (terminals, docs/terminal.md): open on this host's data path, and the token nonces used here
@@ -1626,11 +1632,96 @@ class AgentManager:
     def delete_snapshot(self, ctx, snapshot_id: str) -> dict[str, Any]:
         """Call or cast. The snapshot's files on this host (sandboxes made from it keep theirs: copies and links)."""
         d = self._user_snapshot_dir(snapshot_id)
+        self.offers.drop(snapshot_id)
+        if self._fetching == snapshot_id:
+            self._fetching = None                       # the fetch ends at its next part
         existed = d.exists()
         shutil.rmtree(d, ignore_errors=True)
         if d.exists():
             raise exception.SandreduException(f"the files of snapshot {snapshot_id} could not all be removed")
         return {"deleted": snapshot_id, "existed": existed}
+
+    def offer_snapshot(self, ctx, snapshot_id: str, token_sha256: str) -> dict[str, Any]:
+        """Call from the conductor: another host makes a copy of this host's snapshot (copies.py)."""
+        url = self.data_url()
+        d = self._user_snapshot_dir(snapshot_id)
+        if not url or not self.copy_certificate:
+            raise exception.Invalid(reason="this host offers no copies of its snapshots")
+        if not (d / "snapshot.json").exists():
+            raise exception.SnapshotNotFound(id=snapshot_id)
+        self.offers.add(snapshot_id, token_sha256, d, copies.manifest(d, self.templates.image_of))
+        return {"url": url, "cert_sha256": self.copy_certificate}
+
+    def can_start_snapshot(self, ctx, snapshot_id: str) -> bool:
+        """Call from the conductor, before it sends a start to a copy here: its files are all there, and this host has the
+        CPU and engine it needs (either may have changed since the copy was made). Raises when it cannot tell now."""
+        d = self._user_snapshot_dir(snapshot_id)
+        try:
+            snap = base.load_snapshot(d)
+        except (FileNotFoundError, ValueError, KeyError):
+            return False
+        engine = self.engines.get(snap.engine)
+        return engine is not None and all((d / n).is_file() for n in snap.files.values()) and engine.starts(snap)
+
+    def fetch_snapshot(self, ctx, snapshot_id: str, nonce: str, size_bytes: int, url: str, cert_sha256: str) -> None:
+        """Cast from the conductor: a copy of another host's snapshot, made here in the background, one at a time."""
+        self._user_snapshot_dir(snapshot_id)            # a snapshot id, or refused
+
+        def run() -> None:
+            t0, fault, got = time.monotonic(), None, {}
+            try:
+                got = self._fetch_snapshot(snapshot_id, nonce, size_bytes, url, cert_sha256)
+                LOG.info("snapshot %s: copied here in %.0f s (%s bytes)", snapshot_id, time.monotonic() - t0,
+                         got.get("bytes"))
+            except Exception as e:  # noqa: BLE001 - the conductor tries again later, or another host
+                LOG.warning("snapshot %s: its copy here failed", snapshot_id, exc_info=True)
+                fault = f"{type(e).__name__}: {e}"[:1000]
+            self.conductor.snapshot_copied(ctx, self._signed_report(
+                {"name": self.host, "snapshot_id": snapshot_id, "fault": fault}))
+
+        self._fetches.submit(run)
+
+    def _fetch_snapshot(self, snapshot_id: str, nonce: str, size_bytes: int, url: str,
+                        cert_sha256: str) -> dict[str, Any]:
+        from sandredu.agent.datapath import agent_keys
+
+        d = self._user_snapshot_dir(snapshot_id)
+        if self.can_start_snapshot(None, snapshot_id):
+            return {"bytes": 0}
+        part = d.with_name(d.name + ".part")
+        d.parent.mkdir(parents=True, exist_ok=True)
+
+        def room() -> int:
+            fs = os.statvfs(d.parent)
+            return int(fs.f_bavail * fs.f_frsize - fs.f_blocks * fs.f_frsize * CONF.snapshots.copy_keep_free_percent / 100)
+        if size_bytes > room():
+            raise copies.CopyFailed("no room for it on this host ([snapshots] copy_keep_free_percent)")
+        shutil.rmtree(part, ignore_errors=True)
+        self._fetching = snapshot_id
+        try:
+            got = copies.pull(url, cert_sha256, snapshot_id, copies.token(agent_keys(self.host)[0], snapshot_id, nonce),
+                              part, self.templates.link_image, CONF.snapshots.copy_mb_s, room,
+                              copies.longest_s(size_bytes, CONF.snapshots.copy_mb_s) - 60,
+                              stopped=lambda: self._fetching != snapshot_id or self._stop.is_set())
+            snap = base.load_snapshot(part)
+            engine = self.engines.get(snap.engine)
+            if engine is None or not engine.starts(snap):
+                raise copies.CopyFailed("this host's sandboxes have another CPU or engine than the snapshot's")
+            net = self.network.template_netns("copy" + snapshot_id) if snap.network and self.network is not None else None
+            try:
+                engine.try_load(snap, *((net.netns, net.tap) if net is not None else ()))
+            finally:
+                if net is not None:
+                    net.close()
+            if self._fetching != snapshot_id:
+                raise copies.CopyFailed("stopped: the snapshot was deleted")
+            shutil.rmtree(d, ignore_errors=True)       # what a delete that was cut short left of an earlier copy
+            os.rename(part, d)
+            copies.sync_dir(d.parent)
+            return got
+        finally:
+            self._fetching = None
+            shutil.rmtree(part, ignore_errors=True)
 
     def _user_snapshot(self, engine: base.Engine, snapshot_id: str, sandbox: dict[str, Any]) -> base.Snapshot:
         """A user snapshot to start a sandbox from, checked: on this host, of this engine, taken on this CPU (a memory
@@ -1641,7 +1732,7 @@ class AgentManager:
         snap = base.load_snapshot(d)
         if snap.engine != engine.name:
             raise exception.Invalid(reason=f"snapshot {snapshot_id} is of engine {snap.engine}, not {engine.name}")
-        if snap.host_fingerprint != engine.host_fingerprint():
+        if not engine.starts(snap):
             raise exception.Invalid(reason=f"snapshot {snapshot_id} was taken on another CPU model; it restores only "
                                            "on hosts like the one it was taken on")
         if (int(sandbox["vcpus"]), int(sandbox["memory_mb"])) != (int(snap.vcpus), int(snap.memory_mb)):
@@ -2634,6 +2725,8 @@ class AgentManager:
                              # the state filesystem, where sandboxes' disks and suspends are written, as the idle
                              # suspend's check reads it (GET /v1/hosts shows it as state_disk)
                              "state_disk": disk_totals(self.shims.dir),
+                             # makes and offers copies of user snapshots (docs/snapshots-any-host.md)
+                             "snapshot_copies": bool(self.copy_certificate),
                              # sandboxes' disks share their snapshots' blocks (docs/admin/shared-disks.md): false,
                              # each start from a snapshot copies its disk whole; null, not known
                              "shared_disks": self.shared_disks,
@@ -2688,6 +2781,8 @@ class AgentManager:
 
     def startup(self) -> None:
         """Before serving: forget owner processes that died (container restart, crash) and clean what they left."""
+        for part in (pathlib.Path(CONF.state_path) / "user-snapshots").glob("*.part"):
+            shutil.rmtree(part, ignore_errors=True)     # a copy that a stop of the agent ended
         if CONF.agent.shim_mode == "process" and CONF.agent.shim_launcher == "vmm" and \
                 not os.path.exists(CONF.agent.vmm_socket):
             # the vmm takes --socket on its command line and reads no configuration (issue #7): a moved state_path

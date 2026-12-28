@@ -61,6 +61,10 @@ class ConductorAPI:
         before it drops the cast with an error in its log; the totals are then in the next one's database."""
         self._c().cast(ctx, "record_usage", usage=usage)
 
+    def snapshot_copied(self, ctx, request: dict[str, Any]) -> None:
+        """An agent's copy of a user snapshot ended (signed {"name", "snapshot_id", "fault"}; None: it is ready)."""
+        self._c().cast(ctx, "snapshot_copied", request=request)
+
     def idle_suspend(self, ctx, request: dict[str, Any]) -> None:
         """An agent's sandbox paused for [agent] idle_suspend_s: suspend it (signed {"name", "sandbox_id",
         "paused_s"}). A conductor from before it drops the cast with an error in its log; the agent asks again later."""

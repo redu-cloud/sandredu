@@ -1,0 +1,248 @@
+diff --git a/src/vmm/src/arch/x86_64/vcpu.rs b/src/vmm/src/arch/x86_64/vcpu.rs
+index 26c82dd..31259e6 100644
+--- a/src/vmm/src/arch/x86_64/vcpu.rs
++++ b/src/vmm/src/arch/x86_64/vcpu.rs
+@@ -23,7 +23,7 @@ use crate::arch::x86_64::interrupts;
+ use crate::arch::x86_64::msr::{MsrError, create_boot_msr_entries};
+ use crate::arch::x86_64::regs::{SetupFpuError, SetupRegistersError, SetupSpecialRegistersError};
+ use crate::cpu_config::x86_64::{CpuConfiguration, cpuid};
+-use crate::logger::{IncMetric, METRICS, error, warn};
++use crate::logger::{IncMetric, METRICS, error, info, warn};
+ use crate::vstate::bus::Bus;
+ use crate::vstate::memory::GuestMemoryMmap;
+ use crate::vstate::vcpu::{VcpuEmulation, VcpuError};
+@@ -680,6 +680,51 @@ impl KvmVcpu {
+         self.fd.set_tsc_khz(tsc_freq).map_err(SetTscError)
+     }
+ 
++    /// Sets saved MSRs. One that this host refuses to set is left out when there is nothing to set:
++    /// it has the saved value already, or this host's KVM does not know it at all and it was 0. That
++    /// happens on another host than the snapshot's, whose KVM lists more MSRs to save than the
++    /// guest's CPUID lets it use. Every other MSR that is refused is an error.
++    ///
++    /// # Errors
++    ///
++    /// * When [`kvm_ioctls::VcpuFd::set_msrs`] or [`kvm_ioctls::VcpuFd::get_msrs`] returns errors.
++    /// * When an MSR is refused that has another value on this host.
++    fn restore_msrs(&self, msrs: &Msrs) -> Result<(), KvmVcpuError> {
++        let entries = msrs.as_slice();
++        let mut done = self.fd.set_msrs(msrs).map_err(KvmVcpuError::VcpuSetMsrs)?;
++        // KVM stops at the first MSR it refuses, and says how many it set before that one.
++        while let Some(refused) = entries.get(done) {
++            // Its data stays 0 when this host does not know the MSR.
++            let mut here = Msrs::from_entries(&[kvm_bindings::kvm_msr_entry {
++                index: refused.index,
++                ..Default::default()
++            }])?;
++            self.fd
++                .get_msrs(&mut here)
++                .map_err(KvmVcpuError::VcpuGetMsrs)?;
++            let here = here.as_slice()[0].data;
++            if refused.data != here {
++                error!(
++                    "MSR {:#x} cannot be restored on this host: {:#x} in the snapshot, {:#x} here",
++                    refused.index, refused.data, here
++                );
++                return Err(KvmVcpuError::VcpuSetMsrsIncomplete);
++            }
++            info!(
++                "MSR {:#x} cannot be set on this host, and has the snapshot's value ({:#x})",
++                refused.index, here
++            );
++            done += 1;
++            if done < entries.len() {
++                done += self
++                    .fd
++                    .set_msrs(&Msrs::from_entries(&entries[done..])?)
++                    .map_err(KvmVcpuError::VcpuSetMsrs)?;
++            }
++        }
++        Ok(())
++    }
++
+     /// Use provided state to populate KVM internal state.
+     pub fn restore_state(&self, state: &VcpuState) -> Result<(), KvmVcpuError> {
+         // Ordering requirements:
+@@ -736,10 +781,7 @@ impl KvmVcpu {
+             .set_lapic(&state.lapic)
+             .map_err(KvmVcpuError::VcpuSetLapic)?;
+         for msrs in &state.saved_msrs {
+-            let nmsrs = self.fd.set_msrs(msrs).map_err(KvmVcpuError::VcpuSetMsrs)?;
+-            if nmsrs < msrs.as_fam_struct_ref().nmsrs as usize {
+-                return Err(KvmVcpuError::VcpuSetMsrsIncomplete);
+-            }
++            self.restore_msrs(msrs)?;
+         }
+         self.fd
+             .set_vcpu_events(&state.vcpu_events)
+@@ -1188,6 +1230,61 @@ mod tests {
+         vcpu.get_msrs(vcpu.msrs_to_save.iter().copied()).unwrap();
+     }
+ 
++    #[test]
++    fn test_restore_msrs_refused_by_this_host() {
++        use crate::arch::x86_64::generated::msr_index::{
++            MSR_IA32_MCG_CAP, MSR_KERNEL_GS_BASE, MSR_LSTAR, MSR_STAR,
++        };
++        // No host has this one.
++        const UNKNOWN: u32 = 0x0bad_0000;
++
++        let (_, vcpu) = setup_vcpu(0x1000);
++        let msrs = |entries: &[(u32, u64)]| {
++            let entries: Vec<_> = entries
++                .iter()
++                .map(|&(index, data)| kvm_msr_entry {
++                    index,
++                    data,
++                    ..Default::default()
++                })
++                .collect();
++            Msrs::from_entries(&entries).unwrap()
++        };
++        let read = |index: u32| vcpu.get_msrs([index].into_iter()).unwrap()[&index];
++
++        // KVM lets this one be read, and never set.
++        let banks = read(MSR_IA32_MCG_CAP);
++        assert_ne!(banks, 0);
++        let set = msrs(&[(MSR_IA32_MCG_CAP, banks)]);
++        assert_eq!(vcpu.fd.set_msrs(&set).unwrap(), 0);
++
++        // One that has its value already is left out wherever it stands, and all the others are set.
++        vcpu.restore_msrs(&msrs(&[
++            (UNKNOWN, 0),
++            (MSR_STAR, 1),
++            (MSR_IA32_MCG_CAP, banks),
++            (UNKNOWN + 1, 0),
++            (MSR_LSTAR, 2),
++            (UNKNOWN + 2, 0),
++        ]))
++        .unwrap();
++        assert_eq!((read(MSR_STAR), read(MSR_LSTAR)), (1, 2));
++
++        // One with another value is an error, whether this host knows it or not.
++        for refused in [
++            (UNKNOWN, 1),
++            (MSR_IA32_MCG_CAP, banks + 1),
++            (MSR_KERNEL_GS_BASE, 1 << 63),
++        ] {
++            assert!(matches!(
++                vcpu.restore_msrs(&msrs(&[(MSR_STAR, 3), refused, (MSR_LSTAR, 4)])),
++                Err(KvmVcpuError::VcpuSetMsrsIncomplete)
++            ));
++            assert_eq!((read(MSR_STAR), read(MSR_LSTAR)), (3, 2));
++        }
++        vcpu.restore_msrs(&msrs(&[])).unwrap();
++    }
++
+     #[test]
+     fn test_get_msrs_with_msrs_to_dump() {
+         // Test `get_msrs()` with the MSR indices that should be dumped.
+diff --git a/src/vmm/src/builder.rs b/src/vmm/src/builder.rs
+index 5aaae11..8cb25ee 100644
+--- a/src/vmm/src/builder.rs
++++ b/src/vmm/src/builder.rs
+@@ -463,8 +463,16 @@ pub fn build_microvm_from_snapshot(
+             // Scale the TSC frequency for all VCPUs. If a TSC frequency is not specified in the
+             // snapshot, by default it uses the host frequency.
+             if vcpus[0].kvm_vcpu.is_tsc_scaling_required(state_tsc)? {
+-                for vcpu in &vcpus {
+-                    vcpu.kvm_vcpu.set_tsc_khz(state_tsc)?;
++                let can_scale = vm.kvm().fd.check_extension(kvm_ioctls::Cap::TscControl);
++                if can_scale || has_invariant_tsc(&microvm_state.vcpu_states[0].cpuid) {
++                    for vcpu in &vcpus {
++                        vcpu.kvm_vcpu.set_tsc_khz(state_tsc)?;
++                    }
++                } else {
++                    info!(
++                        "The guest's TSC runs at this host's rate, not its snapshot's {state_tsc} kHz: this host \
++                         cannot scale it, and the guest was never told it is invariant"
++                    );
+                 }
+             }
+         }
+@@ -621,7 +629,7 @@ fn allocate_virtio_mem_address(
+         total_size_mib,
+         u32_mib_to_bytes(VIRTIO_MEM_DEFAULT_SLOT_SIZE_MIB),
+         pci_enabled,
+-        host_phys_addr_bits(),
++        reachable_phys_addr_bits(pci_enabled, host_phys_addr_bits()),
+     )?;
+     Ok(GuestAddress(range.start()))
+ }
+@@ -661,8 +669,8 @@ fn virtio_mem_range(
+     {
+         if reachable(&window) {
+             info!(
+-                "virtio-mem region placed at {:#x}, in the 64-bit MMIO window: this host's {}-bit physical \
+-                 addresses do not reach {:#x}",
++                "virtio-mem region placed at {:#x}, in the 64-bit MMIO window: {}-bit physical addresses do \
++                 not reach {:#x}",
+                 window.start(),
+                 phys_addr_bits,
+                 past.start()
+@@ -678,6 +686,30 @@ fn virtio_mem_range(
+     ))
+ }
+ 
++/// The address width the region is placed for. Without PCI at most 39 bits, the narrowest of the hosts a snapshot is to
++/// start on, whatever this host reaches: the region then lands in the 64-bit MMIO window on every host, and a snapshot
++/// made on a wide one starts on a narrow one too. With PCI, where that window is taken, this host's own.
++fn reachable_phys_addr_bits(pci_enabled: bool, host_bits: u8) -> u8 {
++    const PORTABLE_PHYS_ADDR_BITS: u8 = 39;
++    if cfg!(target_arch = "x86_64") && !pci_enabled {
++        host_bits.min(PORTABLE_PHYS_ADDR_BITS)
++    } else {
++        host_bits
++    }
++}
++
++/// Whether the guest was told that its TSC runs at one rate for good (CPUID leaf 0x80000007, EDX bit 8). One that was
++/// must keep its snapshot's rate, or its clock is wrong. A Linux guest that was not reads time from kvm-clock, whose
++/// parameters KVM makes for the rate of the host it runs on, so it needs no scaling on a host that cannot do it.
++#[cfg(target_arch = "x86_64")]
++fn has_invariant_tsc(cpuid: &kvm_bindings::CpuId) -> bool {
++    const INVARIANT_TSC_BIT: u32 = 1 << 8;
++    cpuid
++        .as_slice()
++        .iter()
++        .any(|entry| entry.function == 0x8000_0007 && entry.edx & INVARIANT_TSC_BIT != 0)
++}
++
+ /// This host's physical address width (CPUID leaf 0x80000008, EAX bits 7:0). KVM cannot map a guest physical
+ /// address at or above 2^width with EPT/NPT (kvm_mmu_max_gfn() in Linux), and gives the guest this width. A custom
+ /// CPU template that sets a smaller width for the guest is not taken into account.
+@@ -1520,6 +1552,34 @@ pub(crate) mod tests {
+         ));
+     }
+ 
++    #[test]
++    fn test_reachable_phys_addr_bits() {
++        // Without PCI every host places the region as the narrowest does; with it, or on a narrower host, as its own.
++        assert_eq!(reachable_phys_addr_bits(false, 46), 39);
++        assert_eq!(reachable_phys_addr_bits(false, 39), 39);
++        assert_eq!(reachable_phys_addr_bits(false, 36), 36);
++        assert_eq!(reachable_phys_addr_bits(true, 46), 46);
++    }
++
++    #[cfg(target_arch = "x86_64")]
++    #[test]
++    fn test_has_invariant_tsc() {
++        let guest = |function: u32, edx: u32| {
++            let entry = kvm_bindings::kvm_cpuid_entry2 {
++                function,
++                edx,
++                ..Default::default()
++            };
++            kvm_bindings::CpuId::from_entries(&[Default::default(), entry]).unwrap()
++        };
++        assert!(has_invariant_tsc(&guest(0x8000_0007, 0x100)));
++        assert!(has_invariant_tsc(&guest(0x8000_0007, !0)));
++        // The bit in another leaf, every other bit of this one, and no such leaf at all.
++        assert!(!has_invariant_tsc(&guest(0x8000_0008, 0x100)));
++        assert!(!has_invariant_tsc(&guest(0x8000_0007, !0x100)));
++        assert!(!has_invariant_tsc(&kvm_bindings::CpuId::new(0).unwrap()));
++    }
++
+     #[test]
+     fn test_virtio_mem_range_placement() {
+         let align = u32_mib_to_bytes(VIRTIO_MEM_DEFAULT_SLOT_SIZE_MIB);

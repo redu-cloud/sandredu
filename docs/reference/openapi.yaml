@@ -1397,6 +1397,15 @@ components:
         created_at: {type: string}
         fault: {type: [string, "null"]}
         fault_details: {type: string, description: admins only}
+        copies:
+          type: array
+          description: "its copies on other hosts (docs/snapshots-any-host.md); admins only, in GET /v1/snapshots/{id}"
+          items:
+            type: object
+            properties:
+              host: {type: string}
+              status: {type: string, enum: [copying, ready, failed]}
+              fault: {type: [string, "null"]}
     Usage:
       type: object
       description: >-

@@ -380,6 +380,11 @@ engine_firecracker_opts = [
                     "placeholder drives that an attached volume takes over (Firecracker has no block hotplug). 0: "
                     "no volumes. A change builds new snapshots on first use; warm VMs from older ones take no "
                     "volumes."),
+    cfg.StrOpt("cpu_template", default="",
+               help="File with the CPU every host's sandboxes get (Firecracker's CPU template JSON, made of what all "
+                    "hosts have by sandredu-manage cpu common; the same file on every host): their snapshots then start "
+                    "on any of them (docs/snapshots-any-host.md). A host that lacks something of it logs that and goes "
+                    "on with its own CPU. Empty: each host's own CPU. A change builds new template snapshots."),
     cfg.StrOpt("jailer_bin", default="/usr/local/bin/jailer", help="Firecracker's jailer binary (same release)."),
     cfg.BoolOpt("use_jailer", default=False, help="Run each VM under the Firecracker jailer (needs root)."),
     cfg.IntOpt("jailer_uid", default=42500, help="Unprivileged uid VMMs run as (jailer, unprivileged Cloud Hypervisor)."),
@@ -583,6 +588,19 @@ data_path_opts = [
     cfg.StrOpt("ca_file", default="", help="API: CA bundle to verify agents' data path certificates (https URLs)."),
 ]
 
+# Copies of user snapshots on other hosts (docs/snapshots-any-host.md); read by the conductor and the agents
+snapshots_opts = [
+    cfg.IntOpt("copies", default=0, min=0,
+               help="How many other hosts get a copy of each user snapshot, made in the background, so that sandboxes "
+                    "start from it there too. Only a host that gives sandboxes the same CPU gets one ([firecracker] "
+                    "cpu_template), and only over the data path ([agent] data_path_port, [data_path] secret). 0: none, a "
+                    "snapshot starts on its host only. Set the same value on every host."),
+    cfg.IntOpt("copy_mb_s", default=40, min=1, help="Megabytes a second a host fetches copies at, one copy at a time."),
+    cfg.IntOpt("copy_keep_free_percent", default=35, min=0, max=99,
+               help="A host gets no copy that would leave less of its state filesystem free than this, and gives up "
+                    "its oldest copies when it has 5 percent less than this."),
+]
+
 # Terminals (docs/terminal.md): the websocket proxy, and the sessions the API hands out
 wsproxy_opts = [
     cfg.HostAddressOpt("bind_host", default="0.0.0.0", help="Address sandredu-wsproxy listens on."),
@@ -701,6 +719,7 @@ GROUPS = {
     "cinder": cinder_opts,
     "seam": seam_opts,
     "data_path": data_path_opts,
+    "snapshots": snapshots_opts,
     "wsproxy": wsproxy_opts,
     "terminal": terminal_opts,
     "template_builds": template_builds_opts,

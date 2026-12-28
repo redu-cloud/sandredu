@@ -444,7 +444,8 @@ class FakeEngine(base.Engine):
             {k: base64.b64encode(v).decode() for k, v in g.files.items()}))
         (directory / "guest-memory.json").write_text(json.dumps({"sshd_running": getattr(g, "sshd_running", False)}))
         size = h.meta.get("size") or {}
-        snap = {"id": snapshot_id or f"snap-{h.sandbox_id}", "engine": "fake", "files": {"vmstate": "vmstate"},
+        snap = {"id": snapshot_id or f"snap-{h.sandbox_id}", "engine": "fake",
+                "files": {"vmstate": "vmstate", "disk": "guest-files.json", "mem": "guest-memory.json"},
                 "host_fingerprint": "fake-1", "vcpus": size.get("vcpus") or 1, "memory_mb": size.get("memory_mb") or 512,
                 "network": bool(base_snapshot.network) if base_snapshot else False,
                 "meta": {"parent": h.sandbox_id, "kind": "user", "elastic": h.meta.get("elastic"),
@@ -483,6 +484,10 @@ class DirectAgentAPI:
             return getattr(self.agents[host], name)(ctx, *args, **kw)
         return call
 
+    def delete_snapshot_copies(self, ctx, snapshot_id, host=None):
+        from sandredu.agent.rpcapi import AgentAPI
+        AgentAPI.delete_snapshot_copies(self, ctx, snapshot_id, host)
+
     def delete_snapshot_async(self, ctx, host, snapshot_id):
         # a cast to the agent's delete_snapshot (agent/rpcapi.py): what it answers goes nowhere
         self.agents[host].delete_snapshot(ctx, snapshot_id)
@@ -517,6 +522,9 @@ class DirectConductorAPI:
 
     def idle_suspend(self, ctx, request):
         self.m.idle_suspend(ctx, request)
+
+    def snapshot_copied(self, ctx, request):
+        self.m.snapshot_copied(ctx, request)
 
     def traffic_wake(self, ctx, request):
         self.m.traffic_wake(ctx, request)
