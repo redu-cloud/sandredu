@@ -61,7 +61,7 @@ index bcb0e02..5aaae11 100644
 +/// Where the memory hotplug (virtio-mem) region goes.
 +///
 +/// The region goes past the 64-bit MMIO window, at 512 GiB and up, wherever the host reaches it. A host CPU with
-+/// fewer physical address bits (39 on an Intel Xeon E-2176G: everything from 512 GiB up is out of reach) cannot map
++/// fewer physical address bits (39 on some Intel Xeon processors: everything from 512 GiB up is out of reach) cannot map
 +/// it there, and the guest, which is given the host's physical address width, cannot reserve it either: virtio-mem
 +/// fails to probe ("could not reserve device region") and the VM never grows. Without PCI nothing is placed in the
 +/// 64-bit MMIO window (256 GiB to 512 GiB holds only PCI BARs and the root bridge's window), so on such a host the
