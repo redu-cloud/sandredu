@@ -1,5 +1,7 @@
 """snapshot_copies: the copies of user snapshots on other hosts than the one each was taken on
-(docs/snapshots-any-host.md). snapshots.host stays the host a snapshot was taken on.
+(docs/snapshots-any-host.md). snapshots.host stays the host a snapshot was taken on. And sandboxes_warm_host_idx: a warm
+claim takes a VM of the host it chose by its CPU and locks no other host's (docs/placement.md, "Where a sandbox gets its
+CPU"); sandboxes_warm_net_idx stays for the others and for the code from before.
 
 Revision ID: 0018_snapshot_copies
 Revises: 0017_sandbox_warm_networks
@@ -14,9 +16,15 @@ branch_labels = None
 depends_on = None
 
 
+INDEX = "sandboxes_warm_host_idx"
+
+
 def upgrade() -> None:
-    # 0001 creates tables from the current models, so on a fresh database the table already exists.
-    if sa.inspect(op.get_bind()).has_table("snapshot_copies"):
+    # 0001 creates tables from the current models, so on a fresh database both already exist.
+    insp = sa.inspect(op.get_bind())
+    if INDEX not in {i["name"] for i in insp.get_indexes("sandboxes")}:
+        op.create_index(INDEX, "sandboxes", ["status", "template_id", "vcpus", "memory_mb", "warm_project_id", "host"])
+    if insp.has_table("snapshot_copies"):
         return
     op.create_table(
         "snapshot_copies",
@@ -32,3 +40,5 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_table("snapshot_copies")
+    if INDEX in {i["name"] for i in sa.inspect(op.get_bind()).get_indexes("sandboxes")}:
+        op.drop_index(INDEX, table_name="sandboxes")

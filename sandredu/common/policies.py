@@ -23,6 +23,11 @@ rules = [
         description="Create a sandbox (claims a warm VM when one fits).",
         operations=[{"path": SANDBOX, "method": "POST"}]),
     policy.DocumentedRuleDefault(
+        name="sandredu:sandbox:create:host", check_str=ADMIN, scope_types=["project"],
+        description="Name the host a new sandbox starts on (`host` of a create or a fork), which may be a disabled one: to "
+                    "try a host before it takes anybody's sandboxes. Beside sandredu:sandbox:create, not instead of it.",
+        operations=[{"path": SANDBOX, "method": "POST"}, {"path": SANDBOX + "/{id}/action", "method": "POST"}]),
+    policy.DocumentedRuleDefault(
         name="sandredu:sandbox:list", check_str=ADMIN_OR_READER, scope_types=["project"],
         description="List sandboxes of the project.", operations=[{"path": SANDBOX, "method": "GET"}]),
     policy.DocumentedRuleDefault(

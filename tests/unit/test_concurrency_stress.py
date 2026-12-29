@@ -21,6 +21,8 @@ def _sqlite_waits_for_writers():
     from sqlalchemy import event
 
     engine = db._main.writer.get_engine()
+    if engine.dialect.name != "sqlite":                # SANDREDU_TEST_DB (tests/conftest.py): the real thing
+        return
 
     def _connect(dbapi_conn, record):  # noqa: ARG001 - oslo.db already turns pysqlite's own BEGIN off
         dbapi_conn.execute("PRAGMA busy_timeout=30000")

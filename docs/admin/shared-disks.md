@@ -10,7 +10,10 @@ sandbox started from it writes all of them to the host's disk, and with several 
 before it, as does every other program that uses that disk.
 
 An agent says which it is: `capacity.shared_disks` in `GET /v1/hosts` (`true`, `false`, or null when it could not try),
-and one WARNING at its start when it is `false`. Nothing else depends on it: with `false` everything works as before.
+and one WARNING at its start when it is `false`. Everything works with `false` too; but copies of snapshots go to hosts that
+share blocks before those that do not ([snapshots-any-host.md](../snapshots-any-host.md)), and with `[seam] place_by_cpu`
+(the default) so do new sandboxes from a snapshot, among the hosts that give them their CPU ([placement.md](../placement.md),
+"Where a sandbox gets its CPU").
 
 ## What it changes and what it does not
 
@@ -35,7 +38,8 @@ no slower than before there.
   sandbox goes on (`base.dig_holes`, `cp --sparse=always`'s own rule).
 - Reads are not shared: each sandbox's first read of its disk comes from the host's disk, as its file has a cache of its
   own (a full copy was still in the host's memory from being written). What sandboxes write themselves is not less.
-- A snapshot's sandboxes still start only on the host that holds it (docs/decisions.md, D14).
+- A snapshot's sandboxes start only on the hosts that hold it or a copy of it
+  ([snapshots-any-host.md](../snapshots-any-host.md)).
 - The files of one snapshot are one set of blocks: `du` counts each file whole, `df` counts the blocks once.
 
 ## A new host
@@ -74,7 +78,8 @@ It takes the maintenance of an upgrade: its running sandboxes are saved, and res
    short before the switch, or failing, it leaves the old directory where it was and removes what it made; the switch
    itself ignores signals.
 6. Start the two containers and restore the sandboxes; `sandredu-state-volume status` says `yes`, and
-   `capacity.shared_disks` is `true`. Start a sandbox from a snapshot.
+   `capacity.shared_disks` is `true`. While the host is still disabled, start a sandbox there, take a snapshot of it and
+   start one from that, each with `host` ([operator guide](operator-guide.md#3-hosts), "Trying a host"); then enable it.
 7. The old files stay in `/var/lib/sandredu.old`: remove them when the host has run well, they are not updated.
 
 Back: save and stop as above, `sandredu-state-volume undo` (copies the files as they are now to a plain directory, whole,
@@ -83,12 +88,25 @@ by hand. The engine needs no change either way.
 
 ### Its state directory is an ext4 disk of its own
 
-`migrate` refuses it: that disk gets XFS itself. With the sandboxes saved and the two containers stopped, and `COPY` a
+`migrate` refuses it: that disk gets XFS itself. The tool on the host first (step 2 above; the last line asks it). With the
+sandboxes saved and the two containers stopped, see first **who else has that disk**. A container that was started with the
+host's `/` in it (a node exporter, cAdvisor) has a mount of the disk of its own, which no `umount` on the host reaches, and
+`mkfs` then finds the disk in use:
+
+```sh
+for p in $(grep -lsE "^[0-9]+ [0-9]+ $(mountpoint -d /var/lib/sandredu) \S+ \S+ \S+ - " /proc/[0-9]*/mountinfo); do
+  ps -o pid=,unit=,args= -p "$(echo "$p" | cut -d/ -f3)"
+done
+```
+
+It prints nothing when nobody has. Stop what it names for the next step, and start it again after it. Then, with `COPY` a
 directory on another disk with room for the files (`du -sh /var/lib/sandredu`):
 
 ```sh
 S=/var/lib/sandredu; COPY=/var/tmp/sandredu-copy; DISK=$(findmnt -no SOURCE $S); M=$(systemd-escape -p --suffix=mount $S)
-sums() { (cd "$1" && find . -type f -print0 | sort -z | xargs -0r b2sum); }
+sums() {    # every file's bytes, then every entry: its kind, mode, owner, link target and name
+  (cd "$1" && find . -type f -print0 | sort -z | xargs -0r b2sum && find . -mindepth 1 -printf '%y %m %U:%G %l %P\n' | sort)
+}
 guard() {   # the containers never start without the disk, now and at every boot; "guard hold": not at all
   for u in vmm agent; do
     D=/etc/systemd/system/kolla-sandredu_$u-container.service.d
@@ -100,15 +118,18 @@ guard() {   # the containers never start without the disk, now and at every boot
 # one chain: each step runs only when the one before it worked, and mkfs erases the disk only after the copy is the same
 guard hold && mkdir $COPY && cp -a --sparse=auto $S/. $COPY/ && sync -f $COPY &&
   sums $S > $COPY.disk && sums $COPY > $COPY.copy && cmp $COPY.disk $COPY.copy &&
+  sed -i.before-xfs -E "\|^[^#]\S*\s+$S\s|{/nofail/! s|^(\S+\s+\S+\s+\S+\s+\S+)|\1,nofail|}" /etc/fstab && sync -f /etc &&
   umount $S && mkfs.xfs -q -f -L sandredu -m reflink=1 $DISK && udevadm settle &&
-  sed -i.before-xfs "s|^[^#]\S*\s\+$S\s.*|LABEL=sandredu $S xfs noatime,allocsize=4k,nofail 0 2|" /etc/fstab &&
+  sed -i "s|^[^#]\S*\s\+$S\s.*|LABEL=sandredu $S xfs noatime,allocsize=4k,nofail 0 2|" /etc/fstab &&
   systemctl daemon-reload && mount $S && cp -a --sparse=auto $COPY/. $S/ && sync -f $S && sums $S | cmp - $COPY.disk &&
   guard && sandredu-state-volume status && echo "DONE: start the containers"
 ```
 
-Without `DONE` at the end nothing after the step that failed was run, and systemd refuses to start the containers. Look at
-what it says. If that was before `mkfs`, the disk is as it was: with `$S` mounted, `guard` alone lets them start again.
-If it was after, the files are in `$COPY`: finish the chain from there by hand, `guard` last. The two drop-in files stay:
+(The line in `/etc/fstab` gets `nofail` before anything else, so that a host whose power goes between `mkfs` and the new
+line still boots.) Without `DONE` at the end nothing after the step that failed was run, and systemd refuses to start the
+containers. Look at what it says. If that was before `mkfs`, or `mkfs` itself saying that the disk is busy, the disk is as it
+was: `cp /etc/fstab.before-xfs /etc/fstab`, `$S` mounted again, and `guard` alone lets them start. If it was after, the files
+are in `$COPY`: finish the chain from there by hand, `guard` last. The two drop-in files stay:
 they keep the containers off the bare directory whenever the disk is not mounted, at a boot as well. Remove `$COPY` and its
 two lists when the host has run well.
 

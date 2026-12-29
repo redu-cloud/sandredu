@@ -98,6 +98,9 @@ sandredu_services:
     group: sandredu-agent
     enabled: true
     privileged: true
+    cgroupns_mode: "{{ 'host' if sandredu_vms_cgroup else 'private' }}"
+    environment:
+      SANDREDU_VMM_VMS_CGROUP: "{{ sandredu_vms_cgroup }}"
     image: "{{ sandredu_agent_image_full }}"
     volumes: "{{ sandredu_vmm_default_volumes + sandredu_agent_extra_volumes }}"
     dimensions: "{{ sandredu_vmm_dimensions }}"
@@ -142,8 +145,8 @@ sandredu_agent_image_full: "{{ sandredu_agent_image }}:{{ sandredu_agent_tag }}"
 sandredu_api_dimensions: "{{ default_container_dimensions }}"
 sandredu_conductor_dimensions: "{{ default_container_dimensions }}"
 sandredu_agent_dimensions: "{{ default_container_dimensions }}"
-# sandredu_vmm holds every owner process and VMM of the host, so a memory limit here caps all its sandboxes
-# together; its own variable, so that a limit set for the agent does not
+# sandredu_vmm holds every owner process of the host, and with sandredu_vms_cgroup empty its VMs too: a memory limit here
+# then caps all its sandboxes together; its own variable, so that a limit set for the agent does not
 sandredu_vmm_dimensions: "{{ default_container_dimensions }}"
 
 sandredu_api_enable_healthchecks: "{{ enable_container_healthchecks }}"
@@ -216,6 +219,7 @@ sandredu_vmm_default_volumes:
   - "/lib/modules:/lib/modules:ro"
   - "/run/netns:/run/netns:shared"
   - "{{ sandredu_state_path }}:/var/lib/sandredu:shared"
+  - "{{ '/sys/fs/cgroup:/sys/fs/cgroup' if sandredu_vms_cgroup else '' }}"
   - "{{ (kolla_dev_repos_directory | regex_replace('/+$', '')) ~ '/sandredu:/dev-mode/sandredu' if sandredu_dev_mode | bool else '' }}"
 sandredu_vmm_healthcheck:
   interval: "{{ default_container_healthcheck_interval }}"
@@ -397,6 +401,10 @@ sandredu_qemu_unprivileged: "{{ sandredu_use_jailer }}"
 # Cinder volumes one Firecracker sandbox can have (docs/volumes.md): placeholder drives in every snapshot; on with
 # Cinder, 0 (off) without it
 sandredu_volume_slots: "{{ 2 if enable_cinder | bool else 0 }}"
+# A new sandbox goes where it gets the CPU it asks for before free memory decides ([seam] place_by_cpu,
+# docs/placement.md, "Where a sandbox gets its CPU"); no: by a warm VM, then free memory. Where many sandboxes start from
+# one snapshot, "no" until its copies are on (below): without them they all run on the host it was taken on
+sandredu_place_by_cpu: "yes"
 # Snapshots that start on any host (docs/snapshots-any-host.md). sandredu_cpu_template: every host's sandboxes get the CPU
 # in {{ node_custom_config }}/sandredu/cpu-template.json, which `sandredu-manage cpu common` makes of what all hosts
 # have; a change builds the templates' snapshots anew. sandredu_snapshot_copies: on how many other hosts each snapshot
@@ -413,6 +421,15 @@ sandredu_snapshot_copy_keep_free_percent: 35
 sandredu_cinder_rbd: "{{ enable_cinder | bool and cinder_backend_ceph | bool }}"
 sandredu_ceph_cluster: "{{ ceph_cluster }}"
 sandredu_ceph_user: "{{ ceph_cinder_user }}"
+# Who gets a CPU that several want (docs/placement.md, "Nova's VMs first"): the sandboxes' VMs run in this cgroup at the
+# top of the host's tree, as Nova's do in libvirt's, and all of a host's together weigh sandredu_cpu_weight there against
+# the 100 of Nova's VMs, of the containers and of the host's services (0: only what those leave). A change of
+# the group recreates sandredu_vmm, which ends the host's sandboxes; a change of the weight restarts the agent only.
+# Empty: the VMs in the container's own cgroup, as equals of all the other containers. sandredu_cpu_share: a cap on all of
+# a host's sandboxes together, as a share of its CPU threads (0: none), for hosts without the group
+sandredu_vms_cgroup: "sandredu"
+sandredu_cpu_weight: 10
+sandredu_cpu_share: 0
 # vmm: owner processes run under sandredu_vmm and survive agent restarts; local: under the agent (dev only)
 sandredu_shim_launcher: "vmm"
 # owner processes sandredu_vmm keeps started ahead of need, with sandredu imported: a sandbox's owner process then

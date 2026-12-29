@@ -24,7 +24,7 @@ import oslo_messaging as messaging
 from oslo_log import log as logging
 
 from sandredu.common import context as sctx
-from sandredu.common import exception, glance, rpc
+from sandredu.common import exception, glance, hostcpu, rpc
 from sandredu.conf import CONF
 from sandredu.engines import base, load_engine
 from sandredu.agent import copies
@@ -144,7 +144,8 @@ def engine_options(name: str) -> dict[str, Any]:
         return {"firecracker_bin": c.firecracker_bin, "jailer_bin": c.jailer_bin, "use_jailer": c.use_jailer,
                 "jailer_uid": c.jailer_uid, "jailer_gid": c.jailer_gid, "chroot_base": c.chroot_base,
                 "log_level": c.log_level, "cgroup_limits": c.cgroup_limits, "volume_slots": c.volume_slots,
-                "memory_overhead_mb": c.memory_overhead_mb, "cpu_template": c.cpu_template}
+                "memory_overhead_mb": c.memory_overhead_mb, "cpu_template": c.cpu_template,
+                "guest_boot_args": c.guest_boot_args}
     if name == "cloud-hypervisor":
         c = CONF.cloud_hypervisor
         fc = CONF.firecracker
@@ -182,7 +183,13 @@ class AgentManager:
     # "max 100000" for none, None while it is not known (no vmm, a vmm from before it, a failed call); and the last
     # problem with it that was logged, so that one that lasts is logged once
     _sandboxes_cpu_max: Optional[str] = None
+    # their weight against the rest of the host ([agent] sandboxes_cpu_weight), as it answered it; None: not in effect
+    _sandboxes_cpu_weight: Optional[int] = None
+    # what the host's CPUs did lately, for placing by it (common/hostcpu.py); None while not known
+    _cpu_meter: Optional[hostcpu.Meter] = None
+    _cpu_use: Optional[dict[str, Any]] = None
     _cpu_cap_problem: Optional[str] = None
+    _cpu_first_come = False                  # neither of the two in effect, as last logged
 
     def __init__(self, host: Optional[str] = None, placement=None, network=None, conductor=None,
                  engines: Optional[dict[str, base.Engine]] = None):
@@ -2598,9 +2605,9 @@ class AgentManager:
         any other problem is logged once until it changes or a call succeeds."""
         cpus = self.sandboxes_cpus()
         try:
-            got = vmm.call("cpu_cap", cpus=cpus)
+            got = vmm.call("cpu_cap", cpus=cpus, weight=CONF.agent.sandboxes_cpu_weight)
         except Exception as e:  # noqa: BLE001 - the report goes on; the next one asks again
-            self._sandboxes_cpu_max = None
+            self._sandboxes_cpu_max = self._sandboxes_cpu_weight = self._cpu_use = None
             old = isinstance(e, RuntimeError) and "unknown op" in str(e)
             problem = ("sandredu-vmm on this host is older than the sandboxes' CPU cap ([agent] sandboxes_cpu_share): "
                        "it is not set until the vmm runs this release" if old else f"vmm cpu_cap: {e}")
@@ -2608,13 +2615,24 @@ class AgentManager:
                 self._cpu_cap_problem = problem
                 (LOG.debug if old and not cpus else LOG.warning)("%s", problem)
             return
+        self._cpu_meter = self._cpu_meter or hostcpu.Meter()
+        # a vmm from before `stat` gives none
+        self._cpu_use = self._cpu_meter.read(hostcpu.busy_seconds(), got.get("stat") if isinstance(got, dict) else None)
         cap = got.get("cpu_max") if isinstance(got, dict) else None
         cap = cap if isinstance(cap, str) else None
-        if cap != self._sandboxes_cpu_max or self._cpu_cap_problem is not None:
-            LOG.info("the sandboxes' CPU cap on %s: %s (asked for %s)", self.host, cap,
-                     f"{cpus} CPUs" if cpus else "none")
-        self._cpu_cap_problem = None
-        self._sandboxes_cpu_max = cap
+        weight = got.get("weight") if isinstance(got, dict) else None       # a vmm from before it gives none
+        if (cap, weight) != (self._sandboxes_cpu_max, self._sandboxes_cpu_weight) or self._cpu_cap_problem is not None:
+            LOG.info("the sandboxes' CPU cap on %s: %s (asked for %s); their weight against the rest of the host: %s", self.host,
+                     cap, f"{cpus} CPUs" if cpus else "none",
+                     "not in effect, they are not in a cgroup of their own there (sandredu-vmm's start says why)"
+                     if weight is None else weight or "0, only what nothing else wants")
+        first_come = weight is None and not cpus
+        if first_come and not self._cpu_first_come:
+            LOG.warning("nothing makes the sandboxes on %s give way to the host's other work, Nova's VMs among it: their weight "
+                        "is not in effect and they have no cap ([agent] sandboxes_cpu_share), docs/placement.md, \"Nova's VMs "
+                        "first\"", self.host)
+        self._cpu_cap_problem, self._cpu_first_come = None, first_come
+        self._sandboxes_cpu_max, self._sandboxes_cpu_weight = cap, weight
 
     def report(self) -> None:
         ctx = sctx.get_admin_context()
@@ -2749,7 +2767,13 @@ class AgentManager:
                              "saved_sandboxes": len(self.shims.saved()), "maintenance": bool(self._maintenance),
                              # the cap on all sandboxes together in effect ([agent] sandboxes_cpu_share, decision
                              # D24): the VMs' parent cgroup's cpu.max, "max 100000" for none; null while not known
-                             "sandboxes_cpu_max": self._sandboxes_cpu_max},
+                             "sandboxes_cpu_max": self._sandboxes_cpu_max,
+                             # and their weight against the rest of the host ([agent] sandboxes_cpu_weight) in effect;
+                             # null: they are not in a cgroup of their own at the top of its tree
+                             "sandboxes_cpu_weight": self._sandboxes_cpu_weight,
+                             # the last minute on this host's CPUs, in CPUs: {"threads", "busy" (everything on it),
+                             # "sandboxes", "waiting" (the part of it their threads waited for a CPU)}; null, not known
+                             "cpu": self._cpu_use},
                 "snapshots": self.templates.list_snapshots(), "data_url": self.data_url(),
                 "user_snapshots": self.user_snapshots_for_report(),
                 "live": self._live_for_report()}))

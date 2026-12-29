@@ -104,13 +104,16 @@ class WSClient:
         while not self._pending:
             if self.closed is not None:
                 return "close", self.closed
-            data = self.sock.recv(65536)
-            if not data:
-                self.closed = self.closed or (1006, "connection lost")
-                return "close", self.closed
             with self._lock:
-                self.ws.receive_data(data)
-                events = list(self.ws.events())
+                events = list(self.ws.events())     # what came in one packet with the answer to the upgrade
+            if not events:
+                data = self.sock.recv(65536)
+                if not data:
+                    self.closed = (1006, "connection lost")
+                    return "close", self.closed
+                with self._lock:
+                    self.ws.receive_data(data)
+                    events = list(self.ws.events())
             for ev in events:
                 if isinstance(ev, BytesMessage):
                     self._bytes += ev.data

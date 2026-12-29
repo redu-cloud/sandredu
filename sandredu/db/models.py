@@ -115,6 +115,9 @@ class Sandbox(Base):
     # warm_project_id IS NULL, one onto a project's network all seven columns: both are index range reads
     __table_args__ = (Index("sandboxes_warm_net_idx", "status", "template_id", "vcpus", "memory_mb", "warm_project_id",
                             "network_id", "warm_groups"),
+                      # a claim on one host ([seam] place_by_cpu; migration 0018)
+                      Index("sandboxes_warm_host_idx", "status", "template_id", "vcpus", "memory_mb", "warm_project_id",
+                            "host"),
                       Index("sandboxes_deleted_idx", "status", "deleted_at"),
                       Index("sandboxes_claimed_idx", "claimed_at"))
 

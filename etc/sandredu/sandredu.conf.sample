@@ -256,10 +256,29 @@
 # /v1/hosts shows what is in effect as capacity.sandboxes_cpu_max (null: not
 # known, such as with a vmm from before it). Needs shim_launcher = vmm and an
 # engine with cgroup limits ([firecracker] cgroup_limits). Meant for
-# [placement] book_vcpus = false (docs/placement.md). (floating point value)
+# [placement] book_vcpus = false (docs/placement.md) on hosts where
+# sandboxes_cpu_weight is not in effect: a cap also stops sandboxes from using
+# CPU that nothing else on the host wants. (floating point value)
 # Minimum value: 0.0
 # Maximum value: 1.0
 #sandboxes_cpu_share = 0.0
+
+# What all of this host's sandboxes together get of a CPU that others on the
+# host want too: this weight against the 100 each of Nova's VMs, the containers
+# and the host's services (cgroup v2 cpu.weight). What none of those wants is
+# theirs, all of it. The kernel divides each CPU by itself: with 10, a VM's
+# thread gets up to ten parts of eleven of a CPU it shares with a thread of a
+# sandbox (about half while VMs want every CPU and one thread of one sandbox is
+# all there is beside them), and on a host whose VMs want every CPU all
+# sandboxes together get a tenth to a fifth of it. 0 = only what none of those
+# wants (cpu.idle), so next to nothing on such a host. The agent sends it to
+# sandredu-vmm at every report. In effect where the vmm has the VMs in a cgroup
+# of their own at the top of the host's tree (sandredu-vmm --vms-cgroup; the
+# Kolla role does): GET /v1/hosts shows it as capacity.sandboxes_cpu_weight,
+# null where it is not (docs/placement.md, "Nova's VMs first"). (integer value)
+# Minimum value: 0
+# Maximum value: 10000
+#sandboxes_cpu_weight = 10
 
 # sandredu-vmm control socket. (string value)
 #vmm_socket = $state_path/vmm.sock
@@ -669,18 +688,20 @@
 # Maximum value: 86400000
 #max_exec_timeout_ms = 3600000
 
-# Execs one project may have running at once in one API process (uWSGI
-# process); one more waits up to exec_slot_wait_ms for a slot, then gets 429.
-# Keeps one project's long commands from holding every worker thread. 0: no
-# limit. (integer value)
+# Execs one project may wait for at once in one API process (uWSGI process),
+# and long polls of its background commands, which count alike; one more waits
+# up to exec_slot_wait_ms for a slot, then gets 429 (a long poll: what there is
+# by then). Keeps one project's long commands from holding every worker thread.
+# 0: no limit. (integer value)
 # Minimum value: 0
 #max_execs_per_project = 4
 
 # Milliseconds an exec waits for a slot when its project has
-# max_execs_per_project running in this API process, before 429. Lets a burst
-# of short commands queue instead of failing. At most half of
-# max_execs_per_project (at least 1) wait per project; more get 429 at once.
-# (integer value)
+# max_execs_per_project running in this API process, before 429 (a long poll of
+# a background command: before it answers what there is). Lets a burst of short
+# commands queue instead of failing. At most half of max_execs_per_project (at
+# least 1) wait per project; more get 429 at once. 0: none waits. (integer
+# value)
 # Minimum value: 0
 # Maximum value: 60000
 #exec_slot_wait_ms = 2000
@@ -1200,6 +1221,16 @@
 # template snapshots. (string value)
 # Deprecated group/name - [engine_firecracker]/cpu_template
 #cpu_template =
+
+# Added to the kernel command line of every template's VM, after the template's
+# own. Empty: nothing. With mitigations=off a sandbox's kernel does not guard
+# itself against CPU faults (Meltdown, Spectre and others), which makes system
+# calls and new processes much cheaper; what that gives up is in
+# docs/admin/operator-guide.md, "Cheaper system calls in sandboxes". A change
+# builds the templates' snapshots anew; sandboxes, warm VMs and users'
+# snapshots keep what they were started with. (string value)
+# Deprecated group/name - [engine_firecracker]/guest_boot_args
+#guest_boot_args =
 
 # Firecracker's jailer binary (same release). (string value)
 # Deprecated group/name - [engine_firecracker]/jailer_bin
@@ -2705,6 +2736,16 @@
 # default seam: scratch disk (GiB) likewise. (integer value)
 #default_disk_gb = 4
 
+# A new sandbox goes to a host where it gets all the CPU it asks for: of those
+# to one that has its template ready while every thread at work there has a
+# core of its own, else to the least busy one (docs/placement.md, "Where a
+# sandbox gets its CPU"); one from a snapshot chooses so between the snapshot's
+# host and those with a copy. It needs what the agents report of their CPUs;
+# while a host that is up and enabled does not say it, the order is as with
+# false: a warm VM, then free memory, and a snapshot's own host first. Set it
+# alike on the APIs and the conductors. (boolean value)
+#place_by_cpu = true
+
 # default seam: warm VMs per (template, host). (integer value)
 #warm_per_template = 2
 
@@ -2715,9 +2756,11 @@
 # network, counted in the database) times warm_refill_s; the sets are the
 # fewest warm VMs in all, over the hosts that are up and hold the template,
 # whose Erlang loss at that load is within warm_cold_share, shared out over
-# those hosts and never fewer than the fixed count on each. A set grows to at
-# most two VMs more than are ready; one above its target stays while demand
-# lasts, and the extra VMs go when demand stops. (integer value)
+# those hosts and never fewer than the fixed count on each (where it does not
+# come out even, one more where a sandbox should go by its CPU, see
+# place_by_cpu). A set grows to at most two VMs more than are ready; one above
+# its target stays while demand lasts, and the extra VMs go when demand stops.
+# (integer value)
 # Minimum value: 0
 #warm_max_per_template = 0
 

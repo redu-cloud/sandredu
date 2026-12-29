@@ -6,6 +6,15 @@
 # Intended scope(s): project
 #"sandredu:sandbox:create": "(role:admin) or (role:member and project_id:%(project_id)s)"
 
+# Name the host a new sandbox starts on (`host` of a create or a
+# fork), which may be a disabled one: to try a host before it takes
+# anybody's sandboxes. Beside sandredu:sandbox:create, not instead of
+# it.
+# POST  /v1/sandboxes
+# POST  /v1/sandboxes/{id}/action
+# Intended scope(s): project
+#"sandredu:sandbox:create:host": "role:admin"
+
 # List sandboxes of the project.
 # GET  /v1/sandboxes
 # Intended scope(s): project

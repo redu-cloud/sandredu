@@ -12,7 +12,7 @@ hand. The listing and show commands also take python-openstackclient's output op
 Create a sandbox (claims a warm VM when one of the right shape is ready).
 
 ```
-openstack sandbox create --template <template> [--name <name>] [--vcpus <count>] [--memory <MiB>] [--disk <GiB>] [--network <network-id>] [--security-group <security-group>] [--port <port-id>] [--volume <volume-id>[:<mount-path>]] [--timeout <seconds>] [--env <KEY=VALUE>] [--metadata <KEY=VALUE>] [--idle-pause <seconds>] [--rules <json>]
+openstack sandbox create --template <template> [--name <name>] [--vcpus <count>] [--memory <MiB>] [--disk <GiB>] [--network <network-id>] [--security-group <security-group>] [--port <port-id>] [--volume <volume-id>[:<mount-path>]] [--timeout <seconds>] [--env <KEY=VALUE>] [--metadata <KEY=VALUE>] [--idle-pause <seconds>] [--rules <json>] [--host <host>]
 ```
 
 | Argument | Description |
@@ -31,6 +31,7 @@ openstack sandbox create --template <template> [--name <name>] [--vcpus <count>]
 | `--metadata <KEY=VALUE>` | Metadata (repeat) |
 | `--idle-pause <seconds>` | Pause the sandbox after this long without activity (0: never) |
 | `--rules <json>` | Owner rules as a JSON list (see the API reference) |
+| `--host <host>` | Only on this host, which may be disabled: to try it before it takes sandboxes (admin) |
 
 ## openstack sandbox list
 

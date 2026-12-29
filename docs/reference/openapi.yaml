@@ -552,6 +552,7 @@ paths:
                   description: "egress_rules: the list that replaces the sandbox's egress rules; each with source net and kind egress.connect ([] removes them)"
                   items: {type: object}
                 name: {type: string, description: "fork: the new sandbox's name"}
+                host: {type: string, description: "fork, admins: as at a create; its parent's host, when that is disabled"}
                 net_rate_mbit: {type: [integer, "null"], minimum: 1, maximum: 10000, description: "fork: the new sandbox's bandwidth cap (docs/net-rate.md); absent: its parent's, null: none"}
                 vcpus: {type: integer, minimum: 1, maximum: 64, description: "resize: the vCPUs it should have"}
                 memory_mb: {type: integer, minimum: 128, maximum: 262144, description: "resize: the memory it should have"}
@@ -1355,6 +1356,7 @@ components:
               items: {$ref: "#/components/schemas/Rule"}
             idle_pause_s: {type: integer, minimum: 0, maximum: 86400}
         signals: {type: object, description: hints for the decision seam, not stored}
+        host: {type: string, description: "admins (policy sandredu:sandbox:create:host): the host it starts on, or not at all; also a disabled one. Always a cold start"}
     Rule:
       type: object
       required: [id, action]

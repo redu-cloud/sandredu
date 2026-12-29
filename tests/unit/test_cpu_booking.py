@@ -13,6 +13,7 @@ is in effect as capacity.sandboxes_cpu_max; a vmm from before the op is logged o
 
 import logging
 import pathlib
+import time
 import urllib.parse
 
 import pytest
@@ -366,7 +367,7 @@ def test_without_the_vms_cgroup_no_cap_is_nothing_and_a_cap_is_an_error(tmp_path
         cgroups.set_vms_cpu_max(2, root=tmp_path, proc_cgroup="0::/vmm\n")
 
 
-def test_the_vmm_writes_the_cap_it_is_sent_and_answers_what_is_in_effect(short_tmp):
+def test_the_vmm_writes_the_cap_and_weight_it_is_sent_and_answers_what_is_in_effect(short_tmp, monkeypatch):
     import threading
 
     from sandredu.vmm.server import Registry, VMMClient, VMMServer
@@ -380,11 +381,28 @@ def test_the_vmm_writes_the_cap_it_is_sent_and_answers_what_is_in_effect(short_t
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     try:
         c = VMMClient(str(d / "vmm.sock"))
-        assert c.call("cpu_cap", cpus=6.0) == {"cpu_max": "600000 100000"}
+        assert c.call("cpu_cap", cpus=6.0) == {"cpu_max": "600000 100000", "weight": None, "stat": None}
         assert (d / "cg" / "sandredu" / "cpu.max").read_text() == "600000 100000"
         with pytest.raises(RuntimeError, match="cpus must be"):
             c.call("cpu_cap", cpus=-1)                               # refused, nothing changed, still serving
-        assert c.call("cpu_cap", cpus=0) == {"cpu_max": "max 100000"}
+        (d / "cg" / "sandredu" / "cpu.stat").write_text("usage_usec 12\nuser_usec 7\nnr_periods 3\nnr_throttled 1\nthrottled_usec 9\n")
+        assert c.call("cpu_cap", cpus=0) == {"cpu_max": "max 100000", "weight": None, "stat": {"usage_usec": 12}}
+        (d / "cg" / "sandredu" / "cpu.pressure").write_text("some avg10=1.00 avg60=0.50 avg300=0.10 total=345\n"
+                                                            "full avg10=0.00 avg60=0.00 avg300=0.00 total=7\n")
+        assert c.call("cpu_cap", cpus=0)["stat"] == {"usage_usec": 12, "waiting_usec": 345}
+        # a weight sets them against the rest of the host only in a cgroup of their own at the top of its tree
+        weight = d / "cg" / "sandredu" / "cpu.weight"
+        weight.write_text("100\n")
+        assert c.call("cpu_cap", cpus=0, weight=10)["weight"] is None and weight.read_text() == "100\n"
+        monkeypatch.setenv(cgroups.VMS_ENV, "sandredu")
+        assert c.call("cpu_cap", cpus=0, weight=10)["weight"] == 10 and weight.read_text() == "10"
+        assert c.call("cpu_cap", cpus=0)["weight"] is None and weight.read_text() == "10"      # an agent from before it
+        c.call("cpu_cap", cpus=6.0, weight=10)
+        for bad in (-1, 10001, 2.5, "10", True):
+            with pytest.raises(RuntimeError, match="weight must be"):
+                c.call("cpu_cap", cpus=0, weight=bad)
+        # the weight goes first: where it cannot be set the cap stays, so that never neither of them holds
+        assert weight.read_text() == "10" and (d / "cg" / "sandredu" / "cpu.max").read_text() == "600000 100000"
     finally:
         srv.shutdown()
         srv.server_close()
@@ -437,13 +455,30 @@ def test_the_agent_sends_the_cap_at_every_report_and_reports_what_is_in_effect(s
         def call(self, op, **kw):
             calls.append((op, kw))
             return {"shims": []} if op == "list" else {"standby": kw.get("size")} if op == "standby" else {
-                "cpu_max": cgroups.cpu_max_for(kw["cpus"])}
+                "cpu_max": cgroups.cpu_max_for(kw["cpus"]), "weight": kw["weight"], "stat": {
+                    "usage_usec": len(calls) * 100000, "waiting_usec": len(calls) * 10000}}
     assert _vmm_reports(stack, monkeypatch, VMM, 0.5) == "600000 100000"
-    assert ("cpu_cap", {"cpus": 6.0}) in calls
-    st, body = call(stack["app"], "GET", "/v1/hosts", roles="admin,member,reader")
-    assert st == 200 and body["hosts"][0]["capacity"]["sandboxes_cpu_max"] == "600000 100000"
-    assert _vmm_reports(stack, monkeypatch, VMM, 0.0) == "max 100000"   # back to 0: the cap goes at the next report
-    assert calls[-1] == ("cpu_cap", {"cpus": 0.0})
+    assert ("cpu_cap", {"cpus": 6.0, "weight": 10}) in calls
+
+    def capacity():
+        st, body = call(stack["app"], "GET", "/v1/hosts", roles="admin,member,reader")
+        assert st == 200
+        return body["hosts"][0]["capacity"]
+    assert capacity()["sandboxes_cpu_max"] == "600000 100000" and capacity()["sandboxes_cpu_weight"] == 10
+    CONF.set_override("sandboxes_cpu_weight", 0, group="agent")             # only what nothing else wants: a weight as others
+    try:
+        _vmm_reports(stack, monkeypatch, VMM, 0.5)
+        assert calls[-1] == ("cpu_cap", {"cpus": 6.0, "weight": 0}) and capacity()["sandboxes_cpu_weight"] == 0
+        CONF.set_override("sandboxes_cpu_weight", 25, group="agent")
+        assert _vmm_reports(stack, monkeypatch, VMM, 0.0) == "max 100000"   # back to 0: the cap goes at the next report
+        assert calls[-1] == ("cpu_cap", {"cpus": 0.0, "weight": 25}) and capacity()["sandboxes_cpu_weight"] == 25
+        # what the host's CPUs do, from a real report to the hosts' row, once two reads can be compared
+        monkeypatch.setattr(stack["agent"]._cpu_meter, "_clock", lambda: time.monotonic() + 10)
+        assert _vmm_reports(stack, monkeypatch, VMM, 0.0) == "max 100000"
+    finally:
+        CONF.clear_override("sandboxes_cpu_weight", group="agent")
+    cpu = capacity()["cpu"]
+    assert cpu["threads"] == 12 and cpu["busy"] >= cpu["sandboxes"] > 0 and 0 < cpu["waiting"] < cpu["sandboxes"]
 
     class Gone(VMM):
         def call(self, op, **kw):
@@ -451,6 +486,39 @@ def test_the_agent_sends_the_cap_at_every_report_and_reports_what_is_in_effect(s
                 raise OSError("the vmm went away")
             return super().call(op, **kw)
     assert _vmm_reports(stack, monkeypatch, Gone, 0.5) is None          # not known now: never the last value
+    assert capacity()["sandboxes_cpu_weight"] is None and capacity()["cpu"] is None
+
+
+def test_neither_a_weight_nor_a_cap_in_effect_is_said_once(stack, monkeypatch, caplog):  # noqa: F811
+    weight = [None]
+
+    class VMM:
+        def __init__(self, path):
+            pass
+
+        def call(self, op, **kw):
+            return {"shims": []} if op == "list" else {"standby": kw.get("size")} if op == "standby" else {
+                "cpu_max": cgroups.cpu_max_for(kw["cpus"]), "weight": weight[0], "stat": None}
+
+    def said():
+        got = [r for r in caplog.records if "give way" in r.getMessage()]
+        caplog.clear()
+        assert all(r.levelno == logging.WARNING for r in got)
+        return len(got)
+    caplog.set_level(logging.DEBUG, logger="sandredu.agent.manager")
+    _vmm_reports(stack, monkeypatch, VMM, 0.5, times=2)
+    assert said() == 0                                                  # held by their cap
+    _vmm_reports(stack, monkeypatch, VMM, 0.0, times=3)
+    assert said() == 1
+    weight[0] = 10
+    _vmm_reports(stack, monkeypatch, VMM, 0.0, times=2)
+    assert said() == 0
+    weight[0] = 0                                                       # only what nothing else wants
+    _vmm_reports(stack, monkeypatch, VMM, 0.0, times=2)
+    assert said() == 0
+    weight[0] = None                                                    # a later start of the vmm that could not make its group
+    _vmm_reports(stack, monkeypatch, VMM, 0.0, times=2)
+    assert said() == 1
 
 
 @pytest.mark.parametrize("share, level", [(0.5, logging.WARNING), (0.0, logging.DEBUG)])

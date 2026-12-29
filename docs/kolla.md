@@ -38,6 +38,10 @@ Refs pinned in `docs/upstream-refs.md`. Labels: **code**, **measured**, **inferr
 - **The agent container** is privileged with `/dev`, `/run/netns` (shared), `/run/openvswitch` (shared, the host OVS
   socket that Kolla's `openvswitch_vswitchd` also mounts, measured in the VM), `/lib/modules` and the local state
   directory `/var/lib/sandredu` (templates, snapshot memory files, sandbox disks: local disk by design, P5).
+- **The vmm container** has the host's cgroup namespace and `/sys/fs/cgroup`, as `nova_libvirt` (`cgroupns_mode: host`), so that the
+  VMs' cgroup is beside Nova's and not below the container's: only there does a weight let Nova's VMs go first ([placement.md](placement.md#novas-vms-first)).
+  It keeps a process namespace of its own, whose end is what ends the VMs with it. The group's name comes by the environment
+  (`SANDREDU_VMM_VMS_CGROUP`): the vmm of an older image ignores it, and would not start with an option it does not know.
 
 ## Upgrades and the owner processes (measured)
 

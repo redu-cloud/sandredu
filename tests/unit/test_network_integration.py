@@ -2,6 +2,7 @@
 the agent's handling of an owner's port (bound like Nova binds a server's, released and never deleted, on every
 path that used to delete ports), the refusal of an empty shared-network group, and list filters and pagination."""
 
+import datetime
 import json
 import urllib.parse
 
@@ -112,6 +113,7 @@ def test_lists_filter_and_page_as_openstack_lists_do(stack):  # noqa: F811
         st, body = call(app, "POST", "/v1/sandboxes", {"template": "g", "name": f"s{i}", "metadata": meta})
         assert st == 201, body
         ids.append(body["sandbox"]["id"])
+        db.sandbox_update(context.get_admin_context(), ids[i], {"created_at": db._now() + datetime.timedelta(seconds=i)})
 
     def listed(query):
         st, body = call(app, "GET", f"/v1/sandboxes?{query}")

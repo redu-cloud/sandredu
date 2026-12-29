@@ -77,6 +77,8 @@ class CreateSandbox(command.ShowOne):
         p.add_argument("--idle-pause", type=int, metavar="<seconds>",
                        help="Pause the sandbox after this long without activity (0: never)")
         p.add_argument("--rules", metavar="<json>", help="Owner rules as a JSON list (see the API reference)")
+        p.add_argument("--host", metavar="<host>",
+                       help="Only on this host, which may be disabled: to try it before it takes sandboxes (admin)")
         return p
 
     def take_action(self, a):
@@ -88,7 +90,7 @@ class CreateSandbox(command.ShowOne):
         sb = self.app.client_manager.sandbox.sandbox_create(
             a.template, name=a.name, vcpus=a.vcpus, memory_mb=a.memory_mb, disk_gb=a.disk_gb,
             network_id=a.network_id, timeout_s=a.timeout_s, env=_kv(a.env) or None, metadata=meta or None,
-            security_groups=a.security_groups, port_id=a.port_id,
+            security_groups=a.security_groups, port_id=a.port_id, host=a.host,
             volumes=[dict(zip(("id", "mount_path"), v.split(":", 1))) for v in a.volumes] if a.volumes else None)
         return _show(sb)
 

@@ -883,7 +883,8 @@ N=10). Code references are to that branch (**code**).
    hosts that are enabled, up, hold the template's engine and report `warm_on_networks`, at most `[seam]
    warm_network_max_per_host` (4) such VMs on a host and `[seam] warm_network_max_per_project` (4) for one project
    over all its networks. A set's VMs stay where they are; the rest go one per host, to the hosts with fewest of that
-   set, then fewest in all. The conductor holds the same caps whatever the seam answers,
+   set, then fewest in all, then the least busy one, and last to one that lacks the CPU for such a sandbox
+   ([placement.md](placement.md), "Where a sandbox gets its CPU"). The conductor holds the same caps whatever the seam answers,
    never plans one on the sandbox network, and keeps these sets apart from the sandbox network's: their own key
    (`db.net_warm_key`: host, template, size, project, network, groups), counts (`db.warm_network_rows`; `warm_counts`
    leaves them out), pauses after failed builds (`_net_backoff`, per set whatever the host, never published as a host's

@@ -39,7 +39,7 @@ Sources (code): `etc/systemd/sandredu-*.service`, `kolla/ansible/roles/sandredu/
   Agent: RabbitMQ, Placement, Neutron and Glance (service credentials in `[placement]`, `[neutron]`, `[glance]`),
   `/dev/kvm`, cgroup v2, the host's Open vSwitch with `ovn-controller`, and `ip`, `nft`, `mkfs.ext4`, `ovs-vsctl`
   (code: `sandredu/cmd/agent.py:24-48`, `sandredu/agent/network.py:641-705`, `sandredu/agent/templates.py:65`).
-  The vmm reads no configuration file, only `--socket` and `--log-dir` (code: `sandredu/cmd/vmm.py`). It keeps
+  The vmm reads no configuration file, only its command line and `SANDREDU_VMM_*` variables (code: `sandredu/cmd/vmm.py`). It keeps
   `[agent] vmm_standby` (2) owner processes started ahead of need with sandredu imported, a number the agent sends it
   at every report, so a sandbox's owner process skips the interpreter's start and the imports: an owner start took
   22.8 ms instead of 79.9 ms on the bare host (measured, `tools/shim_start_bench.py --launcher vmm`, RUNLOG
@@ -99,7 +99,7 @@ generated from `sandredu/conf/__init__.py`). "Read by" says where an option must
 |---|---|---|---|
 | `[seam] driver` | `default` | API, conductor | `remote` lets a model service decide (redu.md) |
 | `[seam] warm_per_template` | `2` | conductor | warm VMs per template and host; a template's `--warm N` wins (code: `sandredu/seam/default.py`, `DefaultSeam.warm_targets`) |
-| `[seam] warm_max_per_template` | `0` (off) | conductor | grow warm sets with demand up to this many per host (proposal P21, opt-in): over the hosts that are up and hold the template, the fewest warm VMs in all whose Erlang loss at the template's load is within `warm_cold_share`, shared out over those hosts, never fewer than the fixed count on each; a set grows to at most two more than are ready, and one above its target stays while demand lasts; see "How many warm VMs" below |
+| `[seam] warm_max_per_template` | `0` (off) | conductor | grow warm sets with demand up to this many per host (proposal P21, opt-in): over the hosts that are up and hold the template, the fewest warm VMs in all whose Erlang loss at the template's load is within `warm_cold_share`, shared out over those hosts, never fewer than the fixed count on each, and where it does not come out even one more where a sandbox should go by its CPU ([placement.md](../placement.md#where-a-sandbox-gets-its-cpu)); a set grows to at most two more than are ready, and one above its target stays while demand lasts; see "How many warm VMs" below |
 | `[seam] warm_cold_share`, `warm_window_s`, `warm_refill_s` | `0.05`, `300`, `2.0` | conductor | the cold share to aim for; the window over which warm planning counts a template's creates in the database (warm claims and cold creates of its own size on the default network, every conductor's; also what a remote seam gets as `recent_claims` and `recent_misses`); about how long a claimed warm VM takes to come back |
 | `[seam] default_vcpus`, `default_memory_mb`, `default_disk_gb` | `1`, `512`, `4` | API, conductor | size when neither the request nor the template gives one |
 | `[conductor] warm_plan_interval` | `10` | conductor | seconds between warm plans |
@@ -149,8 +149,10 @@ hosts each keep a warm set, so a template's create rate is shared between them.
 | `[agent] max_sandboxes` | `200` | agent | `CUSTOM_SANDREDU_SLOT` inventory |
 | `[agent] disk_gb` | `100` | agent | `CUSTOM_SANDREDU_DISK_GB` inventory |
 | `[placement] capacity_mode` | `shared` | agent, conductor | `shared`, `partition` or `dedicated` (section 6); only `shared` has run on a real host. Hosts may use different modes: each agent reports its own, and the conductor asks Placement once per mode its usable hosts use and books each host in its own classes (issue #21; before it the conductor used its own mode for every host, so a host in another mode was never offered). Agents put `CUSTOM_SANDREDU_MODE_<MODE>` on their provider, and with several modes in use each query forbids the others (docs/placement.md). An agent from before that reports no mode and counts as the conductor's; upgrade every agent before mixing modes |
-| `[placement] book_vcpus` | `true` | conductor | shared mode: `false` books a sandbox's memory, disk and slot and no `VCPU` on Nova's compute node (decision D24), so sandboxes leave the node's vCPUs to Nova's VMs; the reconcile rewrites older bookings. Set it alike on every conductor, only once all of them run a release that has it, and after `[agent] sandboxes_cpu_share` ([placement.md](../placement.md#no-vcpu-booking-and-one-cpu-cap-per-host)) |
-| `[agent] sandboxes_cpu_share` | `0` (no cap) | agent | all of a host's sandboxes together at most this share of its CPU threads (0.5 of 12 threads: 6 CPUs), never less than one CPU: the cpu.max of the VMs' parent cgroup, which sandredu-vmm writes when the agent reports; `GET /v1/hosts` shows it as `capacity.sandboxes_cpu_max` (null: not known, such as with a vmm from before it). Needs `shim_launcher = vmm` |
+| `[placement] book_vcpus` | `true` | conductor | shared mode: `false` books a sandbox's memory, disk and slot and no `VCPU` on Nova's compute node (decision D24), so sandboxes leave the node's vCPUs to Nova's VMs; the reconcile rewrites older bookings. Set it alike on every conductor, only once all of them run a release that has it, and after `[agent] sandboxes_cpu_weight` is in effect on every host ([placement.md](../placement.md#no-vcpu-booking)) |
+| `[agent] sandboxes_cpu_weight` | `10` | agent | what all of a host's sandboxes together get of a CPU that others want too, against the 100 each of Nova's VMs, the containers and the host's services: they use all the CPU those leave and give way to them ([placement.md](../placement.md#novas-vms-first)). In effect where sandredu-vmm has the VMs in a cgroup of their own (`--vms-cgroup`, as the Kolla role does); `GET /v1/hosts` shows it as `capacity.sandboxes_cpu_weight`, null where it is not |
+| `[agent] sandboxes_cpu_share` | `0` (no cap) | agent | for hosts where the weight is not in effect: all of a host's sandboxes together at most this share of its CPU threads (0.5 of 12 threads: 6 CPUs), never less than one CPU, also when nothing else runs there: the cpu.max of the VMs' parent cgroup, which sandredu-vmm writes when the agent reports; `GET /v1/hosts` shows it as `capacity.sandboxes_cpu_max` (null: not known, such as with a vmm from before it). Needs `shim_launcher = vmm` |
+| `[seam] place_by_cpu` | `true` | API, conductor | a new sandbox goes where it gets the CPU it asks for, if it can where the template is ready and every thread at work has a core of its own, else to the least busy host ([placement.md](../placement.md#where-a-sandbox-gets-its-cpu)); one from a snapshot chooses so between the snapshot's host and those with a copy. `false`: a warm VM, then free memory decides, and a snapshot's own host. Alike on both |
 | `[placement] partition_vcpus`, `partition_memory_mb` | `0` | agent | the slice for `partition` (required) and `dedicated` (0: the whole host); `CUSTOM_SANDREDU_VCPU` has allocation ratio 4 |
 | `[placement] reserved_host_memory_mb` | `4096` | agent | `dedicated` with `partition_memory_mb = 0`: memory kept for the host |
 | `[placement] allocation_project` | `owner` | conductor | `owner` or `service`: who owns a claimed sandbox's allocation (section 5) |
@@ -201,6 +203,7 @@ first command 46.9 ms instead of 64.7 ms on Firecracker (report.md section 2).
 | `[firecracker] use_jailer` | `false` | agent | chroot, uid 42500, seccomp and a cgroup per VM; turn it on |
 | `[firecracker] cgroup_limits`, `memory_overhead_mb` | `true`, `128` | agent | with the jailer only: `cpu.max` = vCPUs, `memory.max` = guest + overhead |
 | `[firecracker] volume_slots` | `0` | agent | Cinder volumes one sandbox can have: placeholder drives in every snapshot (a change builds new snapshots); the Kolla role sets 2 when Cinder is enabled. With `[cinder]` (the agent's service credentials, `my_ip`): [../volumes.md](../volumes.md) |
+| `[firecracker] guest_boot_args` | none | agent | added to every sandbox kernel's command line, after the template's own (a change builds new snapshots of the templates): "Cheaper system calls in sandboxes" below |
 | `[firecracker] jailer_uid`, `jailer_gid`, `chroot_base` | `42500`, `42500`, `$state_path/jail` | agent | the uid is also an unprivileged Cloud Hypervisor's |
 | `[cloud_hypervisor] landlock`, `cgroup_limits`, `unprivileged` | `false`, `false`, `false` | agent | turn all three on (section 12) |
 | `[cloud_hypervisor] memory_restore_mode` | `CopyOnWrite` | agent | clones share the snapshot's page cache |
@@ -234,10 +237,10 @@ a change reaches VMs started after the agent restart; warm VMs keep the old sett
 | `[conductor] reconcile_interval` | `60` | conductor | expiry, stuck builds and deletes, allocation healing, template cleanup on hosts |
 | `[api] create_timeout` | `60` | API | how long a cold create waits |
 | `[api] max_exec_timeout_ms` | `3600000` | API | largest `timeout_ms` an exec may ask for (at most 24 h) |
-| `[api] max_execs_per_project` | `4` | API | execs one project may run at once per API process; one more waits up to `exec_slot_wait_ms` for a slot, then gets 429 (an exec holds a worker thread until it ends) |
-| `[api] exec_slot_wait_ms` | `2000` | API | how long that exec waits: a burst of short commands queues instead of failing (10 at once from one project got 429 before, RUNLOG 2026-11-07 11:50). At most half of `max_execs_per_project` (at least 1) wait per project; more get 429 at once, so waiters cannot take every thread |
+| `[api] max_execs_per_project` | `4` | API | execs one project may wait for at once per API process, long polls of background commands included (each holds a worker thread until it ends); one more waits up to `exec_slot_wait_ms` for a slot, then gets 429, a long poll what there is by then. More uWSGI threads do not help much: they crowd more of a project's polls into one process |
+| `[api] exec_slot_wait_ms` | `2000` | API | how long that exec waits: a burst of short commands queues instead of failing (10 at once from one project got 429 before, RUNLOG 2026-11-07 11:50). At most half of `max_execs_per_project` (at least 1) wait per project; more get 429 at once, so waiters cannot take every thread. A long poll of a background command waits as long, then answers what there is; with `0` nothing waits and it gets 429 too |
 | `[agent] max_execs_per_sandbox` | `16` | agent | execs one sandbox may run at once on its host; more get 429 (over RPC each holds a thread of the pool every sandbox on the host shares) |
-| (background commands) | | owner process | `"wait": false` execs: at most `max_execs_per_sandbox` running per sandbox (429, code `busy`), each on a guest connection of its own and a thread of the owner process; the last 1 MiB of each output stream kept per command, and the last 32 that ended (`Shim.BG_KEEP_BYTES`, `BG_FINISHED_KEPT`); a `GET .../execs/{id}` long poll waits at most 20 s and counts against `[api] max_execs_per_project` while it waits. A running one keeps the sandbox from idle pause. All of it goes with the sandbox |
+| (background commands) | | owner process | `"wait": false` execs: at most `max_execs_per_sandbox` running per sandbox (429, code `busy`), each on a guest connection of its own and a thread of the owner process; the last 1 MiB of each output stream kept per command, and the last 32 that ended (`Shim.BG_KEEP_BYTES`, `BG_FINISHED_KEPT`); a `GET .../execs/{id}` long poll waits at most 20 s and counts against `[api] max_execs_per_project` while it waits (starting one does not). A running one keeps the sandbox from idle pause. All of it goes with the sandbox |
 | `[agent] egress_non_tcp` | `dns` | agent | `dns`: besides TCP through the egress proxy, only DNS to the subnet's resolver leaves a sandbox; `all`: UDP and ICMP are routed out too, unlogged and past the rules |
 | `[oslo_middleware] max_request_body_size` | `16777216` (sandredu's default; oslo.middleware's is 114688) | API | larger request bodies get 413 before the API reads them; a file upload is also capped at 12 MiB less 64 KiB by the guest protocol frame |
 | `[data_path] max_connections` | `512` | agent | connections the data path listener keeps open at once, one thread each; more are closed at once |
@@ -336,8 +339,38 @@ Where a create's time goes is in its response (`timings`: the path, warm or cold
 | claims and execs slower than the data path allows | `[api] data_path = direct` (Kolla's default), TLS on the data path where the network is not trusted | exec over TLS 5.74 ms median against 5.42 plain (2026.2, RUNLOG 2026-11-07 23:34) | a port per agent; certificates |
 | cold creates paying the owner process's interpreter start | `[agent] vmm_standby` (2) | an owner start took 22.8 ms instead of 79.9 on the bare host | about 10 MB per waiting owner process |
 | libvirtd threads climbing on hosts shared with Nova | `[agent] park_pool_ports = true`, and `mdevctl` out of the `nova_libvirt` image | no pile-up without `mdevctl` (RUNLOG 2026-11-07 21:47); parking moves no device for sandboxes on pool ports | none known |
-| 429 from exec under many parallel commands | `[api] max_execs_per_project`, uWSGI processes and threads | | API threads held by long commands |
+| 429 from exec under many parallel commands | `[api] max_execs_per_project`, uWSGI processes (more threads each help little: they crowd more of a project's commands into one process) | with 8 commands followed at once some polls got 429 with 4 per project and process; now a poll that finds no slot answers what there is | API threads held by long commands |
 | clients' calls paying a new TCP (and TLS) connection to the API each | first the client's kept connections (redu: `SANDREDU_KEEP_ALIVE=true`); then Kolla `sandredu_api_keepalive: true`, which also keeps HAProxy's connections to the API's HTTP router (`http-keepalive`, without Kolla's `Connection: close` and `http-raw-body`) | on this PC with Kolla's HAProxy settings (Ubuntu's HAProxy 2.8.30) and the role's uWSGI settings (pip's uWSGI 2.0.31), `tools/check_api_keepalive.py`: HAProxy keeps a client's connection even while the router answers `Connection: close` (only its own connection to the router is new for each request); a request on a kept TLS connection took 0.38 ms (p50) against 14.78 ms on a new one; with `sandredu_api_keepalive` HAProxy's connection to the router is kept too, 0.28 against 0.36 ms on loopback; no failed request (RUNLOG 2026-12-02) | the timeouts stay in this order: the client's idle limit (redu: 4 s) < `haproxy_sandredu_api_keepalive_timeout` (10 s) < `sandredu_api_keepalive_idle_s` (3660 s). HAProxy 2.8 keeps the last idle connection to the router until the router closes it, so a request it sends at that very instant gets a 502 (not seen in the check). An API or HAProxy restart ends kept connections: a client may see a connection lost under a request |
+
+### Cheaper system calls in sandboxes
+
+A sandbox's kernel guards itself against faults of the CPU (Meltdown, Spectre, MDS, Retbleed and others), as every Linux
+does, and pays for it at each system call, new process and page fault. These guards keep a program in the sandbox that is
+not root from reading the sandbox's kernel or another user's programs. Every command in a sandbox runs as root ([user
+guide](../user/guide.md)), so they protect little there: a program that gave up root, a container started in it. What
+protects the host and the other sandboxes is the host's kernel and KVM, which this does not touch; a template's owner can bring
+a kernel or boot arguments of their own anyway.
+
+`[firecracker] guest_boot_args`, alike on every host, turns one or more of them off in every sandbox:
+
+- `spectre_v2=retpoline`: only the one against Retbleed, and only on CPUs that need it (Intel's Skylake generations): their
+  kernel guards with a register write at each entry (IBRS), and with this by retpolines, as on older CPUs. For hosts that
+  share a CPU ([snapshots-any-host.md](../snapshots-any-host.md), "The CPU") while one of them is older than that.
+- `mitigations=off spectre_v2=retpoline`: all but one. That one keeps what runs on the other thread of the same core,
+  which may be another VM, from steering the sandbox kernel's indirect jumps, as far as retpolines do.
+- `mitigations=off`: that one too.
+
+**Measured** on a desktop (AMD Zen 3; a sandbox of 2 vCPUs, its kernel 6.18), nine turns with other programs
+running beside, with `mitigations=off spectre_v2=retpoline`: a million small reads took 47 % less time; 1,000 processes
+31 %, new memory 30 % and `git add` with a commit 13 % less CPU; npm 7 %; compiling and hashing the same. `mitigations=off`
+alone gave no more than that. Another CPU has other guards, older Intel ones more and dearer: measure it on the hosts it is for. What it gives up is by the kernel's
+documentation, no attack was tried.
+
+What each guard is for: the kernel's
+[attack vector controls](https://docs.kernel.org/admin-guide/hw-vuln/attack_vector_controls.html); what a sandbox has:
+`grep . /sys/devices/system/cpu/vulnerabilities/*` in it. The templates' snapshots are built anew. Warm VMs from before are
+used up first; running sandboxes, and those made from users' snapshots, keep what they were started with. For one template
+alone its own `--boot-args` do it.
 
 ### Idle pause
 
@@ -454,7 +487,7 @@ in [etc/sandredu/policy.yaml.sample](../../etc/sandredu/policy.yaml.sample).
 |---|---|
 | `sandredu:sandbox:create`, `delete`, `exec`, `files`, `action` | admin, or `member` of the sandbox's project |
 | `sandredu:sandbox:list`, `get`, `events` | admin, or `reader` of the project |
-| `sandredu:sandbox:list:all_projects`, `sandredu:host:list`, `sandredu:host:update` | admin |
+| `sandredu:sandbox:list:all_projects`, `sandredu:sandbox:create:host`, `sandredu:host:list`, `sandredu:host:update` | admin |
 | `sandredu:template:create`, `delete` | admin, or `member` (private templates) |
 | `sandredu:template:get` | admin, or `reader` |
 | `sandredu:template:publicize` (also guards `local_path`) | admin |
@@ -505,7 +538,7 @@ sandredu-manage [--config-file <file>] host delete <host>   # decommission (belo
 `ConductorManager.plan_warm`, `sandredu/conductor/manager.py:563-568,623-630`; unit test `test_disable_host_drains_it`
 in `tests/unit/test_api_flow.py`):
 
-- no cold create is placed there;
+- no cold create is placed there, except an administrator's that names the host (below);
 - no new warm VMs, and the warm plan deletes the warm VMs it has: the update wakes the planning at once, so this
   happens within `warm_plan_min_gap_s`, not at the next `warm_plan_interval` (code: `API.host_update`);
 - running sandboxes keep working until they are deleted or expire (`expires_at`, one hour after create by default;
@@ -519,8 +552,14 @@ in `tests/unit/test_api_flow.py`):
 2. Wait until `openstack sandbox host list` shows `0` sandboxes on it, or delete the rest
    (`openstack sandbox list --all-projects` has a host column).
 3. Do the work: restart sandredu-vmm, upgrade, reboot.
-4. `openstack sandbox host set <host> --enable`. The planner refills the warm sets; after an agent restart the refill
-   took 16 s (measured: RUNLOG 01:35 to 01:44).
+4. Try it (below), then `openstack sandbox host set <host> --enable`. The planner refills the warm sets; after an agent
+   restart the refill took 16 s (measured: RUNLOG 01:35 to 01:44).
+
+**Trying a host before it takes sandboxes.** While a host is disabled, an administrator's create may name it, and nobody
+else's sandbox goes there meanwhile: `openstack sandbox create --template <template> --host <host>`, or `host` in the body
+of `POST /v1/sandboxes`, also with `snapshot`, and of a fork. The sandbox starts there, cold, or nowhere (503). Run a
+command in it, take a snapshot, start that there, delete all, and enable the host. No other host has to be taken out for it.
+The same field starts a snapshot on a host that has a copy of it ([snapshots-any-host.md](../snapshots-any-host.md)).
 
 **Maintenance without ending sandboxes** (decision D20, 1 Dec 2026). Before a sandredu_vmm
 image change (every agent image change brings one: the vmm runs the agent's image) or a planned reboot, save the host's
@@ -780,10 +819,10 @@ openstack allocation candidate list --resource MEMORY_MB=<mb>
   `[placement] reserved_host_memory_mb` (code: `AgentManager.partition`, commit 78bea70 for issue #1; unit-tested,
   neither mode has run on a real host; `docs/placement.md`).
 - **No vCPU booking** (decision D24, off by default): `[placement] book_vcpus = false` on the conductors stops
-  shared-mode sandboxes booking `VCPU` (their memory, disk and slot stay booked), and `[agent]
-  sandboxes_cpu_share` on the agents caps all of a host's sandboxes together. Both come after the release that
-  has them, the cap first; the reconcile rewrites older bookings within a few minutes. Rollout order and what
-  conductors that disagree do: [placement.md](../placement.md#no-vcpu-booking-and-one-cpu-cap-per-host).
+  shared-mode sandboxes booking `VCPU` (their memory, disk and slot stay booked). What keeps them from taking CPU from
+  Nova's VMs is then their weight (`[agent] sandboxes_cpu_weight`): have it in effect on every host first. The
+  reconcile rewrites older bookings within a few minutes. The rollout order: [placement.md](../placement.md#novas-vms-first);
+  what conductors that disagree do: [placement.md](../placement.md#no-vcpu-booking).
 - **Inventory changes**: the agent re-asserts its provider, inventory and traits every `[placement] heal_interval`
   (60 s), so changes of `disk_gb`, `max_sandboxes` or `engines` apply without a restart and a provider deleted by
   hand comes back (code: 78bea70; unit-tested).
@@ -1108,6 +1147,9 @@ notifications are unchanged (code:
 | `sandredu_warm_vms_on_networks` | `host` | ready warm VMs already on projects' own networks (`[seam] warm_on_networks`, docs/warm-networks.md section 11), which `sandredu_warm_vms` leaves out |
 | `sandredu_host_up` | `host` | 1 when the agent reported within `[conductor] host_down_after_s` |
 | `sandredu_host_disabled` | `host` | 1 when the host is disabled |
+| `sandredu_host_cpu` | `host`, `of` | CPUs in the host's last minute: `threads` it has, `busy` with all it runs, used by `sandboxes`; none while its agent does not say ([placement.md](../placement.md#where-a-sandbox-gets-its-cpu)) |
+| `sandredu_host_cpu_waiting` | `host` | the part of that minute, 0 to 1, in which a thread of the sandboxes there waited for a CPU (the kernel's `cpu.pressure`); none where the kernel does not count it |
+| `sandredu_host_cpu_gives_way` | `host` | 1 when the sandboxes there give way to the host's other work by their weight (`[agent] sandboxes_cpu_weight`), or have a cap; 0 when neither, so that they take CPU from Nova's VMs like any program; none while the vmm does not answer |
 | `sandredu_warm_build_failures` | `host`, `template`, `size` | failed warm builds in a row of a target whose builds are paused |
 | `sandredu_templates` | | templates that are not deleted |
 
@@ -1190,7 +1232,7 @@ after the vmm restarts (section 10), so check what a process runs before signall
 | a deleted sandbox still runs on its host | deleted while its agent was down: the row is marked deleted even when the destroy failed | none: when the agent reports again, the conductor destroys every sandbox the host runs that the database has deleted or never had (log: `runs on <host> but is deleted or unknown in the database; destroying it`; since 0b6fd84). By hand: `ps -eo pid,args \| grep '[s]andredu.cmd.shim.*<id>'` on the host, then `kill -TERM <pid>` | code: `ConductorManager.report_host`, `sandredu/conductor/manager.py:421-441`; unit-tested |
 | every RPC call (cold creates, deletes) takes at least half a second; API log lacks `using a blocking wait instead` | oslo.messaging 14.8.0 to 18.1.x (OpenStack 2024.1 to 2026.1) polls for replies every 0.5 s; sandredu replaces the wait at `rpc.init()` and logs that line once per process | check the line in the API, conductor and agent logs; `tools/measure_rpc.py` in the API container times bare calls (13 ms expected) | measured: RUNLOG 2026-11-07 11:20 to 11:29 |
 | an exec longer than a minute ends with a closed connection or 504 | a proxy on the way ends idle requests after 60 s: uWSGI's HTTP router (`http-timeout`), HAProxy (`timeout client`, `timeout server`) | the Kolla role sets all three to `sandredu_api_request_timeout` (3660 s); a manual install's load balancer needs the same; `tools/check_long_exec.py` checks a 75 s exec | measured: RUNLOG 2026-11-07 11:21, 11:30 |
-| 429 `... execs of this project are running in this API process` | the project had `[api] max_execs_per_project` execs running in one API process and none ended within `exec_slot_wait_ms` | retry; raise the cap or the API's processes if the project needs more at once | code: `API._exec_slot`; measured: RUNLOG 2026-11-07 11:50 |
+| 429 `... execs of this project are running in this API process` | the project had `[api] max_execs_per_project` execs running or followed in one API process and none ended within `exec_slot_wait_ms`, or half as many waited for that already | retry; raise the cap or the API's processes if the project needs more at once | code: `API._exec_slot`; measured: RUNLOG 2026-11-07 11:50 |
 | a create answers 500 `DBDeadlock ... Deadlock found when trying to get lock` | MariaDB chose the create's transaction as a deadlock victim | since 8f553e7 writers retry deadlocks; an older version needs the retry or a client retry | measured on MariaDB 10.11: RUNLOG 2026-11-07 11:08 |
 | every 4th exec or claim takes about 40 ms more | an agent from before ee94af3: its data path wrote headers and body in two sends without TCP_NODELAY | upgrade the agent | measured: RUNLOG 2026-11-07 11:00 to 11:06 |
 | `GET .../files` answers 413 or 501 | 413: the file is longer than one answer (8 MiB), read it with `Range`; 501: a part after offset 0 from a template whose guest agent predates ranged reads | the Python client and `openstack sandbox file get` read in parts; rebuild old templates for parts | code: `API.file_get`; measured: RUNLOG 2026-11-07 11:53 |

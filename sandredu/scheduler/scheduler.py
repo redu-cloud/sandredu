@@ -56,7 +56,10 @@ class Scheduler:
         return list(out.values())
 
     def select(self, request: seam_base.SandboxRequest, size: seam_base.SizeDecision, view: seam_base.CloudView,
-               exclude: Optional[set[str]] = None, exclude_why: str = "") -> list[seam_base.HostCandidate]:
+               exclude: Optional[set[str]] = None, exclude_why: str = "",
+               record: Any = None) -> list[seam_base.HostCandidate]:
+        """The hosts Placement offers, the one the seam likes best in front. `record` (conductor/bycpu.py): it brings `view` up
+        to date once Placement has answered, and is told whether the seam's order goes by the hosts' CPU."""
         offered = self.candidates(size, view.hosts, view.warm, request.template["id"])
         cands = [c for c in offered if not exclude or c.host not in exclude]
         # host names only on a later line: the caller's answer and a failed build's fault carry the first line, to
@@ -68,7 +71,11 @@ class Scheduler:
                                                    + (f" ({exclude_why})" if exclude_why else ""),
                                             details=f"offered: {', '.join(sorted(c.host for c in offered))}")
             raise exception.NoValidHost(reason=f"Placement returned no host for {size}")
+        if record is not None and len(cands) > 1:
+            record.look()
         decision = self.seam.place(request, size, cands, view)
+        if record is not None:
+            record.by_cpu = decision.by_cpu
         by_host = {c.host: c for c in cands}
         ordered = [by_host[h] for h in decision.hosts if h in by_host]
         if not ordered:

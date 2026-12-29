@@ -154,6 +154,17 @@ def _volumes_view(sb: dict[str, Any]) -> list[dict[str, Any]]:
 DEFAULT_BOOT_ARGS = "console=ttyS0 reboot=k panic=1 root=/dev/vda ro rootfstype=ext4 init=/sbin/sandredu-guest quiet"
 
 
+def _on_host(ctx, name: Any) -> Optional[str]:
+    """The host an admin's create names (`host`), None where it names none. The sandbox starts there, cold, or nowhere, also
+    while that host is disabled: so a host is tried before it takes anybody's sandboxes."""
+    if name is None:
+        return None
+    policy.authorize(ctx, "sandredu:sandbox:create:host")
+    if not isinstance(name, str):
+        raise exception.Invalid(reason="host must be a host's name")
+    return db.host_get(ctx, name)["name"]              # 404 where there is none
+
+
 def _check_network(ctx, network_id: Optional[str]) -> None:
     """A create may name a Neutron network other than the cloud's sandbox network. The agent creates the port with
     the service user, which may use any network, so only the caller's own networks and shared ones are allowed
@@ -1597,12 +1608,16 @@ class API:
     def sandbox_create(self, req, ctx):
         return self._create(ctx, self._body(req))
 
-    def _create(self, ctx, body: dict[str, Any], snapshot: Optional[dict[str, Any]] = None):
+    def _create(self, ctx, body: dict[str, Any], snapshot: Optional[dict[str, Any]] = None, anywhere: bool = False,
+                began: Optional[float] = None):
         """A create, from a template or (decision D14) from a snapshot: `body["snapshot"]`, or `snapshot` given by a
         fork. A sandbox made from a snapshot has the snapshot's template, engine and size, takes the cold path on the
-        host the snapshot is on, and starts from its memory and disks."""
+        host the snapshot is on or one with a copy, and starts from its memory and disks. `anywhere`: also with a warm VM of
+        a host that lacks the CPU it asks for (hoststate.ByCpu): a cold start where it has it was tried, from `began` on, and
+        was not possible."""
         t0 = time.perf_counter()
         policy.authorize(ctx, "sandredu:sandbox:create")
+        on_host = _on_host(ctx, body.get("host"))
         snap = snapshot
         if snap is None and body.get("snapshot") is not None:
             if not isinstance(body["snapshot"], str):
@@ -1715,7 +1730,7 @@ class API:
         # volumes or a snapshot. Its claim tells the agent what it asked for, and the agent checks it (_hand_over)
         preplug: Optional[dict[str, Any]] = None
         if CONF.seam.warm_on_networks and sreq.network_id and sreq.network_id != default_net and snap is None \
-                and not vol_request and not (net_request or {}).get("port"):
+                and on_host is None and not vol_request and not (net_request or {}).get("port"):
             preplug = {"network_id": sreq.network_id, "groups": (net_request or {}).get("security_groups")}
         t_checks = time.perf_counter()
         sb = None
@@ -1723,20 +1738,22 @@ class API:
         # why a create took the cold path, in its timings (with "path"): a pool miss, a failed claim or a request
         # no warm VM can serve; a create on a network of the owner's with [api] warm_network_attach tries the warm
         # path too (docs/warm-networks.md)
-        cold_reason = ("snapshot" if snap is not None else "volumes" if vol_request else
+        cold_reason = ("host" if on_host else "snapshot" if snap is not None else "volumes" if vol_request else
                        "network" if sreq.network_id and sreq.network_id != default_net and not attach else
                        "no_warm_vm")
         preplugged = False
+        orders: list[Optional[hoststate.ByCpu]] = []         # of the claims tried, which say what they left where it is
         if preplug is not None:
             # only on hosts whose agents report warm_on_networks (they check the claim); none when the hosts cannot be
             # read
             pp_hosts = hoststate.preplug_hosts(ctx)
             if pp_hosts:
+                orders.append(hoststate.by_cpu(pp_hosts, size.vcpus, anywhere))
                 pp_decision = {"size": size.__dict__, "path": "warm", "elastic": el_create, "preplugged": True,
                                **({"network": net_request} if net_request else {})}
                 sb = db.sandbox_claim_warm(ctx, template["id"], size.vcpus, size.memory_mb,
                                            {**owner, "decision": pp_decision}, hosts=pp_hosts, preplugged=preplug,
-                                           usage_check=qcheck)
+                                           usage_check=qcheck, order=orders[-1])
                 preplugged = sb is not None
         if sb is None and cold_reason == "no_warm_vm":
             # only on hosts that count as up and are not disabled: a host that stopped reporting kept its warm VMs
@@ -1744,12 +1761,15 @@ class API:
             # (no filter); none left: no warm claim. A move only on hosts whose agent reports it can (never None)
             claimable = hoststate.attach_hosts(ctx) if attach else hoststate.up_hosts(ctx)
             if claimable != []:
-                sb = db.sandbox_claim_warm(ctx, template["id"], size.vcpus, size.memory_mb, owner,
-                                           hosts=claimable or None,
-                                           usage_check=qcheck if qcheck is not None and not qcheck.ran else None)
+                orders.append(hoststate.by_cpu(claimable, size.vcpus, anywhere))
+                sb = db.sandbox_claim_warm(ctx, template["id"], size.vcpus, size.memory_mb, owner, hosts=claimable or None,
+                                           usage_check=qcheck if qcheck is not None and not qcheck.ran else None,
+                                           order=orders[-1])
             else:
                 # no host up, or (a move) none whose agent reports network_attach
                 cold_reason = "no_attach_host" if attach else "no_host_up"
+        if sb is None and any(o is not None and o.left for o in orders):
+            cold_reason = "busy_host"                         # there is a warm VM for it, left where the CPU is missing
         t_apart = 0.0
         if qcheck is not None:
             if not qcheck.ran:
@@ -1968,24 +1988,44 @@ class API:
                     timings["running_after_answer"] = True
                 sb = {**sb, **values}     # the row as written, or as it is being written, not re-read
         if sb is None:
+            wait_s = CONF.api.create_timeout - int(t0 - (began or t0))       # what a first try left of the create's time
+            end = time.time() + wait_s
             request = {"template_id": template["id"], "project_id": ctx.project_id, "user_id": ctx.user_id,
                        "name": body.get("name"), "vcpus": body.get("vcpus"), "memory_mb": body.get("memory_mb"),
                        "disk_gb": body.get("disk_gb"), "network_id": sreq.network_id, "timeout_s": timeout_s,
                        "metadata": sreq.metadata, "signals": sreq.signals, "env": body.get("env"),
                        "size": size.__dict__, "network": net_request, "volumes": vol_request,
                        # the conductor stops the build when this API process stops waiting (2 s for the answer)
-                       "deadline_unix": time.time() + CONF.api.create_timeout - 2,
+                       "deadline_unix": end - 2,
                        # its bandwidth cap (docs/net-rate.md): an older conductor would not pass it on, so the row it
                        # answers is checked below. From a snapshot also None: only then is the snapshot's cap removed
                        # (a row without the key keeps it)
                        **({"net_rate_mbit": rate} if rate is not None or snap is not None else {}),
                        # a sandbox made from a snapshot starts on the snapshot's host, from its files (decision D14)
-                       **({"snapshot_id": snap["id"], "snapshot_host": snap["host"]} if snap is not None else {})}
+                       **({"snapshot_id": snap["id"], "snapshot_host": snap["host"]} if snap is not None else {}),
+                       **({"host": on_host} if on_host else {})}
             timings["cold_reason"] = cold_reason
+            if cold_reason == "busy_host":
+                # a warm VM was left where the CPU is missing, for a start where it is not: there (a conductor from before
+                # this goes by its own order) and in half of the time, else that warm VM. The id: for a failed start's row
+                request.update(with_cpu=True, id=str(uuid.uuid4()), deadline_unix=end - wait_s / 2)
             try:
-                sb = self.conductor.create_sandbox(ctx, request, timeout=CONF.api.create_timeout)
-            except exception.NoValidHost:
-                if failed_delete is None:
+                sb = self.conductor.create_sandbox(ctx, request, timeout=wait_s)
+            except Exception as e:
+                none = isinstance(e, exception.NoValidHost)
+                if cold_reason == "busy_host":
+                    # no host had room, or the start failed: raised when that is the caller's fault, when it may be running
+                    # (no answer), when a port of the owner's may still be bound to it, and when no time is left. An owner
+                    # process's error has a word for a code (shim/client.py)
+                    code = getattr(e, "code", None)
+                    if not none and (isinstance(code, int) and code < 500 or isinstance(e, messaging.MessageDeliveryFailure)
+                                     or (net_request or {}).get("port") or end - time.time() < CONF.api.create_timeout / 6):
+                        raise
+                    LOG.info("no cold start where the sandbox would get its CPU (%s): a warm VM on a host that lacks it "
+                             "will do", type(e).__name__)
+                    self._after_answer(self._delete_first_try, ctx, request["id"])
+                    return self._create(ctx, body, snapshot, anywhere=True, began=t0)
+                if not none or failed_delete is None:
                     raise
                 # the failed warm VM's room, freed by its delete (the synchronous delete gave it before the cold
                 # build): once that delete is done, one more try within the create's deadline
@@ -2012,17 +2052,19 @@ class API:
                 sb = self.conductor.create_sandbox(ctx, request, timeout=int(left) + 2)
             timings["path"] = "cold"
             timings["conductor"] = sb.get("timings")
-            if rate is not None and (sb.get("decision") or {}).get("net_rate_mbit") != rate:
-                # a conductor from before caps built it without the cap (its agent was never asked): never answered as
-                # capped. Deleted, and the create fails
-                LOG.warning("sandbox %s: built without its bandwidth cap of %s Mbit/s (a conductor older than "
-                            "net_rate_mbit); deleting it", sb["id"], rate)
+            lacks = "with its bandwidth cap (net_rate_mbit)" if rate is not None and \
+                (sb.get("decision") or {}).get("net_rate_mbit") != rate else \
+                "on the host it names" if on_host and sb.get("host") != on_host else None
+            if lacks:
+                # a conductor from before caps built it without the cap (its agent was never asked), one from before
+                # `host` anywhere: never answered as asked for. Deleted, and the create fails
+                LOG.warning("sandbox %s: not built %s (a conductor older than that); deleting it", sb["id"], lacks)
                 try:
                     self.conductor.delete_sandbox(ctx, sb["id"])
                 except Exception:  # noqa: BLE001 - the reconciler removes it
-                    LOG.warning("deleting sandbox %s, built without its cap, failed", sb["id"], exc_info=True)
-                raise exception.SandreduException("the sandbox could not be built with its bandwidth cap "
-                                                  "(net_rate_mbit): the service is being upgraded; retry later")
+                    LOG.warning("deleting sandbox %s, not built %s, failed", sb["id"], lacks, exc_info=True)
+                raise exception.SandreduException(f"the sandbox could not be built {lacks}: the service is being upgraded; "
+                                                  "retry later")
             if timeout_s == NO_END and sb.get("expires_at") is not None:
                 # a conductor from before D20 read timeout_s 0 as "the default" and gave the row an end: taken away
                 # here, under the row's own status, before anyone is told it has one
@@ -2063,7 +2105,9 @@ class API:
             t_first = time.perf_counter()
             first_result = self._first_exec_apart(ctx, sb, first)
             timings["first_exec_ms"] = round((time.perf_counter() - t_first) * 1000, 2)
-        timings["api_total_ms"] = round((time.perf_counter() - t0) * 1000, 2)
+        if began is not None:
+            timings["cold_tried_first_ms"] = round((t0 - began) * 1000, 2)
+        timings["api_total_ms"] = round((time.perf_counter() - (began or t0)) * 1000, 2)
         timings["api_phases"] = reqtimer.snapshot()
         self._where[sb["id"]] = (sb["host"], sb["project_id"])
         view = sandbox_view(sb, timings, ctx)
@@ -2103,6 +2147,14 @@ class API:
         # holds a running-write thread
         self._after_answer(self.conductor.post_claim, ctx, sid)
 
+    def _delete_first_try(self, ctx, sid: str) -> None:
+        """The row of a start that failed and whose create made another sandbox. There is none when no host was found."""
+        try:
+            db.sandbox_get(ctx, sid)
+            self.conductor.delete_sandbox(ctx, sid)
+        except exception.SandboxNotFound:
+            pass
+
     @staticmethod
     def _secrets_body(value: Any, env: Optional[dict[str, str]]) -> list[dict[str, Any]]:
         """`secrets` of a create or of the action: checked as the owner process checks them (docs/secrets.md), their
@@ -2133,16 +2185,23 @@ class API:
         return exception.Conflict(reason="the sandbox's secrets could not be set", error_code="secrets_failed")
 
     @contextlib.contextmanager
-    def _exec_slot(self, project_id: str):
+    def _exec_slot(self, project_id: str, poll_ms: Optional[int] = None):
         """An exec holds this worker thread until it ends (timeout_ms up to max_exec_timeout_ms): one project's long
         commands could hold every thread of the process (security review, finding 6). At most
         [api] max_execs_per_project at once per project in this process. One more waits up to
         [api] exec_slot_wait_ms for a slot, so a burst of short commands queues for a moment instead of failing
         (10 creates and execs at once from one project got 429 on 2026-11-07, RUNLOG 11:50); then 429. A waiter
         holds a thread too, so at most half the cap waits per project: one project's long commands and waiters
-        together still leave threads to the others (found by review, 2026-11-07)."""
-        limit = CONF.api.max_execs_per_project
-        deadline = time.monotonic() + CONF.api.exec_slot_wait_ms / 1000
+        together still leave threads to the others (found by review, 2026-11-07).
+
+        `poll_ms`: how long a poll of a background command wants to wait for more of it. It holds a slot as an exec does,
+        but when none came free in the time above (or in its own, if that is less) it is not refused: False is yielded, and
+        it answers what there is now, as at the end of any wait. (With eight commands of one project followed at once some
+        polls got 429, and their client then paused for seconds.) One that finds
+        the waiting places taken too gets 429: answered at once, it would be back at once."""
+        limit, wait_ms = CONF.api.max_execs_per_project, CONF.api.exec_slot_wait_ms
+        deadline = time.monotonic() + (wait_ms if poll_ms is None else min(wait_ms, poll_ms)) / 1000
+        held = True
 
         def too_many():
             return exception.TooManyRequests(
@@ -2160,7 +2219,10 @@ class API:
                         while self._execs.get(project_id, 0) >= limit:
                             left = deadline - time.monotonic()
                             if left <= 0:
-                                raise too_many()
+                                if poll_ms is None or not wait_ms:
+                                    raise too_many()
+                                held = False
+                                break
                             self._execs_freed.wait(left)
                     finally:
                         reqtimer.add("slot", time.perf_counter() - waited_from, count=1)
@@ -2170,11 +2232,13 @@ class API:
                         self._exec_waiters[project_id] = n
                     else:
                         self._exec_waiters.pop(project_id, None)
-            self._execs[project_id] = self._execs.get(project_id, 0) + 1
+            if held:
+                self._execs[project_id] = self._execs.get(project_id, 0) + 1
         try:
-            yield
+            yield held
         finally:
-            self._give_exec_slot(project_id)
+            if held:
+                self._give_exec_slot(project_id)
 
     def _take_exec_slot_now(self, project_id: str) -> bool:
         """One of the project's exec slots in this process if one is free now, without waiting (a create's first
@@ -2337,13 +2401,13 @@ class API:
         if not isinstance(wait, bool):
             raise exception.Invalid(reason="wait must be true or false")
         if not wait:
-            # a background command (P17): 202 at once; without timeout_ms it runs until it ends or is killed
+            # a background command (P17): 202 at once; without timeout_ms it runs until it ends or is killed. No slot: it
+            # holds this thread no longer than a file's call does
             timeout_ms = _int(body.get("timeout_ms"), "timeout_ms", 1, CONF.api.max_exec_timeout_ms)
-            with self._exec_slot(ctx.project_id):
-                r = self._waking(ctx, sid, host, "exec", lambda: self.agent.exec_start(
-                    ctx, host, sid, argv=argv, env=body.get("env"), cwd=body.get("cwd"),
-                    stdin_b64=(base64.b64encode(stdin.encode()).decode() if isinstance(stdin, str) else None),
-                    timeout_ms=timeout_ms, request_id=ctx.request_id))
+            r = self._waking(ctx, sid, host, "exec", lambda: self.agent.exec_start(
+                ctx, host, sid, argv=argv, env=body.get("env"), cwd=body.get("cwd"),
+                stdin_b64=(base64.b64encode(stdin.encode()).decode() if isinstance(stdin, str) else None),
+                timeout_ms=timeout_ms, request_id=ctx.request_id))
             return _json(202, {"exec": _exec_view(r)})
         timeout_ms = (_int(body.get("timeout_ms"), "timeout_ms", 1, CONF.api.max_exec_timeout_ms)
                       or CONF.api.default_exec_timeout_ms)
@@ -2365,17 +2429,19 @@ class API:
     def exec_show(self, req, ctx, sid, xid):
         """A background command and its output after `stdout_offset` and `stderr_offset` (bytes, from the
         command's first byte; give the `*_next` of the last answer). `wait_ms` (at most 20000) waits for output past
-        them or the end: a client streams the output this way."""
+        them or the end: a client streams the output this way. It can answer sooner with nothing new, when more commands
+        of the project are run and followed here at once than there are slots for (_exec_slot)."""
         host, _ = self._where_is(ctx, sid, "sandredu:sandbox:exec")
         offsets = {k: _int(req.params.get(k), k, 0) or 0 for k in ("stdout_offset", "stderr_offset")}
         wait_ms = _int(req.params.get("wait_ms"), "wait_ms", 0, 20000) or 0
-        call = lambda: self.agent.exec_get(ctx, host, sid, xid, wait_ms=wait_ms,  # noqa: E731
-                                           max_bytes=CONF.api.max_output_bytes, **offsets)
+        call = lambda ms: self.agent.exec_get(ctx, host, sid, xid, wait_ms=ms,  # noqa: E731
+                                              max_bytes=CONF.api.max_output_bytes, **offsets)
         if wait_ms:
-            with self._exec_slot(ctx.project_id):        # a long poll holds a worker as an exec does
-                r = call()
+            t0 = time.monotonic()
+            with self._exec_slot(ctx.project_id, poll_ms=wait_ms) as held:       # a long poll holds a worker as an exec does
+                r = call(max(0, wait_ms - int((time.monotonic() - t0) * 1000)) if held else 0)
         else:
-            r = call()
+            r = call(0)
         return _json(200, {"exec": _exec_view(r)})
 
     def exec_kill(self, req, ctx, sid, xid):
@@ -3297,11 +3363,12 @@ class API:
         # the parent's bandwidth cap (docs/net-rate.md), unless the body names one (null: none), as its rules and idle
         # pause: a fork of a capped sandbox is never uncapped by leaving the field out. Checked before the snapshot
         rate = _net_rate(body) if "net_rate_mbit" in body else (parent.get("decision") or {}).get("net_rate_mbit")
+        _on_host(ctx, body.get("host"))
         t0 = time.perf_counter()
         snap = self._take_snapshot(ctx, sid, f"fork of {sid}", counted=False, rule="sandredu:sandbox:fork")
         t_snap = time.perf_counter()
         child = {"snapshot": snap["id"], "metadata": meta, "net_rate_mbit": rate,
-                 **{k: body[k] for k in ("name", "timeout_s", "env", "signals") if body.get(k) is not None}}
+                 **{k: body[k] for k in ("name", "timeout_s", "env", "signals", "host") if body.get(k) is not None}}
         default_net = CONF.neutron.sandbox_network_id or None
         if parent.get("network_id") and parent["network_id"] != default_net:
             child["network_id"] = parent["network_id"]
@@ -4029,11 +4096,27 @@ class API:
         lines += ["# HELP sandredu_host_up 1 when the host's agent reported within [conductor] host_down_after_s.",
                   "# TYPE sandredu_host_up gauge",
                   "# HELP sandredu_host_disabled 1 when the host is disabled (drained).",
-                  "# TYPE sandredu_host_disabled gauge"]
+                  "# TYPE sandredu_host_disabled gauge",
+                  "# HELP sandredu_host_cpu CPUs of a host in its last minute: threads, busy (all it runs), sandboxes.",
+                  "# TYPE sandredu_host_cpu gauge",
+                  "# HELP sandredu_host_cpu_waiting Part of the last minute the sandboxes' threads waited for a CPU.",
+                  "# TYPE sandredu_host_cpu_waiting gauge",
+                  "# HELP sandredu_host_cpu_gives_way 1 when the host's sandboxes give way to its other work by their weight, "
+                  "or have a cap; 0 when neither.",
+                  "# TYPE sandredu_host_cpu_gives_way gauge"]
         for h in db.host_list(ctx):
             name = esc(h["name"])
             lines.append(f'sandredu_host_up{{host="{name}"}} {1 if host_is_up(h) else 0}')
             lines.append(f'sandredu_host_disabled{{host="{name}"}} {1 if h.get("disabled") else 0}')
+            has = (h.get("capacity") or {}) if host_is_up(h) else {}
+            if has.get("sandboxes_cpu_max") and "sandboxes_cpu_weight" in has:       # its vmm answered, and is of this release
+                gives = has["sandboxes_cpu_weight"] is not None or not has["sandboxes_cpu_max"].startswith("max")
+                lines.append(f'sandredu_host_cpu_gives_way{{host="{name}"}} {1 if gives else 0}')
+            cpu = has.get("cpu")
+            if cpu:
+                lines += [f'sandredu_host_cpu{{host="{name}",of="{k}"}} {cpu[k]}' for k in ("threads", "busy", "sandboxes")]
+                if cpu.get("waiting") is not None:
+                    lines.append(f'sandredu_host_cpu_waiting{{host="{name}"}} {cpu["waiting"]}')
         lines += ["# HELP sandredu_warm_build_failures Failed warm builds in a row for a host, template and size whose "
                   "builds are paused (the conductor retries at retry_at, hosts API).",
                   "# TYPE sandredu_warm_build_failures gauge"]

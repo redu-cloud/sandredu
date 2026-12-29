@@ -50,6 +50,9 @@ class HostCandidate:
 class PlaceDecision:
     hosts: list[str]                       # in order of preference; the first that claims wins
     reason: str = ""
+    # the order goes by the CPU a sandbox gets on each host ([seam] place_by_cpu), so creates of the same moment may change it
+    # among themselves; False: it is taken as it is
+    by_cpu: bool = False
 
 
 @dataclasses.dataclass
@@ -88,6 +91,17 @@ class CloudView:
     # ready and being built, by db.net_warm_key (host, template_id, vcpus, memory_mb, project, network, groups key)
     network_demand: list[dict[str, Any]] = dataclasses.field(default_factory=list)
     network_warm: dict[tuple, int] = dataclasses.field(default_factory=dict)
+    # with [seam] place_by_cpu: host -> (vCPUs of the sandboxes running there, of those among them started a moment ago);
+    # db.host_vcpus. None: not by CPU (a host that is up and enabled does not say what its CPUs do)
+    load: Optional[dict[str, tuple[int, int]]] = None
+    # creates from a snapshot only: the hosts that copy its whole disk for each sandbox, since their disks share no blocks
+    # (capacity.shared_disks): seconds of their disk instead of milliseconds
+    whole_copy: frozenset[str] = frozenset()
+    # creates from a template only: the hosts that have it ready to start from at this size (hoststate.has_template). On
+    # another one the first start boots its guest, after the image was downloaded if need be: seconds, once per host
+    template_on: frozenset[str] = frozenset()
+    # warm planning only: (host, template_id, vcpus, memory_mb) of warm VMs that found no room there a moment ago
+    no_room: frozenset[tuple[str, str, int, int]] = frozenset()
 
 
 def min_memory_mb() -> int:
@@ -147,7 +161,9 @@ def network_targets(view: CloudView) -> list[WarmTarget]:
     host nor [seam] warm_network_max_per_project for one project, and only at the template's own size (the seam's view
     of it): such VMs are never billed and never count against the project's quota (security review of 2 Dec 2026,
     finding 1). A set's VMs stay on the hosts they are on (no rebuild to spread them); the rest go one per host, to the
-    hosts with fewest of this set and then fewest in all. Busier sets choose first."""
+    hosts with fewest of this set, then fewest in all, then the least busy one, and last to one that lacks the CPU for
+    such a sandbox (a claim leaves its VM there: hoststate.ByCpu). Busier sets choose first."""
+    from sandredu.common import hostcpu
     from sandredu.common.hoststate import host_is_up
     from sandredu.conf import CONF
     from sandredu.db.api import groups_key
@@ -177,6 +193,10 @@ def network_targets(view: CloudView) -> list[WarmTarget]:
         mine = [h["name"] for h in hosts if engine in (h.get("engines") or [])]
         if not mine:
             continue
+        cpu = {}                                    # whether such a sandbox lacks CPU there, and how busy the host then is
+        for h in hosts:
+            got = hostcpu.after(h, view.load.get(h["name"], (0, 0)), int(d["vcpus"])) if view.load is not None else None
+            cpu[h["name"]] = (got[0] >= hostcpu.LACKS, round(got[1], 2)) if got else (False, 0.0)
         raw = d.get("groups")
         groups = None if raw is None else tuple(sorted(str(g) for g in raw))
         gk = groups_key(None if raw is None else list(raw))
@@ -195,7 +215,7 @@ def network_targets(view: CloudView) -> list[WarmTarget]:
             free = [h for h in mine if load[h] < per_host]
             if not free:
                 break
-            h = min(free, key=lambda h: (counts.get(h, 0), load[h], h))
+            h = min(free, key=lambda h: (cpu[h][0], counts.get(h, 0), load[h], cpu[h][1], h))
             counts[h] = counts.get(h, 0) + 1
             load[h] += 1
         projects[d["project_id"]] = projects.get(d["project_id"], 0) + sum(counts.values())

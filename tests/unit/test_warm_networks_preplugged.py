@@ -130,6 +130,48 @@ def test_a_create_on_the_network_claims_a_vm_already_there_with_no_move(pstack):
     assert agent.engines["fake"].guests[b["id"]].claimed
 
 
+def test_its_claim_chooses_a_host_by_its_cpu(pstack, monkeypatch):
+    app, asked = pstack["app"], []
+    _first_on_network(app)
+    assert pstack["conductor"].plan_warm()["created"] >= 2
+    made = {r["id"] for r in _wait_preplugged(2)}
+    class Order:
+        left = set()
+
+        def __init__(self, *a):
+            self.a = a
+
+        def __call__(self, load, have, any_that_does=False):         # with row locks it asks for both orders
+            any_that_does or asked.append((*self.a, load, have))
+            return sorted(have)
+    monkeypatch.setattr(hoststate, "by_cpu", Order)
+    st, body = call(app, "POST", "/v1/sandboxes", {"template": "g", "network_id": NET, "security_groups": ["web"]})
+    assert st == 201 and body["sandbox"]["id"] in made
+    assert asked == [(["node1"], 1, False, {"node1": (1, 1)}, {"node1"})]    # by what runs there as it claims: the first one
+
+
+@pytest.mark.parametrize("left", [(1, 0), (0, 1), (0, 0)])
+def test_a_vm_left_on_a_busy_host_is_said_whichever_claim_left_it(pstack, monkeypatch, left):
+    # two claims are tried: a VM on the project's network, then any other, which would be moved there
+    app, asked = pstack["app"], []
+    _first_on_network(app)
+    assert pstack["conductor"].plan_warm()["created"] >= 2
+    _wait_preplugged(2)
+
+    class Order:
+        def __init__(self, names, vcpus, anywhere=False):
+            self.left = {"node1"} if not anywhere and left[len(asked)] else set()
+            asked.append(anywhere)
+
+        def __call__(self, load, have, any_that_does=False):
+            return []
+    monkeypatch.setattr(hoststate, "by_cpu", Order)
+    st, body = call(app, "POST", "/v1/sandboxes", {"template": "g", "network_id": NET, "security_groups": ["web"]})
+    # left there: a start where the CPU is free comes first (here is no such host), then a warm VM on any host
+    assert st == 201 and asked == [False, False] + [True, True] * any(left), body
+    assert ("cold_tried_first_ms" in body["sandbox"]["timings"]) == any(left)
+
+
 def test_creates_with_other_groups_no_groups_or_another_project_never_take_one(pstack, neutron):  # noqa: F811
     app, conductor = pstack["app"], pstack["conductor"]
     _first_on_network(app)
@@ -176,6 +218,22 @@ def test_the_sets_go_when_the_projects_last_sandbox_there_ends(pstack):
     agent.drain()
     assert gone <= {c[0] for c in pstack["net"].cleaned}
     assert not any(s in agent.netinfo for s in gone)
+
+
+def test_the_sets_are_built_again_for_another_cpu(pstack, monkeypatch):
+    app, agent, conductor = pstack["app"], pstack["agent"], pstack["conductor"]
+    _first_on_network(app)
+    conductor.plan_warm()
+    old = {r["id"] for r in _wait_preplugged(2)}
+    conductor.plan_warm()
+    assert {r["id"] for r in _preplugged()} == old
+    # [firecracker] cpu_template turned on
+    monkeypatch.setattr(agent.engines["fake"], "host_fingerprint", lambda: "fc1.17.0-cpu-0123456789ab")
+    agent.report()
+    conductor.plan_warm()
+    new = {r["id"] for r in _wait_preplugged(2)}
+    conductor.plan_warm()
+    assert not new & old and {r["id"] for r in _preplugged(("warm", "building"))} == new
 
 
 def test_turning_the_option_off_removes_the_sets(pstack):
@@ -437,6 +495,26 @@ def test_network_targets_cap_per_set_and_per_host_and_keep_vms_where_they_are():
     assert sum(n for _, p, _, n in got if p == "p1") == 3 and sum(n for _, p, _, n in got if p == "p2") == 1
 
 
+def test_network_targets_go_where_the_cpu_is():
+    def host(name, busy):
+        h = _host(name)
+        return {**h, "capacity": {**h["capacity"], "cpu": {"threads": 12, "busy": busy, "sandboxes": 0.0, "waiting": 0.0}}}
+
+    def where(per_set, load, *busy, **kw):
+        CONF.set_override("warm_per_network", per_set, group="seam")
+        v = _view([host(f"h{i + 1}", b) for i, b in enumerate(busy)], [_demand("p1", NET)], **kw)
+        v.load = load
+        return {t.host: t.count for t in base.network_targets(v)}
+    CONF.set_override("warm_on_networks", True, group="seam")
+    assert where(2, {}, 5.0, 1.0, 3.0) == {"h2": 1, "h3": 1}
+    assert where(2, {"h2": (6, 6)}, 5.0, 1.0, 3.0) == {"h1": 1, "h3": 1}              # what was started there a moment ago
+    assert where(3, {}, 11.9, 1.0, 3.0) == {"h2": 2, "h3": 1}                         # none where it would lack the CPU
+    assert where(3, {}, 11.9, 11.9, 11.9) == {"h1": 1, "h2": 1, "h3": 1}
+    assert where(2, None, 5.0, 1.0, 3.0) == {"h1": 1, "h2": 1}                        # not by CPU: by name
+    gk = db.groups_key(None)                                                          # and none is moved
+    assert where(1, {}, 11.9, 1.0, network_warm={("h1", "t1", 2, 1024, "p1", NET, gk): 1}) == {"h1": 1}
+
+
 def test_a_set_on_a_network_is_never_summed_with_the_sandbox_networks():
     CONF.set_override("min_memory_mb", 2048, group="seam")
     ts = [base.WarmTarget(host="h1", template_id="t1", vcpus=2, memory_mb=1024, count=2),
@@ -525,6 +603,8 @@ def test_the_migration_adds_the_columns_and_swaps_the_index_on_a_database_from_b
     assert subprocess.run(run + ["sync"], capture_output=True, text=True).returncode == 0
     engine = sa.create_engine(url)
     with engine.begin() as c:                                  # as a 0016 database looks
+        c.execute(sa.text("DROP TABLE snapshot_copies"))
+        c.execute(sa.text("DROP INDEX sandboxes_warm_host_idx"))
         c.execute(sa.text("DROP INDEX sandboxes_warm_net_idx"))
         c.execute(sa.text("CREATE INDEX sandboxes_warm_idx ON sandboxes (status, template_id, vcpus, memory_mb)"))
         c.execute(sa.text("ALTER TABLE sandboxes DROP COLUMN warm_groups"))
@@ -538,7 +618,8 @@ def test_the_migration_adds_the_columns_and_swaps_the_index_on_a_database_from_b
     idx = {i["name"]: i["column_names"] for i in insp.get_indexes("sandboxes")}
     assert idx["sandboxes_warm_net_idx"] == ["status", "template_id", "vcpus", "memory_mb", "warm_project_id",
                                              "network_id", "warm_groups"]
-    assert "sandboxes_warm_idx" not in idx
+    assert idx["sandboxes_warm_host_idx"] == ["status", "template_id", "vcpus", "memory_mb", "warm_project_id", "host"]
+    assert "sandboxes_warm_idx" not in idx and insp.has_table("snapshot_copies")
     # down to 0016 and up again, through Alembic as `db sync` drives it (the CLI has no downgrade)
     import pathlib
 
@@ -556,11 +637,11 @@ def test_the_migration_adds_the_columns_and_swaps_the_index_on_a_database_from_b
     assert not {"warm_project_id", "warm_groups"} & {c["name"] for c in insp.get_columns("sandboxes")}
     idx = {i["name"]: i["column_names"] for i in insp.get_indexes("sandboxes")}
     assert idx["sandboxes_warm_idx"] == ["status", "template_id", "vcpus", "memory_mb"]
-    assert "sandboxes_warm_net_idx" not in idx
+    assert not {"sandboxes_warm_net_idx", "sandboxes_warm_host_idx"} & set(idx) and not insp.has_table("snapshot_copies")
     r = subprocess.run(run + ["sync"], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-2000:]
     insp = sa.inspect(sa.create_engine(url))
-    assert "sandboxes_warm_net_idx" in {i["name"] for i in insp.get_indexes("sandboxes")}
+    assert {"sandboxes_warm_net_idx", "sandboxes_warm_host_idx"} <= {i["name"] for i in insp.get_indexes("sandboxes")}
 
 
 # -- the cache of the caller's checks ------------------------------------------------------------------------------

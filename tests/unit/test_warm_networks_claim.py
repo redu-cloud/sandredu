@@ -212,7 +212,8 @@ def test_attach_refused_gives_the_vm_back_and_the_create_goes_cold(wstack):
     assert (row["status"], row["project_id"], row["network_id"]) == ("warm", None, "shared-net")
     # its decision is its own build record again (what the claim kept under "built"), nothing of the claim's: no
     # path, no network (review of 27 Nov, finding 5: with none, the warm plans took it for a stale VM)
-    assert row["decision"] == {"warm": True, "reason": "a claim given back", "elastic": None, "image_generation": None}
+    assert row["decision"] == {"warm": True, "reason": "a claim given back", "elastic": None, "image_generation": None,
+                               "fingerprint": agent.engines["fake"].host_fingerprint()}
     assert agent.netinfo[taken].network_id == "shared-net" and taken not in [c[0] for c in net.cleaned]
     # its owner process never heard of the claim: still warm and paused, nothing claimed in the guest
     assert agent.shims.client(taken).call("status")["state"] == "warm"

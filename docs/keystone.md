@@ -31,7 +31,7 @@ sandredu's defaults (`sandredu/common/policies.py`) use the project personas:
 |---|---|
 | `sandredu:sandbox:create`, `delete`, `exec`, `files`, `action` | admin, or `member` of the sandbox's project |
 | `sandredu:sandbox:get`, `list`, `events` | admin, or `reader` of the project |
-| `sandredu:sandbox:list:all_projects`, `sandredu:host:list` | admin |
+| `sandredu:sandbox:list:all_projects`, `sandredu:sandbox:create:host`, `sandredu:host:list` | admin |
 | `sandredu:template:create`/`delete` | admin or member (private templates); `publicize` and `local_path` admin only |
 
 Another project's sandbox answers 404, not 403 (no existence leak), as Nova does for servers. Tested:

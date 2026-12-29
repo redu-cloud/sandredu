@@ -1,24 +1,98 @@
 # Changelog
 
 All notable changes to sandredu. Measured numbers come from the single-node test cloud (OpenStack 2026.2 by
-Kolla-Ansible in a 4-vCPU libvirt VM on a desktop); how each was measured is in RUNLOG.md and
-[docs/report.md](docs/report.md).
+Kolla-Ansible in a 4-vCPU libvirt VM on a desktop) unless an entry says otherwise; how each was measured is in
+RUNLOG.md and [docs/report.md](docs/report.md).
 
 ## Unreleased
+
+### Nova's VMs first on a host's CPUs, and sandboxes use all they leave (on in the Kolla role)
+- A host's sandboxes had one fixed cap together, so several that worked at once were slow on an idle host too. Now their VMs
+  run in a cgroup of their own beside Nova's, with a weight of 10 against 100 (`[agent] sandboxes_cpu_weight`, `sandredu-vmm
+  --vms-cgroup`): a CPU nothing else wants is theirs, and where one of their threads and one of a VM of Nova's want the same
+  CPU, the VM's gets up to ten parts of eleven. With 0 they get only what nothing else wants (`cpu.idle`). With eight real
+  microVMs at work at once each piece of work took 21 to 42 % less time than under a cap of half the host's CPUs, and one
+  alone at most 5 % longer; light work of two or four that the cap did not hold back took up to 14 % longer in the middle of
+  five runs, which differ by as much. Of Nova's VMs those that are half busy get less done while four or more sandboxes work:
+  71 to 75 % of the same alone, under the cap 76 to 84; light ones lose nothing by it, and those that always want a CPU gain.
+  Starts of sandboxes give way too: beside VMs that want every CPU, and beside two that are half busy, one takes about twice
+  as long as under the cap (1.8 to 2.5 times, measured on a busy desktop).
+- What a host does not have no weight can give: four or five sandboxes of 2 vCPUs at work fill one of 8 to 12 threads. More
+  at work at once need more hosts, which the next entry is about.
+- `sandredu_host_cpu_gives_way` in `/metrics` and the alert `SandreduSandboxesDoNotGiveWay`, for a host where neither the
+  weight nor a cap is in effect; the agent logs a warning there.
+- The Kolla role gives `sandredu_vmm` the host's cgroup namespace and `/sys/fs/cgroup` for it, as `nova_libvirt` has them
+  (`sandredu_vms_cgroup`; empty: as before). A deploy recreates that container, as every new image does: save or drain the
+  host's sandboxes first.
+- `[agent] sandboxes_cpu_share` stays, for hosts without that cgroup. Where it is set, the cap still holds: check
+  `capacity.sandboxes_cpu_weight` in `GET /v1/hosts` on every host, then take it away. docs/placement.md, "Nova's VMs first".
+
+### A sandbox goes where it gets its CPU (`[seam] place_by_cpu`, on by default)
+- Sandboxes book no CPU, so by free memory alone they piled up on one host and slowed each other down while others had
+  nothing to do. A new sandbox now goes to a host where it gets all the CPU it asks for: of those to one that has its
+  template ready while every thread at work there has a core of its own, else to the least busy one (the first start of a
+  template on a further host takes seconds, once); free memory decides between equal ones. A sandbox made from a snapshot
+  chooses so between the snapshot's own host and those with a copy (`[snapshots] copies`); hosts that copy its whole disk for
+  each start, since their disks share no blocks, come after the others. When every host is full they spread by how many share
+  each.
+- Starts of the same moment see each other, creates and claims of warm VMs alike: eight at once from one snapshot start four
+  and four on two equal hosts. A create writes its row with the host's row locked before it books, so Placement is asked and
+  booked once as before; a claim counts and chooses in its own transaction. The database part of a create takes 9 ms instead
+  of 5 (alone), 16 instead of 6 (the middle one of 8 at once), 37 instead of 7 (24) and 147 instead of 16 (100); a claim 7,
+  13 and 24 instead of 6, 6 and 10 (four equal hosts, MariaDB, 0.4 ms put in for each round trip and 3 ms for each commit).
+- Warm VMs are where the CPU is. The next one of a set that grows with demand (`[seam] warm_max_per_template`) is made on the
+  host where the next sandbox should run, no longer on the first by name, where sandboxes made one after the other all ran.
+  One on a host that lacks the CPU is left there while the sandbox can start on another that has it and has its template
+  ready (`cold_reason` `busy_host`); when there is no such host, or that start fails, the sandbox takes it after all. Started
+  cold, a sandbox has no direct command endpoint (docs/direct.md). Starts from a snapshot and with volumes, which no warm VM
+  can serve, no longer make sets grow.
+- `capacity.cpu` in `GET /v1/hosts` (threads, busy, what the sandboxes use, how much of the time one of them waited for a
+  CPU), `sandredu_host_cpu` and `sandredu_host_cpu_waiting` in `/metrics`, the alerts `SandreduSandboxesWaitForCpu` and
+  `SandreduHostDoesNotSayItsCpu`.
+- It begins once every host that is up says what its CPUs do (its agent and its sandredu-vmm run this version); until then,
+  and with `sandredu_place_by_cpu: "no"` in the Kolla role, the order is the old one. docs/placement.md, "Where a sandbox
+  gets its CPU".
+
+### Many background commands followed at once
+- A long poll of a background command that finds all of the project's `[api] max_execs_per_project` slots taken answers after
+  `[api] exec_slot_wait_ms` with what there is, as at the end of any wait, where it got 429 before: with eight followed at
+  once some polls were refused, and the client paused for seconds each time. Starting a background
+  command needs no slot any more. More polls than may wait for a slot still get 429, and so does an exec that is waited for.
+
+### An administrator names the host of a sandbox
+- `host` in a create, in a start from a snapshot and in a fork, and `openstack sandbox create --host`: the sandbox starts on
+  that host or nowhere, also while the host is disabled. So a host is tried before it takes anybody's sandboxes, where all
+  the others had to be disabled for it, and a snapshot is started where a copy of it is. For admins only (new policy
+  `sandredu:sandbox:create:host`). docs/admin/operator-guide.md, section 3.
+
+### The CLI's terminal says why it was refused
+- A message that came in one packet with the server's answer to the websocket's upgrade was read only with the next one, or
+  lost: "too many terminals" showed as "connection lost". The CLI reads it now.
+
+### Cheaper system calls in sandboxes (off by default)
+- `[firecracker] guest_boot_args`: added to the kernel command line of every template's VM. With `mitigations=off
+  spectre_v2=retpoline` a sandbox's kernel no longer guards itself against CPU faults at every system call, which protects
+  little where every command runs as root: a million small reads took 47 % less time on an AMD desktop, 1,000 processes 31 %
+  less CPU, compiling and hashing the same. What it gives up, and what is not measured: docs/admin/operator-guide.md,
+  "Cheaper system calls in sandboxes".
 
 ### Snapshots that start on any host (both options off by default)
 - `[firecracker] cpu_template`: the sandboxes of every host get one CPU, what all of the hosts have. `sandredu-manage cpu
   show` prints what a host can give, `sandredu-manage cpu common` makes the template of all of them. A host that lacks
   something of it says so and keeps its own CPU. The guest's clock is kvm-clock then, right on every host, and a template
   whose guest measured its timer wrong at boot (a busy host) is booted again. A change builds
-  the templates' snapshots anew; snapshots taken before start on their own host, as before.
+  the templates' snapshots anew, and replaces the warm VMs built for the CPU before; snapshots taken before start on their
+  own host, as before.
 - `[snapshots] copies`: each user snapshot is copied to that many other hosts in the background (`copy_mb_s`,
-  `copy_keep_free_percent`), over TLS with a certificate each agent makes for itself, tried there once. Sandboxes start on
-  the snapshot's own host, and on one with a copy when that is down, disabled or full. No start waits for a copy. Deletes remove every copy, `size_bytes` stays the
-  snapshot's, `sandredu-manage host delete` keeps the snapshots that have a copy.
-- Migration `0018_snapshot_copies` (one new table). `sandredu-manage db stamp REVISION`, for going back to a release that
-  does not know it (docs/snapshots-any-host.md, "Going back"). `capacity.snapshot_copies` in `GET /v1/hosts`; `copies` for admins in
-  `GET /v1/snapshots/{id}`.
+  `copy_keep_free_percent`), over TLS with a certificate each agent makes for itself, tried there once; hosts whose disks
+  share blocks get them before the others. Sandboxes start on the snapshot's own host or on one with a copy, wherever they
+  get their CPU (above). No start waits for a copy. Deletes remove every copy, `size_bytes` stays the snapshot's,
+  `sandredu-manage host delete` keeps the snapshots that have a copy.
+- Snapshots from before `cpu_template`, and every snapshot taken of a sandbox that started from one of them, keep their own
+  host's CPU: they start there only and never get a copy. Take them anew from a sandbox made of a template.
+- Migration `0018_snapshot_copies` (one new table, one index on `sandboxes`). `sandredu-manage db stamp REVISION`, for going
+  back to a release that does not know it (docs/snapshots-any-host.md, "Going back"). `capacity.snapshot_copies` in `GET
+  /v1/hosts`; `copies` for admins in `GET /v1/snapshots/{id}`.
 - Firecracker patch 0002 (`firecracker/README.md`): a restore on a host that cannot scale the TSC, or whose KVM has fewer
   registers, and elastic sandboxes' memory region where a 39-bit CPU reaches it. The version it reports is the same.
 - Kolla role: `sandredu_cpu_template`, `sandredu_snapshot_copies`, `sandredu_snapshot_copy_mb_s`,
@@ -52,7 +126,7 @@ Kolla-Ansible in a 4-vCPU libvirt VM on a desktop); how each was measured is in 
   `capacity.sandboxes_cpu_max`. A vmm from before the op is logged once.
 - Upgrade order: every API, conductor and agent (with its vmm) first, then the share on the agents, then
   `book_vcpus = false` on every conductor: a conductor from before refuses resizes of sandboxes booked without `VCPU`
-  (docs/placement.md, section "No vCPU booking, and one CPU cap per host").
+  (docs/placement.md, section "No vCPU booking").
 
 ### Warm VMs already on a project's own network (2 Dec 2026, `[seam] warm_on_networks`, off by default)
 - While a project has a live sandbox on a network of its own and creates there, the warm planning keeps warm VMs of

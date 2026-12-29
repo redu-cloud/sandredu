@@ -174,7 +174,9 @@ first command 17.9 / 15.6 ms ([report.md](report.md) section 2).
 ### 3.2 Cold create
 
 The API takes the cold path when no warm VM fits or the request names another network (`sandredu/api/app.py:542-552`).
-It waits for the conductor's answer up to `[api] create_timeout`, 60 s (`sandredu/conf/__init__.py:35`).
+It waits for the conductor's answer up to `[api] create_timeout`, 60 s (`sandredu/conf/__init__.py:35`). When it left a warm VM
+where it is because that host lacks the CPU, the conductor starts the sandbox only on a host that has it, in half of that time,
+and the API takes the warm VM if that is not possible.
 
 ```mermaid
 sequenceDiagram
@@ -402,7 +404,8 @@ The default seam asks for `[seam] warm_per_template` (2), or the template's `ext
 runs the template's engine, at the template's vCPUs and memory (`DefaultSeam.warm_targets`, `sandredu/seam/default.py`).
 With `[seam] warm_max_per_template` above that count (opt-in, proposal P21), it sizes each host's set from demand:
 the fewest warm VMs whose Erlang loss at the host's load (its share of the template's creates per second over
-`[seam] warm_window_s`, times `[seam] warm_refill_s`) is within `[seam] warm_cold_share` (`erlang_b`, `warm_for`).
+`[seam] warm_window_s`, times `[seam] warm_refill_s`) is within `[seam] warm_cold_share` (`erlang_b`, `warm_for`); one more,
+where they do not come out even, on the hosts that have the CPU for it ([placement.md](placement.md)).
 Warm planning counts a template's warm claims and cold creates of its own size on the default network over that
 window in the database (`ConductorManager.recent_creates`, migration 0007's index on `claimed_at`), so every
 conductor's creates count; the remote seam receives the same counts. Warm VMs have no
@@ -683,8 +686,9 @@ design notes and measured comparisons: [engines.md](engines.md).
   hostname and loopback, and runs the vsock server on port 1024, restarting it if it dies; each exec gets its own
   session and the claim's environment (`guest/src/main.rs:33-52`, `:151-185`, `:378-449`). `sandredu-vmm` moves
   itself into a leaf `vmm`, enables `cpu`, `memory` and `pids` below it and creates `sandredu/`, where VMs get
-  `sandredu/<vm id>`, in a Kolla container (own cgroup namespace) or under systemd with `Delegate=yes`
-  (`sandredu/cmd/vmm.py:14-42`, `sandredu/common/cgroups.py:1-11`). measured on the manual install: per-VM cgroups
+  `sandredu/<vm id>`, in a container with a cgroup namespace of its own or under systemd with `Delegate=yes`; with
+  `--vms-cgroup`, as in Kolla, the VMs are in `/sandredu/<vm id>` at the top of the host's tree instead, where a weight sets them
+  against Nova's VMs ([placement.md](placement.md#novas-vms-first); `sandredu/cmd/vmm.py`, `sandredu/common/cgroups.py`). measured on the manual install: per-VM cgroups
   under `/sys/fs/cgroup/system.slice/sandredu-vmm.service/sandredu/<id>` (RUNLOG 05:28 to 05:30).
 
 Template builds are confined like clones (measured, RUNLOG 06:54 and 06:59): Firecracker builds run under the
@@ -707,13 +711,14 @@ and `observe()` (`sandredu/seam/base.py:82-100`), loaded from the stevedore name
 | `observe()` | after creates and deletes | `sandredu/conductor/manager.py:187`, `:230`, `:341` |
 
 - **`default`** (`sandredu/seam/default.py`): size from the request, else the template, else `[seam]` defaults;
-  hosts with a warm VM of the shape first, then the most free memory; the warm targets of section 4.3.
-- **`remote`** (`sandredu/seam/remote.py`): a model service decides over HTTP within sandredu's latency budget.
-  `size()` applies a policy fetched every 30 s in the background and never waits for the network; `place()` and
-  `warm_targets()` ask with 200 ms and 2 s timeouts and fall back to the default; `observe()` posts batches from a
-  bounded queue; requests are HMAC-signed like the data path (`sandredu/seam/remote.py:1-19`, `:42-50`, `:109-179`).
-  Unit-tested against a fake model service ([report.md](report.md) section 1). How redu's model plugs in:
-  redu.md.
+  the hosts where the sandbox gets its CPU first, and the most free memory between equal ones: the whole order is in
+  [placement.md](placement.md#where-a-sandbox-gets-its-cpu); the warm targets of section 4.3.
+- **`remote`** (`sandredu/seam/remote.py`): a model service decides over HTTP within sandredu's latency budget. `size()`
+  applies a policy fetched every 30 s in the background and never waits for the network; `place()` and `warm_targets()` ask
+  with 200 ms and 2 s timeouts and fall back to the default; `observe()` posts batches from a bounded queue; its order is
+  taken as it is, also for creates of the same moment; requests are HMAC-signed like the data path
+  (`sandredu/seam/remote.py:1-19`, `:42-50`, `:109-179`). Unit-tested against a fake model service ([report.md](report.md)
+  section 1). How redu's model plugs in: redu.md.
 
 ## 11. Failure handling and recovery
 
@@ -784,7 +789,7 @@ vmm.sock                                          sandredu-vmm control socket ([
 Code: `sandredu/agent/templates.py:29-39`, `:45-68`, `:88-130`, `sandredu/agent/shims.py:69-85`,
 `sandredu/shim/core.py:587-594`, `sandredu/engines/firecracker.py:115-117`, `sandredu/conf/__init__.py:104`, `:201`.
 Outside the state directory: namespaces `sbx-*` and `sbt-*`, OVS interfaces with `external_ids:sandredu=1`, and
-cgroups `<vmm cgroup>/sandredu/<vm id>` (`sandredu/agent/network.py:518-573`, `:654`,
+cgroups `/sandredu/<vm id>` or `<vmm cgroup>/sandredu/<vm id>` (`sandredu/agent/network.py:518-573`, `:654`,
 `sandredu/common/cgroups.py:40-42`).
 
 **Placement**: the child provider per host and one `SANDBOX` consumer per sandbox, warm VMs included (section 5).
@@ -803,7 +808,7 @@ keystoneauth groups (`sandredu/conf/__init__.py:336-388`, `sandredu/wsgi/api.py:
 [sandredu.conf.sample](../etc/sandredu/sandredu.conf.sample) (generated by `oslo-config-generator`), every policy in
 [policy.yaml.sample](../etc/sandredu/policy.yaml.sample). `sandredu-manage` runs the database sync and operator
 helpers (`sandredu/cmd/manage.py:117-185`); `openstack sandbox ...` comes from the client plugin (`setup.cfg:38-56`).
-`sandredu-vmm` takes its socket and log directory on its command line, and owner processes get their engine options
+`sandredu-vmm` takes its socket, its log directory and the VMs' cgroup on its command line or from its environment, and owner processes get their engine options
 from the JSON file the agent writes (`sandredu/cmd/vmm.py:45-53`, `sandredu/agent/shims.py:79-85`).
 
 | Process | Kolla-Ansible container | systemd unit (manual install) |
@@ -811,7 +816,7 @@ from the JSON file the agent writes (`sandredu/cmd/vmm.py:45-53`, `sandredu/agen
 | `sandredu-api` | `sandredu_api`, uWSGI through `service-uwsgi-config`, `sandredu_api_threads` 8 and a database pool of the same size | `sandredu-api.service` with [sandredu-api-uwsgi.ini](../etc/sandredu/sandredu-api-uwsgi.ini) |
 | `sandredu-conductor` | `sandredu_conductor` | `sandredu-conductor.service` |
 | `sandredu-agent` | `sandredu_agent`, privileged, `/dev`, `/run/netns`, `/run/openvswitch` and the state directory mounted | `sandredu-agent.service`, root, `KillMode=process` |
-| `sandredu-vmm` | `sandredu_vmm`, privileged, the agent's image, no `sandredu.conf`, so a reconfigure never restarts it | `sandredu-vmm.service`, root, `Delegate=yes`, `KillMode=control-group` |
+| `sandredu-vmm` | `sandredu_vmm`, privileged, the agent's image, the host's cgroup namespace, no `sandredu.conf`, so a reconfigure never restarts it | `sandredu-vmm.service`, root, `Delegate=yes`, `KillMode=control-group` |
 
 Code: `kolla/ansible/roles/sandredu/defaults/main.yml:2-62`, `:135-160`, `:176-179`,
 `kolla/ansible/roles/sandredu/tasks/config.yml:64-86`, `etc/systemd/sandredu-agent.service:8-12`,

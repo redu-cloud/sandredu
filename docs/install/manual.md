@@ -342,6 +342,11 @@ started ahead of need (about 10 MB each), so a cold create or a warm fill does n
 number is the agent's `[agent] vmm_standby` (2), which the agent sends the vmm, so changing it means restarting
 `sandredu-agent`, not `sandredu-vmm`; `0` turns it off.
 
+On a host that also runs Nova's VMs, sandboxes should give way to them when both want the CPU: put `Slice=sandredu.slice` in
+`sandredu-vmm.service` and `CPUWeight=10` in a `sandredu.slice` of your own, or cap all sandboxes of the host together with
+`[agent] sandboxes_cpu_share`. Do not use `--vms-cgroup` here, it is for a container
+([placement.md](../placement.md#novas-vms-first)).
+
 ## Verify operation
 
 1. The host registered and Placement has its provider:

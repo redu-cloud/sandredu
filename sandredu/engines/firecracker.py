@@ -173,10 +173,12 @@ class FirecrackerEngine(base.Engine):
                  use_jailer: bool = False, jailer_uid: int = 0, jailer_gid: int = 0,
                  chroot_base: str = "/srv/jailer", log_level: str = "Warning", api_timeout: float = 10.0,
                  boot_timeout: float = 60.0, cgroup_limits: bool = True, memory_overhead_mb: int = 128,
-                 parent_cgroup: Optional[str] = None, volume_slots: int = 0, cpu_template: str = ""):
+                 parent_cgroup: Optional[str] = None, volume_slots: int = 0, cpu_template: str = "",
+                 guest_boot_args: str = ""):
         self.firecracker_bin = firecracker_bin
         self.cpu_template = cpu_template          # the file with the CPU every host's sandboxes share (common_cpu.py)
         self._cpu: Any = False                    # its content once checked here; None: this host's own CPU
+        self.guest_boot_args = " ".join(guest_boot_args.split())       # for the kernel of every template, after its own
         # placeholder drives every snapshot carries, so a restored VM can take Cinder volumes: Firecracker has no
         # block hotplug, but a running VM's drive may be pointed at another file or device (PATCH /drives,
         # firecracker@v1.17.0:docs/api_requests/patch-block.md, "a placeholder drive ... updated with the real one")
@@ -228,7 +230,8 @@ class FirecrackerEngine(base.Engine):
 
     def layout(self) -> str:
         # "wb": the slots' drives are Writeback (volume_drive); snapshots made before, with Unsafe ones, are not used
-        return f"vol{self.volume_slots}wb" if self.volume_slots else ""
+        more = f"-args{hashlib.sha256(self.guest_boot_args.encode()).hexdigest()[:8]}" if self.guest_boot_args else ""
+        return (f"vol{self.volume_slots}wb" if self.volume_slots else "") + more
 
     def common_cpu(self) -> Optional[dict[str, Any]]:
         """The CPU template for new sandboxes ([firecracker] cpu_template), once this host is known to have all of it;
@@ -407,7 +410,7 @@ class FirecrackerEngine(base.Engine):
                                      vcpus=template.vcpus, memory_mb=template.memory_mb, cgroups=False)
         try:
             api = self._wait_api(proc, api_path)
-            boot_args = template.boot_args
+            boot_args = " ".join(x for x in (template.boot_args, self.guest_boot_args) if x)
             # an elastic template (docs/elastic.md) boots at the top of its vCPU range and the floor of its memory,
             # with the rest of its memory range as a virtio-mem region (only that region plugs and unplugs; vCPUs
             # cannot be added to a running VM: /machine-config is pre-boot only)

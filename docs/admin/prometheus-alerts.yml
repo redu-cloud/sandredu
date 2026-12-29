@@ -62,6 +62,48 @@ groups:
             Look for a vmm restart or a host reboot (operator guide section 9, "sandboxes in error"). Drain a host
             before anything restarts its sandredu_vmm.
 
+      - alert: SandreduSandboxesWaitForCpu
+        # they want more CPU than Nova's VMs leave them there (or than their cap, [agent] sandboxes_cpu_share): placing by
+        # CPU found no better host, or they got busy after they started
+        expr: sandredu_host_cpu_waiting > 0.5
+        for: 15m
+        labels:
+          severity: info
+        annotations:
+          summary: "sandboxes on {{ $labels.host }} wait for a CPU"
+          description: >-
+            For 15 minutes a sandbox there waited for a CPU in more than half of the time. When it is so on every host,
+            there is no CPU left for new sandboxes: add a host. On one only: the others have no memory for a sandbox, or
+            its snapshot has no copy there (docs/placement.md, "Where a sandbox gets its CPU").
+
+      - alert: SandreduHostDoesNotSayItsCpu
+        # while one host that is up and enabled does not, no sandbox is placed by its CPU ([seam] place_by_cpu; leave this
+        # out where that is off)
+        expr: sandredu_host_up == 1 unless on (host) sandredu_host_disabled == 1 unless on (host) sandredu_host_cpu{of="threads"}
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.host }} does not say how busy its CPUs are"
+          description: >-
+            New sandboxes go by free memory on every host until it does, and pile up on one. Its agent or its sandredu-vmm is
+            of an older version, or the vmm was not restarted with the agent (docs/placement.md, "Where a sandbox gets its
+            CPU").
+
+      - alert: SandreduSandboxesDoNotGiveWay
+        # neither [agent] sandboxes_cpu_weight nor sandboxes_cpu_share is in effect there. A host whose sandredu-vmm has a
+        # systemd slice of its own with a CPUWeight (docs/placement.md, "Nova's VMs first") shows 0 too: leave it out
+        expr: sandredu_host_cpu_gives_way == 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "sandboxes on {{ $labels.host }} take CPU from Nova's VMs"
+          description: >-
+            Nothing makes the sandboxes there give way to the host's other work. The first lines of sandredu-vmm's log say
+            why it could not put the VMs into a cgroup of their own. Until that is put right, [agent] sandboxes_cpu_share
+            (0.5 is half the host's CPU threads) holds them back; it needs the agent's restart only.
+
       - alert: SandreduMetricsMissing
         # the scrape fails or the API answers without the metrics (a failing database answers 503)
         expr: absent(sandredu_templates)

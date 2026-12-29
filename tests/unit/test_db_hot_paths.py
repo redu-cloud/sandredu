@@ -1,13 +1,16 @@
 """The create and command paths' statements, built once and run on Core connections (2 Dec 2026): the same SQL as
 the ORM forms they replace, and rows with the keys and values to_dict() gives for the ORM object."""
 
+import contextlib
 import datetime
 import re
+import types
 
-from sqlalchemy import select
+import pytest
+from sqlalchemy import false, select
 from sqlalchemy.dialects import mysql
 
-from sandredu.common import context
+from sandredu.common import context, exception
 from sandredu.db import api as db, models
 
 
@@ -87,9 +90,11 @@ def test_the_index_the_claim_names_is_the_models_and_the_migrations():
     import pathlib
 
     idx = {i.name: [c.name for c in i.columns] for i in models.Sandbox.__table__.indexes}
-    assert db.WARM_INDEX in idx and idx[db.WARM_INDEX][:4] == ["status", "template_id", "vcpus", "memory_mb"]
-    mig = (pathlib.Path(db.__file__).parent / "migration" / "versions" / "0017_sandbox_warm_networks.py").read_text()
-    assert f'"{db.WARM_INDEX}"' in mig
+    versions = pathlib.Path(db.__file__).parent / "migration" / "versions"
+    for name, made_by in ((db.WARM_INDEX, "0017_sandbox_warm_networks.py"), (db.WARM_HOST_INDEX, "0018_snapshot_copies.py")):
+        assert name in idx and idx[name][:5] == ["status", "template_id", "vcpus", "memory_mb", "warm_project_id"]
+        assert f'"{name}"' in (versions / made_by).read_text()
+    assert idx[db.WARM_HOST_INDEX][5:] == ["host"]               # a pick on one host is one range of it: one row locked
 
 
 def test_a_claim_is_one_select_and_one_update(monkeypatch):
@@ -127,6 +132,136 @@ def test_a_claim_is_one_select_and_one_update(monkeypatch):
     assert claimed == {**db.sandbox_get(ctx, claimed["id"]), **{k: claimed[k] for k in ("claimed_at",)}}
 
 
+def _statements(run):
+    from sqlalchemy import event
+    seen, engine = [], db.get_engine()
+
+    def log(conn, cursor, statement, *a):
+        if statement.split()[0].upper() != "BEGIN":         # oslo.db's own BEGIN on SQLite only
+            seen.append(statement.split()[0].upper())
+    event.listen(engine, "before_cursor_execute", log)
+    try:
+        return run(), seen
+    finally:
+        event.remove(engine, "before_cursor_execute", log)
+
+
+def test_a_claim_that_chooses_its_host_makes_one_read_more():
+    # [seam] place_by_cpu: what runs on each host and where the warm VMs are, then the pick on one host and the write
+    ctx, now = context.get_admin_context(), db._now()
+    for host in ("node1", "node2", "node3", "node4"):
+        db.host_upsert(ctx, host, {})
+        _warm(ctx, host=host, **({"template_id": "t2"} if host == "node4" else {}))
+    for i, (host, vcpus, ago) in enumerate((("node1", 2, 600), ("node1", 1, 1), ("node4", 8, 1))):
+        db.sandbox_create(ctx, {"id": f"r{i}", "template_id": "t9", "engine": "fake", "host": host, "vcpus": vcpus,
+                                "memory_mb": 1, "disk_gb": 1, "status": "running", "project_id": "p2",
+                                "claimed_at": now - datetime.timedelta(seconds=ago)})
+    loads, counted = [], []
+
+    def order(load, have, any_that_does=False):
+        any_that_does or loads.append((load, have))
+        return [h for h in ("node4", "node3", "node2", "node1") if h in have]
+
+    def claim(template="t1"):
+        return db.sandbox_claim_warm(ctx, template, 1, 512, {"project_id": "p1", "decision": {}}, hosts=["node1", "node2", "node4"],
+                                     usage_check=counted.append, order=order)
+    row, seen = _statements(claim)
+    assert row["host"] == "node2" and seen == ["SELECT", "SELECT", "UPDATE"], seen
+    # node4 has no warm VM of this shape, node3 is not up
+    assert loads == [({"node1": (3, 1), "node2": (0, 0), "node3": (0, 0), "node4": (8, 8)}, {"node1", "node2"})] and len(counted) == 1
+    row, seen = _statements(claim)
+    assert row["host"] == "node1" and loads[1][0]["node2"] == (1, 1) and len(counted) == 2      # sees the one before it
+    # none left there: known from the count, no pick, no check
+    row, seen = _statements(claim)
+    assert row is None and seen == ["SELECT"] and len(counted) == 2
+
+
+def test_the_quota_is_asked_on_whichever_host_has_the_vm(monkeypatch):
+    # another claim holds the first host's warm VM: the next host's is not given without a check
+    ctx, asked, picks, real = context.get_admin_context(), [], [], db._sb_pick_stmt
+    for host in ("node1", "node2"):
+        db.host_upsert(ctx, host, {})
+        second = _warm(ctx, host=host)["id"]
+
+    def pick(*a, **kw):
+        picks.append(1)
+        return real(*a, **kw).where(false()) if len(picks) == 1 else real(*a, **kw)
+
+    def over(usage):
+        asked.append(usage)
+        raise exception.QuotaExceeded(reason="the test says so")
+    monkeypatch.setattr(db, "_sb_pick_stmt", pick)
+    with pytest.raises(exception.QuotaExceeded):
+        db.sandbox_claim_warm(ctx, "t1", 1, 512, {"project_id": "p1"}, usage_check=over, order=lambda *a: ["node1", "node2"])
+    assert len(picks) == 2 and len(asked) == 1 and db.sandbox_get(ctx, second)["status"] == "warm"
+
+
+def test_a_claim_on_a_projects_network_chooses_its_host_among_its_own():
+    ctx = context.get_admin_context()
+    own = {"warm_project_id": "p1", "network_id": "n1", "warm_groups": db.groups_key(None)}
+    _warm(ctx, host="node1")
+    _warm(ctx, host="node1", **{**own, "warm_project_id": "p2"})
+    _warm(ctx, host="node2", **own)
+
+    def claim():
+        return db.sandbox_claim_warm(ctx, "t1", 1, 512, {"project_id": "p1"}, preplugged={"network_id": "n1", "groups": None},
+                                     order=lambda load, have, *a: sorted(have))
+    assert claim()["host"] == "node2" and claim() is None
+    # nor does a claim on the sandbox network see those
+    row = db.sandbox_claim_warm(ctx, "t1", 1, 512, {"project_id": "p2"}, order=lambda load, have, *a: sorted(have))
+    assert row["host"] == "node1" and row["warm_project_id"] is None
+
+
+def test_the_pick_on_one_host_reads_its_own_index_and_locks_that_host():
+    def sql(**kw):
+        return " ".join(_sql(db._sb_pick_stmt(True, True, one=True, **kw)).split())
+    plain, alone = sql(), sql(alone=True)
+    assert f"FROM sandboxes FORCE INDEX ({db.WARM_HOST_INDEX}) WHERE" in plain and "sandboxes.host = %s" in plain
+    assert " IN " not in plain and plain.endswith("LIMIT %s FOR UPDATE SKIP LOCKED")
+    assert f"FROM hosts INNER JOIN sandboxes FORCE INDEX ({db.WARM_HOST_INDEX}) ON hosts.name = sandboxes.host WHERE" in alone
+    assert alone.partition(" WHERE ")[2] == plain.partition(" WHERE ")[2] and "hosts." not in alone.partition(" FROM ")[0]
+    # a project's own set too: read through the index without a host, one claim locked every host's of that project
+    assert f"FORCE INDEX ({db.WARM_HOST_INDEX})" in sql(preplugged=True) and f") AS {db.USAGE_LABEL}" in sql(usage=True, alone=True)
+
+
+def test_a_claim_tries_the_best_hosts_for_itself_and_then_shares_any_that_has_the_cpu(monkeypatch):
+    # as on MariaDB: the count sees the warm VMs, the locking pick passes over those that other claims hold
+    names, shared, tried = [f"n{i}" for i in range(6)], db._sb_pick_stmt(True, False, one=True), []
+
+    def order(load, have, any_that_does=False):
+        return [n for n in (names[::-1] if any_that_does else names) if n in have]
+
+    def one(rows, order=order):
+        class Conn:
+            dialect = mysql.dialect()
+
+            def execute(self, stmt, params=None):
+                if stmt is not db._claim_hosts_stmt(False):
+                    tried.append((params["host"], stmt is not shared))
+                return types.SimpleNamespace(all=lambda: rows if stmt is db._claim_hosts_stmt(False) else [])
+        writer = types.SimpleNamespace(connection=types.SimpleNamespace(using=lambda ctx: contextlib.nullcontext(Conn())))
+        monkeypatch.setattr(db, "_main", types.SimpleNamespace(writer=writer))
+        tried.clear()
+        return db._claim_warm_once(None, "t1", 1, 512, {"project_id": "p1"}, None, order=order)
+    # none on n1: a host without a warm VM is not asked
+    assert one([(n, 2, 0, n != "n1") for n in names]) == (None, True)
+    assert db.CLAIM_ALONE == 4 and tried == [(n, True) for n in ("n0", "n2", "n3", "n4")] + [
+        (n, False) for n in ("n5", "n4", "n3", "n2", "n0")]
+    # it tries again only while a warm VM it counted is held, and not for one the order leaves where it is
+    assert one([("n0", 2, 0, 0)]) == (None, False) and tried == []
+    assert one([("n0", 2, 0, 1)], lambda *a: []) == (None, False) and tried == []
+
+
+def test_how_long_a_claim_waits_before_it_tries_again(monkeypatch):
+    waits = []
+    monkeypatch.setattr(db, "_claim_warm_once", lambda *a, **kw: (None, True))
+    monkeypatch.setattr(db.time, "sleep", waits.append)
+    monkeypatch.setattr(db.random, "uniform", lambda a, b: b)
+    for order in (None, lambda load: []):
+        assert db.sandbox_claim_warm(context.get_admin_context(), "t1", 1, 512, {"project_id": "p1"}, order=order) is None
+    assert [round(w * 1000, 1) for w in waits] == [10, 20, 30, 40, 3, 6, 9, 12]
+
+
 def test_the_folded_count_is_the_one_project_usage_makes():
     # every status the count holds and none it does not, other projects' rows apart, on the same project's pick
     ctx = context.get_admin_context()
@@ -159,7 +294,7 @@ def test_the_check_goes_to_the_attempt_that_finds_a_warm_vm(monkeypatch):
     # every warm VM held by claims in flight: the first attempt checked nothing, so the next one carries the check
     calls = []
 
-    def attempts(ctx, template_id, vcpus, memory_mb, values, hosts, net=None, usage_check=None):
+    def attempts(ctx, template_id, vcpus, memory_mb, values, hosts, net=None, usage_check=None, order=None):
         calls.append(usage_check)
         if len(calls) < 3:
             return None, True                    # all held: nothing taken, nothing checked
@@ -195,7 +330,7 @@ def test_a_usage_check_runs_once_when_the_claim_tries_again(monkeypatch):
     # a claim that found every warm VM held by claims in flight tries again; the quota was counted by the first try
     calls = []
 
-    def once(ctx, template_id, vcpus, memory_mb, values, hosts, net=None, usage_check=None):
+    def once(ctx, template_id, vcpus, memory_mb, values, hosts, net=None, usage_check=None, order=None):
         calls.append(usage_check)
         if usage_check is not None:
             usage_check({"sandboxes": 0})

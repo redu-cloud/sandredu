@@ -18,6 +18,8 @@ in a tree without `.git`, set `PBR_VERSION=0.2.0`.
 
 ```
 .venv/bin/python -m pytest -q -p no:cacheprovider tests
+# the same on MariaDB, as a cloud has it (locks and index hints are for MariaDB only); each test makes and drops its database:
+SANDREDU_TEST_DB=mysql+pymysql://root:PASSWORD@127.0.0.1:3306 .venv/bin/python -m pytest -q -p no:cacheprovider tests
 ```
 
 or with tox, as in other OpenStack projects: `tox -e py3` (unit), `tox -e functional`, `tox -e pep8` (ruff and the

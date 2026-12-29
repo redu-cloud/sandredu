@@ -10,7 +10,9 @@ import types
 
 import pytest
 
+from sandredu.agent.manager import engine_options
 from sandredu.cmd import manage
+from sandredu.conf import CONF
 from sandredu.engines import base, common_cpu
 from sandredu.engines import firecracker as fc
 from tests.unit import test_elastic
@@ -275,6 +277,20 @@ def test_a_template_whose_guest_measured_its_timer_wrong_is_booted_again(tmp_pat
     assert len(args) == boots and len(warmed) == 1 and (tmp_path / "snap" / "snapshot.json").exists()
     assert ("lapic=notscdeadline tsc=unstable" in args[0]) is (scales is False)
     assert sum("timer is" in r.getMessage() for r in caplog.records) == warned
+
+
+@pytest.mark.parametrize("more, args", [("", "console=ttyS0"), (" mitigations=off  quiet", "console=ttyS0 mitigations=off quiet")])
+def test_the_hosts_own_boot_args_come_after_the_templates(tmp_path, monkeypatch, more, args):
+    # [firecracker] guest_boot_args: as set on the host, for every template built there; before what the engine needs itself
+    CONF.set_override("guest_boot_args", more, "firecracker")
+    try:
+        options = engine_options("firecracker")
+    finally:
+        CONF.clear_override("guest_boot_args", "firecracker")
+    monkeypatch.setattr(test_elastic, "FirecrackerEngine", lambda: fc.FirecrackerEngine(**options))
+    _, api, _ = test_elastic._build(tmp_path, monkeypatch, {"elastic": {
+        "max_vcpus": 4, "min_memory_mb": 512, "max_memory_mb": 2000}})
+    assert [c[2]["boot_args"] for c in api.calls if c[1] == "/boot-source"] == [args + " memhp_default_state=online_movable"]
 
 
 LAPIC = b"Clock Event Device: lapic\n"

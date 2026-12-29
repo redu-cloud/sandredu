@@ -7,7 +7,8 @@ started with. Two options take both limits away. No start waits for either of th
 - **One CPU for every sandbox** (`[firecracker] cpu_template`): every host gives its sandboxes the same CPU, the one that
   all of them have.
 - **Copies made ahead** (`[snapshots] copies`): each new snapshot is copied to that many other hosts in the background. A
-  sandbox from it starts on any host that has it, wherever there is room.
+  sandbox from it starts on any host that has it, where it gets the most CPU. With one less than there are hosts, many
+  sandboxes from one snapshot use the CPUs of all of them.
 
 Firecracker only, as user snapshots are.
 
@@ -21,8 +22,14 @@ Firecracker only, as user snapshots are.
 4. `[snapshots] copies` on every host, the conductors' included, for example 1 (Kolla: `sandredu_snapshot_copies`). The
    data path has to be on (`[agent] data_path_port`, `[data_path] secret`).
 
-**The template's change builds every template's snapshot anew** on each host, as a new Firecracker does; warm VMs are
-replaced over the next warm plans.
+**The template's change builds every template's snapshot anew** on each host, as a new Firecracker does. Warm VMs built
+for the CPU before are replaced over the next warm plans, once their host says its new fingerprint: each warm VM's
+row keeps the one it was built for (`decision.fingerprint`; a release that did not record it had only the hosts' own CPUs).
+
+**Snapshots from before never get a copy.** Each keeps the CPU its sandbox was started with, so it starts on its own host
+only, as before. The same goes for every snapshot taken later of a sandbox that started from one of them: the CPU goes along
+from snapshot to snapshot. To have a snapshot that starts on any host, make its sandbox anew from a template and take the
+snapshot of that.
 
 `GET /v1/hosts` then shows the same `fingerprints` for every host (`fc<version>-cpu-<12 hex digits>`). A host that lacks
 something of the template logs an error that names it and goes on with its own CPU and fingerprint: its sandboxes work,
@@ -55,6 +62,22 @@ What it costs: a feature that only some hosts have is in no sandbox, and mitigat
 everywhere. Compare `cpu show` of the hosts before turning it on. Two that Intel's older CPUs lack: AVX-512, and SMAP,
 which protects a guest's kernel from the guest's own programs (not one sandbox from another).
 
+**Measure system calls on every host before turning it on.** When one host's CPU says that its return predictor may fall back
+on the others (RSBA in `IA32_ARCH_CAPABILITIES`: Intel's Skylake generations), the shared one says so on every host. A
+guest's kernel then counts it among those open to Retbleed and guards with IBRS, a register write at each entry, instead of
+retpolines, on an older host too, which does not need it. On such an older one (kernel 6.18, 2 vCPUs, two runs of five
+turns, the middle) a million small reads took 51 and 53 % longer than with the host's own CPU, 1,000 processes 55 and 56 %,
+git 44 and 22 %, npm 19 and 14 %; hosts that guard that way already showed no difference beyond the noise.
+`[firecracker] guest_boot_args = spectre_v2=retpoline`, alike on every host, brings the retpolines back: small reads 2 % less
+than with the older host's own CPU, processes 7 %, git 10 % and npm 7 % more (two measurements of the same guards differed by
+up to 8 %); on the others small reads 13 to 29 % less. On those the guard against Retbleed goes, and one against BHI comes,
+which IBRS does not give ("BHI: Vulnerable" with it). The others stay ([operator guide](admin/operator-guide.md), "Cheaper
+system calls in sandboxes").
+
+**A guest knows a weakness by what the shared CPU says and by its model number**, which is that of the host with the fewest
+features. One that Linux knows by the model alone, and only of a newer host's (ITS, for example), is not guarded against in
+the guest. Compare what `grep . /sys/devices/system/cpu/vulnerabilities/*` says in a sandbox on each host before and after.
+
 ## The clock
 
 Linux reads time from the CPU's cycle counter (the TSC) when the CPU says it keeps one rate for good. Two hosts' rates
@@ -80,27 +103,34 @@ difference after its snapshot started on another host.
 ## The copies
 
 Every 15 seconds the leading conductor (`copy_snapshots`) looks for available snapshots with fewer copies than
-`[snapshots] copies`, the newest first. A copy goes to an enabled host with the snapshot's fingerprint that has the most
-room; each host makes or gives one at a time. A failed one is tried again after 5 minutes, then after twice as long each
-time. A fork's snapshot, which lives for seconds, gets none.
+`[snapshots] copies`, the newest first. A copy goes to an enabled host with the snapshot's fingerprint: to one whose disks
+share blocks before one that copies a whole disk for each start ([shared-disks.md](admin/shared-disks.md)), and of those to
+the one with the most room. Each host makes or gives one at a time, and a snapshot waits for a host that shares blocks and
+is only busy with another copy: a copy stays where it was made. A failed one is tried again after 5 minutes, then after
+twice as long each time. A fork's snapshot, which lives for seconds, gets none.
 
 - **Room.** A host gets no copy that leaves less than `copy_keep_free_percent` (35) of its state filesystem free. When 5
   percent less than that is free, it gives up its oldest copy, one each pass. The snapshot itself never goes, and a copy
   whose snapshot's own host is down stays, however short the room: it may be all there is.
-- **Speed.** At most `copy_mb_s` (40) MB a second, written to the disk as it comes. Holes in the files stay holes, and the
-  root filesystem is not sent when it is a Glance image: the new host links its own.
+- **Speed.** At most `copy_mb_s` (40) MB a second, written to the disk as it comes: 4.6 GB, a used sandbox of 4 GB, take
+  about two minutes, and a second copy comes after the first. Until one is ready every start is on the snapshot's own host.
+  Holes in the files stay holes, and the root filesystem is not sent when it is a Glance image: the new host links its own.
 - **Ready** means tried: the new host loads the copy into a VM that never runs. Only then do starts go there. A copy whose
   files are gone from its host is made again, once the snapshot's own host is up.
-- **Start.** A create from a snapshot goes to its own host. When that is down, disabled or full, it goes to a host with a
-  ready copy: each is asked first whether the copy still starts there (one that does not is left out, not removed), and
-  one whose disks do not share blocks
-  ([shared-disks.md](admin/shared-disks.md)), where every start writes a whole disk, only while it has room.
+- **Start.** A create from a snapshot goes to its own host or to one with a ready copy, whichever has the CPU for it
+  ([placement.md](placement.md), "Where a sandbox gets its CPU"). With `[seam] place_by_cpu` off, or while a host does not
+  say how busy it is, it goes to a copy only when the snapshot's own host is down, disabled or full. The host of a copy is
+  asked first whether that still starts there (one that does not is left out, not removed), and one whose disks do not
+  share blocks ([shared-disks.md](admin/shared-disks.md)), where every start writes a whole disk, is taken only while it has
+  room.
 - **Delete** removes the snapshot and every copy. A host that was down meanwhile removes its own once it reports it.
 - **A decommissioned host** (`sandredu-manage host delete`): its snapshots with a ready copy live on there.
 - **Usage**: `size_bytes` is the snapshot's, whatever copies there are.
 - **`copies = 0` again** makes no new ones. Those there are stay, and go with their snapshot or when room is short.
 
-Admins see the copies in `GET /v1/snapshots/{id}` (`copies`: `host`, `status` copying, ready or failed, `fault`).
+Admins see the copies in `GET /v1/snapshots/{id}` (`copies`: `host`, `status` copying, ready or failed, `fault`), and start
+the snapshot on the host of any of them by naming it (`{"snapshot": "<id>", "host": "<host>"}`): the way to see that each
+works.
 
 ## Between two hosts
 

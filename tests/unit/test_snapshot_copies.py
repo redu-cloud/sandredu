@@ -172,6 +172,60 @@ def test_a_fork_and_a_snapshot_of_another_cpu_get_no_copy(hosts):
     assert _copy(hosts) == 1
 
 
+def test_a_copy_goes_where_a_start_need_not_copy_the_disk_then_where_the_most_room_is(hosts, monkeypatch):
+    s = _snapshot(hosts)
+    ctx, there = context.get_admin_context(), _other(s["host"])
+    row = next(x for x in db.host_list(ctx) if x["name"] == there)
+    for name, shares, free in (("node3", True, 60), ("node4", True, 70), ("node5", False, 99), ("node6", None, 98)):
+        db.host_upsert(ctx, name, {"engines": row["engines"], "fingerprints": row["fingerprints"], "capacity": {
+            **row["capacity"], "shared_disks": shares, "state_disk": {"total_bytes": 100 * GB, "free_bytes": free * GB}}})
+    db.host_update(ctx, there, {"disabled": True})
+    asked = []
+    monkeypatch.setattr(hosts["conductor"], "_begin_copy", lambda ctx, s, name: asked.append(name) or False)
+    for gone in ("node4", "node3", "node5", "node6"):
+        hosts["conductor"].copy_snapshots()
+        db.host_update(ctx, gone, {"disabled": True})
+    assert asked == ["node4", "node3", "node5", "node6"]
+
+
+def test_a_snapshot_waits_for_a_good_host_that_is_only_busy(hosts, monkeypatch):
+    # a copy stays where it was made: twelve snapshots at once had 8 of their 24 copies on the one host that shares nothing
+    s, ctx = _snapshot(hosts), context.get_admin_context()
+    there = _other(s["host"])
+    row = next(x for x in db.host_list(ctx) if x["name"] == there)
+    for name, shares in (("node3", True), ("node4", True), ("node5", False)):
+        db.host_upsert(ctx, name, {"engines": row["engines"], "fingerprints": row["fingerprints"], "capacity": {
+            **row["capacity"], "shared_disks": shares, "state_disk": {"total_bytes": 100 * GB, "free_bytes": 90 * GB}}})
+    db.host_update(ctx, there, {"disabled": True})
+    for sid, at in (("one", "node3"), ("two", "node4")):             # copies of others under way
+        db.snapshot_create(ctx, {**{k: s[k] for k in (
+            "engine", "host_fingerprint", "template_id", "sandbox_id", "project_id", "user_id", "vcpus", "memory_mb", "disk_gb")},
+            "id": sid, "host": "elsewhere", "status": "available"})
+        assert db.snapshot_copy_begin(ctx, sid, at)
+    asked = []
+    monkeypatch.setattr(hosts["conductor"], "_begin_copy", lambda ctx, s, name: asked.append((s["id"], name)) or False)
+
+    def one_pass():
+        asked.clear()
+        hosts["conductor"].copy_snapshots()
+        return asked
+    assert one_pass() == []                                          # both good ones are busy: not the third
+    db.host_update(ctx, "node4", {"disabled": True})
+    assert one_pass() == []                                          # one is
+    db.snapshot_copy_end(ctx, "one", "node3", None)
+    assert one_pass() == [(s["id"], "node3")]                        # its turn
+    db.host_update(ctx, "node3", {"disabled": True})
+    assert one_pass() == [(s["id"], "node5")]                        # none of them takes it: then the third
+    db.host_update(ctx, "node3", {"disabled": False, "fingerprints": {}})
+    db.host_update(ctx, "node4", {"disabled": False, "fingerprints": {}})
+    assert one_pass() == [(s["id"], "node5")]                        # nor will: busy or not, theirs is another CPU
+    db.host_update(ctx, "node3", {"fingerprints": row["fingerprints"], "capacity": {
+        **row["capacity"], "shared_disks": False, "state_disk": {"total_bytes": 100 * GB, "free_bytes": 99 * GB}}})
+    assert one_pass() == [(s["id"], "node3")]                        # of two that share nothing the one with more room
+    assert db.snapshot_copy_begin(ctx, "two", "node3")
+    assert one_pass() == [(s["id"], "node5")]                        # and no waiting for that one: it is no better
+
+
 def test_the_newest_goes_first_one_at_a_time(hosts):
     first, second = _snapshot(hosts), _snapshot(hosts)
     ctx = context.get_admin_context()
@@ -227,8 +281,7 @@ def test_a_copy_that_does_not_start_any_more_is_not_tried_twice(hosts, monkeypat
         _full(hosts, here)
         assert _start(hosts, s["id"])[2] == there
     else:                                                          # its engine is back: so is the copy
-        monkeypatch.undo()
-        agent.engines["fake"].starts = lambda snap: True
+        monkeypatch.setattr(agent.engines["fake"], "starts", lambda snap: True)
         assert _start(hosts, s["id"])[2] == there and _rows(s["id"])[there]["status"] == "ready"
 
 
@@ -506,8 +559,9 @@ def test_a_failed_copy_leaves_no_files_and_is_tried_again_later(hosts, monkeypat
     assert _copy(hosts) == 1 and _rows(s["id"])[there]["attempts"] == 2
     _later(s["id"], there, seconds=c.COPY_RETRY_S + 1)
     assert _copy(hosts) == 0                                       # twice as long after the second
-    monkeypatch.undo()
+    monkeypatch.delattr(engine, "try_load")
     _later(s["id"], there, seconds=2 * c.COPY_RETRY_S + 1)
+    assert _copy(hosts) == 1 and _rows(s["id"])[there]["status"] == "ready"
 
 
 def test_a_copy_whose_host_went_silent_is_given_up_and_a_late_word_changes_nothing(hosts, monkeypatch):

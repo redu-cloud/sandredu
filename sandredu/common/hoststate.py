@@ -5,11 +5,12 @@ read; an answer that a host is down is always confirmed with a fresh read."""
 from __future__ import annotations
 
 import datetime
+import random
 import threading
 import time
 from typing import Any, Optional
 
-from sandredu.common import exception, later
+from sandredu.common import exception, hostcpu, later
 from sandredu.conf import CONF
 
 TTL_S = 30.0
@@ -41,6 +42,12 @@ def volume_slots(host: dict[str, Any], engine: str) -> int:
     return int(((host.get("capacity") or {}).get("volume_slots") or {}).get(engine) or 0)
 
 
+def has_template(host: dict[str, Any], template_id: str, vcpus: int, memory_mb: int) -> bool:
+    """Whether the host, as its agent last reported, has the template ready to start from at this size: a snapshot of its
+    booted guest (agent/templates.py, snapshot_key, whose names these are)."""
+    return any(name.startswith(f"{template_id[:8]}-{vcpus}c{memory_mb}m-") for name in host.get("snapshots") or {})
+
+
 def get(ctx: Any, name: str, max_age_s: float = TTL_S) -> Optional[dict[str, Any]]:
     """The host's row as this process last read it, at most `max_age_s` old; None for a host with no row."""
     hit = _ROWS.get(name)
@@ -62,6 +69,7 @@ _ATTACH: list = [0.0, None]   # (when read, those of them whose agents report ne
 _PREPLUG: list = [0.0, None]  # (when read, those of them whose agents report warm_on_networks)
 
 
+_CPU: dict[str, dict[str, Any]] = {}   # name -> the host as read then, for by_cpu()
 _GEN = [0]                    # forget_up() calls so far: a read that began before one is not kept
 _LIST_LOCK = threading.Lock()
 
@@ -91,6 +99,8 @@ def _read_up(ctx: Any) -> bool:
             if gen != _GEN[0]:
                 continue
             _UP[0], _UP[1] = now, [h["name"] for h in up]
+            _CPU.clear()
+            _CPU.update({h["name"]: h for h in up})
             _ATTACH[0], _ATTACH[1] = now, [h["name"] for h in up
                                            if (h.get("capacity") or {}).get("network_attach") is True]
             _PREPLUG[0], _PREPLUG[1] = now, [h["name"] for h in up
@@ -178,6 +188,37 @@ def preplug_hosts(ctx: Any, max_age_s: float = 5.0) -> list[str]:
     if _PREPLUG[1] is not None and now - _PREPLUG[0] < max_age_s:
         return _PREPLUG[1]
     return _PREPLUG[1] if _read_up(ctx) else []
+
+
+class ByCpu:
+    """In what order a warm claim for `vcpus` tries the hosts (db.sandbox_claim_warm's `order`): first where the sandbox gets
+    most of the CPU it asks for, then the least busy one, and between equal ones by chance, so that claims of the same moment
+    do not all go to one. A warm VM on a host that lacks the CPU (hostcpu.LACKS) is left there while another host has it: a
+    cold start on that one takes a moment longer, and the sandbox then has its CPU for as long as it lives. `anywhere`: not
+    left (the create found no room for a cold start)."""
+
+    def __init__(self, rows: dict[str, dict[str, Any]], vcpus: int, anywhere: bool = False):
+        self.rows, self.vcpus, self.anywhere = rows, vcpus, anywhere
+        self.left: set[str] = set()                  # hosts whose warm VM the last claim left there
+
+    def __call__(self, load: dict[str, tuple[int, int]], have: set[str], any_that_does: bool = False) -> list[str]:
+        """`load`: host_vcpus as the claim reads it; `have`: the hosts with a warm VM for it, the only ones returned.
+        `any_that_does`: those that give it its CPU in any order."""
+        how = {n: hostcpu.after(h, load.get(n, (0, 0)), self.vcpus) or (0.0, 0.0) for n, h in self.rows.items()}
+        lacking = {n for n, (over, _) in how.items() if over >= hostcpu.LACKS}
+        self.left = set() if self.anywhere or len(lacking) == len(how) else lacking & have
+        return sorted((have & set(how)) - self.left, key=lambda n: (
+            round(how[n][0], 2), 0.0 if any_that_does else round(how[n][1], 2), random.random()))
+
+
+def by_cpu(names: Optional[list[str]], vcpus: int, anywhere: bool = False) -> Optional[ByCpu]:
+    """The order of a warm claim on one of these hosts ([seam] place_by_cpu). None when there is nothing to choose or a host
+    does not say what its CPUs do."""
+    if not names or len(names) < 2 or not CONF.seam.place_by_cpu:
+        return None
+    with _LIST_LOCK:
+        rows = {n: _CPU.get(n) or {} for n in names}
+    return ByCpu(rows, vcpus, anywhere) if all(hostcpu.known(h) for h in rows.values()) else None
 
 
 def forget_up() -> None:

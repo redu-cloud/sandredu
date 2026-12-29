@@ -11,7 +11,9 @@ Protocol: framed JSON over a Unix socket (default /var/lib/sandredu/vmm.sock):
     {"op": "kill_vmms", "sandbox_id": ...} -> {"killed": [pid, ...]}   VMMs a dead owner process left behind
     {"op": "ping"} -> {"pid": vmm pid, "shims": n, "standby": n, "started_at": unix time, "boot_id": the host's}
     {"op": "standby", "size": n} -> {"standby": n}   how many owner processes to keep in standby
-    {"op": "cpu_cap", "cpus": x} -> {"cpu_max": "600000 100000" | "max 100000" | null}   all VMs together at x CPUs
+    {"op": "cpu_cap", "cpus": x, "weight": w} -> {"cpu_max": "600000 100000" | "max 100000" | null, "weight": w | null,
+                                    "stat": {...} | null}   all VMs together at x CPUs, their weight against the rest of
+                                    the host, and what they used (common/cgroups.py)
 
 Pre-started owner processes (issue #16): the vmm keeps N owner processes started with `--standby`, with the
 interpreter up and sandredu imported, waiting on a pipe. N comes from the agent (`[agent] vmm_standby`, sent at every
@@ -25,7 +27,8 @@ is still sooner than a new interpreter.
 The cap on all sandboxes together (decision D24) comes the same way: the agent sends `[agent] sandboxes_cpu_share` of
 the host's CPU threads at every report (0: no cap), and the vmm writes it as the cpu.max of the VMs' parent cgroup,
 only when it changes (common/cgroups.py set_vms_cpu_max). The answer is what is in effect, null where that cgroup has
-no cpu controller and no cap is asked. A vmm from before answers "unknown op", which the agent logs once.
+no cpu controller and no cap is asked. A vmm from before answers "unknown op", which the agent logs once. So does
+`[agent] sandboxes_cpu_weight`, for VMs in a cgroup of their own at the top of the host's tree (null elsewhere).
 """
 
 from __future__ import annotations
@@ -202,12 +205,13 @@ class Registry:
             self.refill()
         return size
 
-    def set_cpu_cap(self, cpus: float) -> Optional[str]:
-        """All VMs of the host together at most `cpus` CPUs (0: no cap), as the agent says at every report: their
-        parent cgroup's cpu.max, written only when it changes. Returns what is in effect (None: that cgroup has no
-        cpu.max, and no cap was asked)."""
+    def set_cpu(self, cpus: float, weight: Optional[int] = None) -> tuple[Optional[str], Optional[int]]:
+        """All VMs of the host together at most `cpus` CPUs (0: no cap), with this weight against the rest of the host
+        (None, an agent from before it: left as it is), as the agent says at every report. Returns what is in effect of
+        both; None: not possible here. The weight first: a cap that goes never leaves them without either."""
         with self._cpu_lock:
-            return cgroups.set_vms_cpu_max(cpus, root=self.cgroup_root, proc_cgroup=self.proc_cgroup)
+            now = cgroups.set_vms_cpu_weight(weight, root=self.cgroup_root) if weight is not None else None
+            return cgroups.set_vms_cpu_max(cpus, root=self.cgroup_root, proc_cgroup=self.proc_cgroup), now
 
     def list(self) -> list[dict[str, Any]]:
         with self.lock:
@@ -259,7 +263,9 @@ class _Handler(socketserver.BaseRequestHandler):
                 elif op == "standby":
                     res = {"standby": reg.set_standby(int(req["size"]))}
                 elif op == "cpu_cap":
-                    res = {"cpu_max": reg.set_cpu_cap(req["cpus"])}
+                    cap, weight = reg.set_cpu(req["cpus"], req.get("weight"))
+                    res = {"cpu_max": cap, "weight": weight,
+                           "stat": cgroups.vms_cpu(root=reg.cgroup_root, proc_cgroup=reg.proc_cgroup)}
                 else:
                     raise ValueError(f"unknown op {op!r}")
                 resp = {"id": req.get("id", 0), "ok": True, "result": res}

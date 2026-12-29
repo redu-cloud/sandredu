@@ -56,13 +56,15 @@ api_opts = [
                help="Largest timeout_ms an exec may ask for. An exec holds an API worker thread until it ends, so "
                     "long ones also count against max_execs_per_project."),
     cfg.IntOpt("max_execs_per_project", default=4, min=0,
-               help="Execs one project may have running at once in one API process (uWSGI process); one more waits "
-                    "up to exec_slot_wait_ms for a slot, then gets 429. Keeps one project's long commands from "
-                    "holding every worker thread. 0: no limit."),
+               help="Execs one project may wait for at once in one API process (uWSGI process), and long polls of its "
+                    "background commands, which count alike; one more waits up to exec_slot_wait_ms for a slot, then "
+                    "gets 429 (a long poll: what there is by then). Keeps one project's long commands from holding "
+                    "every worker thread. 0: no limit."),
     cfg.IntOpt("exec_slot_wait_ms", default=2000, min=0, max=60000,
                help="Milliseconds an exec waits for a slot when its project has max_execs_per_project running in "
-                    "this API process, before 429. Lets a burst of short commands queue instead of failing. At "
-                    "most half of max_execs_per_project (at least 1) wait per project; more get 429 at once."),
+                    "this API process, before 429 (a long poll of a background command: before it answers what there "
+                    "is). Lets a burst of short commands queue instead of failing. At most half of "
+                    "max_execs_per_project (at least 1) wait per project; more get 429 at once. 0: none waits."),
     cfg.StrOpt("data_path", default="rpc",
                choices=[("rpc", "oslo.messaging only"),
                         ("direct", "HMAC-signed HTTP to the agent's data path ([data_path] secret), and RPC when "
@@ -162,7 +164,20 @@ agent_opts = [
                       "configuration: a change there would restart it and end every sandbox on the host); GET "
                       "/v1/hosts shows what is in effect as capacity.sandboxes_cpu_max (null: not known, such as "
                       "with a vmm from before it). Needs shim_launcher = vmm and an engine with cgroup limits "
-                      "([firecracker] cgroup_limits). Meant for [placement] book_vcpus = false (docs/placement.md)."),
+                      "([firecracker] cgroup_limits). Meant for [placement] book_vcpus = false (docs/placement.md) on "
+                      "hosts where sandboxes_cpu_weight is not in effect: a cap also stops sandboxes from using CPU "
+                      "that nothing else on the host wants."),
+    cfg.IntOpt("sandboxes_cpu_weight", default=10, min=0, max=10000,
+               help="What all of this host's sandboxes together get of a CPU that others on the host want too: this "
+                    "weight against the 100 each of Nova's VMs, the containers and the host's services (cgroup v2 "
+                    "cpu.weight). What none of those wants is theirs, all of it. The kernel divides each CPU by itself: "
+                    "with 10, a VM's thread gets up to ten parts of eleven of a CPU it shares with a thread of a sandbox "
+                    "(about half while VMs want every CPU and one thread of one sandbox is all there is beside them), and on "
+                    "a host whose VMs want every CPU all sandboxes together get a tenth to a fifth of it. 0 = only what "
+                    "none of those wants (cpu.idle), so next to nothing on such a host. The agent sends it to sandredu-vmm "
+                    "at every report. In effect where the vmm has the VMs in a cgroup of their own at the top of the host's "
+                    "tree (sandredu-vmm --vms-cgroup; the Kolla role does): GET /v1/hosts shows it as "
+                    "capacity.sandboxes_cpu_weight, null where it is not (docs/placement.md, \"Nova's VMs first\")."),
     cfg.StrOpt("vmm_socket", default="$state_path/vmm.sock", help="sandredu-vmm control socket."),
     cfg.StrOpt("keep_warm_running", default="public",
                choices=[("none", "pause every warm VM until it is claimed"),
@@ -385,6 +400,12 @@ engine_firecracker_opts = [
                     "hosts have by sandredu-manage cpu common; the same file on every host): their snapshots then start "
                     "on any of them (docs/snapshots-any-host.md). A host that lacks something of it logs that and goes "
                     "on with its own CPU. Empty: each host's own CPU. A change builds new template snapshots."),
+    cfg.StrOpt("guest_boot_args", default="",
+               help="Added to the kernel command line of every template's VM, after the template's own. Empty: nothing. With "
+                    "mitigations=off a sandbox's kernel does not guard itself against CPU faults (Meltdown, Spectre and "
+                    "others), which makes system calls and new processes much cheaper; what that gives up is in "
+                    "docs/admin/operator-guide.md, \"Cheaper system calls in sandboxes\". A change builds the templates' "
+                    "snapshots anew; sandboxes, warm VMs and users' snapshots keep what they were started with."),
     cfg.StrOpt("jailer_bin", default="/usr/local/bin/jailer", help="Firecracker's jailer binary (same release)."),
     cfg.BoolOpt("use_jailer", default=False, help="Run each VM under the Firecracker jailer (needs root)."),
     cfg.IntOpt("jailer_uid", default=42500, help="Unprivileged uid VMMs run as (jailer, unprivileged Cloud Hypervisor)."),
@@ -520,6 +541,13 @@ seam_opts = [
                     "below may grow). A create from a snapshot (a fork too) keeps the snapshot's size. 0 = none. "
                     "Set it alike on the APIs and the conductors."),
     cfg.IntOpt("default_disk_gb", default=4, help="default seam: scratch disk (GiB) likewise."),
+    cfg.BoolOpt("place_by_cpu", default=True,
+                help="A new sandbox goes to a host where it gets all the CPU it asks for: of those to one that has its "
+                     "template ready while every thread at work there has a core of its own, else to the least busy one "
+                     "(docs/placement.md, \"Where a sandbox gets its CPU\"); one from a snapshot chooses so between the "
+                     "snapshot's host and those with a copy. It needs what the agents report of their CPUs; while a host "
+                     "that is up and enabled does not say it, the order is as with false: a warm VM, then free memory, "
+                     "and a snapshot's own host first. Set it alike on the APIs and the conductors."),
     cfg.IntOpt("warm_per_template", default=2, help="default seam: warm VMs per (template, host)."),
     cfg.IntOpt("warm_max_per_template", default=0, min=0,
                help="default seam: grow a template's warm sets with demand, up to this many VMs per host "
@@ -528,7 +556,8 @@ seam_opts = [
                     "own size on the default network, counted in the database) times warm_refill_s; the sets are the "
                     "fewest warm VMs in all, over the hosts that are up and hold the template, whose Erlang loss at "
                     "that load is within warm_cold_share, shared out over those hosts and never fewer than the fixed "
-                    "count on each. A set grows to at most two VMs more than are ready; one above its target stays "
+                    "count on each (where it does not come out even, one more where a sandbox should go by its CPU, see "
+                    "place_by_cpu). A set grows to at most two VMs more than are ready; one above its target stays "
                     "while demand lasts, and the extra VMs go when demand stops."),
     cfg.FloatOpt("warm_cold_share", default=0.05, min=0.001, max=0.5,
                  help="default seam with warm_max_per_template: the share of creates allowed to find no warm VM "

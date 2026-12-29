@@ -214,7 +214,7 @@ def test_a_preplugged_claim_counts_the_quota_and_the_next_claim_does_not(stack, 
     # counts, the second must not count again
     seen = []
 
-    def fake_claim(ctx, template_id, vcpus, memory_mb, owner, hosts=None, preplugged=None, usage_check=None):
+    def fake_claim(ctx, template_id, vcpus, memory_mb, owner, hosts=None, preplugged=None, usage_check=None, order=None):
         seen.append((preplugged is not None, usage_check))
         if usage_check is not None:
             usage_check({"sandboxes": 0, "sandbox_vcpus": 0, "sandbox_memory_mb": 0, "sandbox_disk_gb": 0})

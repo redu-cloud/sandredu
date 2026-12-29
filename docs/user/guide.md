@@ -265,10 +265,11 @@ answering.
 
 ### Concurrency
 
-A sandbox runs up to 16 commands at once by default, and a project up to 4 per API process. One more waits up to
-2 s for a running command to end, then answers 429 `TooManyRequests` (code: `[agent] max_execs_per_sandbox`,
-`[api] max_execs_per_project`, `[api] exec_slot_wait_ms`). Operators can change all three. Retry a 429 after a short
-wait.
+A sandbox runs up to 16 commands at once by default, and a project up to 4 per API process that the caller waits for, the
+following of a background command included. One more waits up to 2 s for one of those to end, then answers 429
+`TooManyRequests`; a read that follows a command answers then with what there is, so just ask again (code: `[agent]
+max_execs_per_sandbox`, `[api] max_execs_per_project`, `[api] exec_slot_wait_ms`). Operators can change all three. Retry a
+429 after a short wait.
 
 ## 5. Files
 
@@ -596,8 +597,12 @@ What to know:
 - A sandbox made from a snapshot has the snapshot's template, engine and size, and its processes go on where they
   were (programs running, files written, memory as it was); it is a new sandbox with its own id, network address and
   lifetime. Connections that were open at the snapshot are cut.
-- A memory snapshot restores only on a CPU like the one it was taken on, so the snapshot stays on its sandbox's host
-  and sandboxes made from it start there: if that host is full or down, the create fails.
+- A sandbox made from a snapshot starts on the host where it was taken or, on a cloud that copies snapshots to other hosts
+  ([snapshots-any-host.md](../snapshots-any-host.md)), on any host with a copy. If none of them is up with room for it, the
+  create fails.
+- Many sandboxes at work from one snapshot: start them a few minutes after it was taken. The cloud copies it in the
+  background, about two minutes for each copy of a used sandbox of 4 GB, and only its administrators see when a copy is
+  ready. Until then all of them start on one host and share its CPUs. A fork always runs on its parent's host.
 - Not with a volume attached (detach it first), not while a background command runs, and not while a command or a file
   transfer is under way (the snapshot resets the guest's connections; take it when the call has ended); a fork of a
   sandbox on a port of its own is refused (a port serves one sandbox). A fork does not copy the parent's metadata
@@ -617,8 +622,9 @@ What to know:
   is the record of what the agent did.
 - **Long sessions:** use idle pause, so a session that waits for a person does not hold a running VM; start servers
   and long jobs as background commands, which keep it awake while they run.
-- **Check `timings.path`** in create responses if latency matters: a cold create is about ten times slower than a
-  warm one, and usually means your request's size or network differs from the warm VMs'.
+- **Check `timings.path`** in create responses if latency matters: a cold create is about ten times slower than a warm one,
+  and usually means your request's size or network differs from the warm VMs'. The first start of a template on a host takes
+  seconds, once.
 - **Treat a sandbox as lost on 503 `AgentUnavailable`.** Its host stopped reporting; it may come back, but a task
   with a deadline is better served by a new sandbox (creates avoid that host) than by waiting. Retry 503 `NoValidHost`
   and `Service Unavailable` with backoff; they say the cloud is short of room or of a service for a moment.

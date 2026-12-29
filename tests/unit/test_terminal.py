@@ -580,7 +580,7 @@ def test_f1_a_client_that_leaves_before_ready_leaves_no_stream_behind(term):
         c.sock.close()                                       # a reset, right after the 101
     assert _wait(lambda: term["agent"]._streams_open == 0 and _shim(term, sid).streams_open() == 0, 10), \
         (term["agent"]._streams_open, _shim(term, sid).streams_open())
-    assert term["proxy"].sessions == 0
+    assert _wait(lambda: term["proxy"].sessions == 0, 10)    # its own threads end a moment after the agent's
     st, r = call(term["app"], "POST", f"/v1/sandboxes/{sid}/snapshots", {})
     assert st != 409 or "terminal" not in json.dumps(r)
 
@@ -738,3 +738,37 @@ def test_f11_a_garbled_handshake_does_not_disturb_the_proxy(term):
     c, _ = _open(term, sid)
     assert c.recv(timeout=5)[0] == "text"
     c.close()
+
+
+def test_a_message_in_one_packet_with_the_answer_to_the_upgrade_is_read_at_once():
+    """A refusal after the upgrade (too many terminals) is sent right behind the 101, so both often come in one packet:
+    its reason was lost ("connection lost"), and any other first message waited for the next one."""
+    from wsproto import ConnectionType, WSConnection
+    from wsproto.events import AcceptConnection, CloseConnection, Request, TextMessage
+
+    def serve(listener, *events):
+        sock, _ = listener.accept()
+        ws, asked = WSConnection(ConnectionType.SERVER), False
+        while not asked:
+            ws.receive_data(sock.recv(65536))
+            asked = any(isinstance(e, Request) for e in ws.events())
+        sock.sendall(b"".join(ws.send(e) for e in (AcceptConnection(), *events)))
+        return sock
+
+    def first(*events, hang_up):
+        with socket.create_server(("127.0.0.1", 0)) as listener:
+            got = []
+            t = threading.Thread(target=lambda: got.append(serve(listener, *events)), daemon=True)
+            t.start()
+            c = WSClient.connect(f"ws://127.0.0.1:{listener.getsockname()[1]}/x", "tok")
+            t.join(5)
+            if hang_up:
+                got[0].close()
+            try:
+                return c.recv(timeout=2)
+            finally:
+                c.sock.close()
+                got[0].close()
+
+    assert first(CloseConnection(code=4429, reason="too many terminals"), hang_up=True) == ("close", (4429, "too many terminals"))
+    assert first(TextMessage(data="ready"), hang_up=False) == ("text", "ready")

@@ -1,14 +1,34 @@
-"""Shared fixtures: a fresh SQLite database and default config for every test."""
+"""Shared fixtures: a fresh database and default config for every test."""
 
 from __future__ import annotations
+
+import os
+import uuid
 
 import pytest
 
 from sandredu.conf import CONF
 
 
+@pytest.fixture
+def _database(tmp_path):
+    """The test's own database: an SQLite file, or, with SANDREDU_TEST_DB=mysql+pymysql://root:<password>@<address>:<port>,
+    one on that server, as the service has it: locks and index hints are written for MariaDB only."""
+    server = os.environ.get("SANDREDU_TEST_DB")
+    if not server:
+        yield f"sqlite:///{tmp_path}/sandredu.db"
+        return
+    import sqlalchemy
+    name = f"t_{uuid.uuid4().hex}"
+    with sqlalchemy.create_engine(server, isolation_level="AUTOCOMMIT").connect() as c:
+        c.exec_driver_sql(f"CREATE DATABASE {name}")
+        yield f"{server}/{name}"
+        c.exec_driver_sql("SET lock_wait_timeout = 10")
+        c.exec_driver_sql(f"DROP DATABASE {name}")
+
+
 @pytest.fixture(autouse=True)
-def _conf_and_db(tmp_path, monkeypatch):
+def _conf_and_db(tmp_path, monkeypatch, _database):
     import shutil
     import tempfile
 
@@ -21,7 +41,7 @@ def _conf_and_db(tmp_path, monkeypatch):
     CONF([], project="sandredu", default_config_files=[])
     CONF.set_override("auth_strategy", "noauth", group="api")
     CONF.set_override("state_path", short)
-    CONF.set_override("connection", f"sqlite:///{tmp_path}/sandredu.db", group="database")
+    CONF.set_override("connection", _database, group="database")
     # fresh enginefacade per test
     from oslo_db.sqlalchemy import enginefacade
     monkeypatch.setattr(db, "_main", enginefacade.transaction_context())

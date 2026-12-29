@@ -210,7 +210,7 @@ class Client:
         self.request("DELETE", f"/v1/snapshots/{snapshot_id}")
 
     def sandbox_create_from_snapshot(self, snapshot_id: str, **fields: Any) -> dict[str, Any]:
-        """A sandbox started from a snapshot, on its host, with its template and size."""
+        """A sandbox started from a snapshot, on its host or one with a copy, with its template and size."""
         body = {"snapshot": snapshot_id, **{k: v for k, v in fields.items() if v is not None}}
         return self.request("POST", "/v1/sandboxes", json=body)["sandbox"]
 

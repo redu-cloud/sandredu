@@ -200,17 +200,19 @@ def test_a_warm_vm_a_claim_gives_back_keeps_its_record_and_is_not_built_again(st
     vm = db.sandbox_create(_ctx(), {"id": _uuid(), "template_id": t["id"], "engine": "fake", "host": "node1",
                                     "vcpus": 7, "memory_mb": 777, "disk_gb": 1, "status": "warm",
                                     "decision": {"warm": True, "reason": "test", "elastic": None,
-                                                 "image_generation": gen}})
+                                                 "image_generation": gen, "fingerprint": "fake-cpu-1"}})
+    db.host_update(_ctx(), "node1", {"fingerprints": {"fake": "fake-cpu-1"}})        # [firecracker] cpu_template is set
     owner = {"project_id": "p1", "user_id": "u", "name": "n", "decision": {"size": {}, "path": "warm",
                                                                               "elastic": None}}
     claimed = db.sandbox_claim_warm(_ctx(), t["id"], 7, 777, owner)
     assert claimed["id"] == vm["id"] and claimed["decision"]["path"] == "warm"
-    assert claimed["decision"]["built"] == {"elastic": None, "image_generation": gen}
+    assert claimed["decision"]["built"] == {"elastic": None, "image_generation": gen, "fingerprint": "fake-cpu-1"}
     assert db.sandbox_unclaim(_ctx(), vm["id"])
     row = db.sandbox_get(_ctx(), vm["id"])
     assert row["status"] == "warm" and row["project_id"] is None
-    assert row["decision"] == {"warm": True, "reason": "a claim given back", "elastic": None, "image_generation": gen}
-    stale, _ = stack["conductor"]._warm_generations(_ctx(), {t["id"]: t})
+    assert row["decision"] == {"warm": True, "reason": "a claim given back", "elastic": None, "image_generation": gen,
+                               "fingerprint": "fake-cpu-1"}
+    stale, _ = stack["conductor"]._warm_generations(_ctx(), {t["id"]: t}, stack["conductor"].view(_ctx()))
     assert vm["id"] not in {s["id"] for rows in stale.values() for s in rows}
     # a claim of a warm VM from before the record (no decision of its own): given back as before, with none
     old = db.sandbox_create(_ctx(), {"id": _uuid(), "template_id": t["id"], "engine": "fake", "host": "node1",

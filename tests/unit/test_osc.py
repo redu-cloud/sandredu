@@ -29,7 +29,9 @@ def test_create_maps_options():
     assert kw["vcpus"] == 2 and kw["memory_mb"] == 1024 and kw["env"] == {"A": "1"}
     assert kw["metadata"] == {"team": "x", "idle_pause_s": 30,
                               "rules": [{"id": "r", "kind": "exec.request", "action": "deny"}]}
-    assert dict(zip(cols, row))["id"] == "s1"
+    assert dict(zip(cols, row))["id"] == "s1" and kw["host"] is None
+    run(sandboxes.CreateSandbox, ["--template", "node", "--host", "compute1"], c)
+    assert c.sandbox_create.call_args[1]["host"] == "compute1"
 
 
 MEMBER_COLUMNS = tuple(c for c in sandboxes.SANDBOX_COLUMNS if c != "host")

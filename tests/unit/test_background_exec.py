@@ -140,3 +140,69 @@ def test_output_is_bounded_and_what_was_dropped_is_counted(monkeypatch):
     assert time.monotonic() - t0 >= 0.25 and r["stdout_b64"] == ""
     with pytest.raises(core.UnknownExec):
         s.exec_get("nope")
+
+
+@pytest.fixture
+def slots(stack, monkeypatch):  # noqa: F811
+    """A running command of a project with two command slots in this process, both held, and how long each read of it waited at
+    the agent."""
+    app = stack["app"]
+    sid = _sandbox(app, stack)
+    xid = call(app, "POST", f"/v1/sandboxes/{sid}/exec", {"argv": ["sleep", "30"], "wait": False})[1]["exec"]["id"]
+    asked, real = [], app.agent.exec_get
+    monkeypatch.setattr(app.agent, "exec_get", lambda *a, wait_ms, **kw: asked.append(wait_ms) or real(*a, wait_ms=0, **kw))
+    CONF.set_override("max_execs_per_project", 2, group="api")
+    CONF.set_override("exec_slot_wait_ms", 4000, group="api")
+    app._execs["p1"] = 2
+
+    def read(wait_ms):
+        t0 = time.monotonic()
+        st, body = call(app, "GET", f"/v1/sandboxes/{sid}/execs/{xid}?wait_ms={wait_ms}")
+        return st, time.monotonic() - t0, body
+    yield app, sid, asked, read
+    app._execs.pop("p1", None)
+    app._exec_waiters.pop("p1", None)
+
+
+def test_a_read_that_finds_no_slot_answers_what_there_is(slots):
+    # with eight commands followed at once some were refused (429), and their client paused for seconds
+    app, _, asked, read = slots
+    st, took, _ = read(50)                                         # it asked for less than others wait for a slot
+    assert st == 200 and 0.04 <= took < 3 and asked == [0]
+    CONF.set_override("exec_slot_wait_ms", 200, group="api")
+    st, took, body = read(20000)
+    assert st == 200 and body["exec"]["status"] == "running" and 0.19 <= took < 10 and asked == [0, 0]
+    assert app._execs == {"p1": 2} and not app._exec_waiters       # it held none, and gives none back
+    CONF.set_override("exec_slot_wait_ms", 4000, group="api")
+    st, took, _ = read(0)                                          # one that does not wait needs none
+    assert st == 200 and took < 3 and asked == [0, 0, 0]
+
+
+def test_a_read_that_gets_a_slot_in_time_waits_for_the_rest_of_its_time(slots):
+    app, _, asked, read = slots
+    threading.Timer(0.3, app._give_exec_slot, ["p1"]).start()
+    held, real = [], app.agent.exec_get
+    app.agent.exec_get = lambda *a, **kw: held.append(app._execs["p1"]) or real(*a, **kw)
+    assert read(20000)[0] == 200 and 15000 < asked[0] <= 19750 and held == [2]
+    assert app._execs == {"p1": 1}                                 # its own given back
+    assert read(20000)[0] == 200 and asked[1] > 19750              # one is free: it waits all its time
+
+
+def test_reads_beyond_the_waiting_places_are_refused_at_once(slots):
+    # answered at once they would be back at once; and so when nothing may wait for a slot at all
+    app, _, asked, read = slots
+    app._exec_waiters["p1"] = 1                                    # half of the slots
+    st, took, body = read(20000)
+    assert st == 429 and took < 3 and "max_execs_per_project" in json.dumps(body) and app._exec_waiters == {"p1": 1}
+    app._exec_waiters.clear()
+    CONF.set_override("exec_slot_wait_ms", 0, group="api")
+    assert read(20000)[0] == 429 and asked == [] and not app._exec_waiters and app._execs == {"p1": 2}
+
+
+def test_a_background_command_starts_though_every_slot_is_held(slots):
+    app, sid, _, _ = slots
+    t0 = time.monotonic()
+    st, body = call(app, "POST", f"/v1/sandboxes/{sid}/exec", {"argv": ["sleep", "30"], "wait": False})
+    assert st == 202 and time.monotonic() - t0 < 3 and app._execs == {"p1": 2}, body
+    CONF.set_override("exec_slot_wait_ms", 50, group="api")
+    assert call(app, "POST", f"/v1/sandboxes/{sid}/exec", {"argv": ["true"]})[0] == 429      # one that is waited for does not

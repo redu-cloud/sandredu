@@ -2,6 +2,7 @@
 the agent's attachment, connection, records and release, the owner process's slots, and Firecracker's placeholder
 drives."""
 
+import hashlib
 import json
 import pathlib
 
@@ -155,6 +156,9 @@ def test_the_garbage_collection_releases_volumes_of_sandboxes_that_are_gone(tmp_
 def test_firecracker_snapshots_carry_placeholder_slots_a_volume_takes_over(tmp_path, monkeypatch):
     e = fc.FirecrackerEngine(volume_slots=2)
     assert e.capabilities().volumes == 2 and e.layout() == "vol2wb" and fc.FirecrackerEngine().layout() == ""
+    more = fc.FirecrackerEngine(volume_slots=2, guest_boot_args=" mitigations=off  quiet ")     # templates built anew
+    assert more.layout() == "vol2wb-args" + hashlib.sha256(b"mitigations=off quiet").hexdigest()[:8]
+    assert len({fc.FirecrackerEngine(guest_boot_args=a).layout() for a in ("", "mitigations=off", "mitigations=auto")}) == 3
     # Writeback: the guest's flushes reach the volume (Firecracker's default, Unsafe, offers the guest no flush)
     assert fc.volume_drive(1) == {"drive_id": "vol1", "path_on_host": "vol1.img", "is_root_device": False,
                                   "is_read_only": False, "cache_type": "Writeback"}

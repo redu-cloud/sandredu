@@ -161,7 +161,9 @@ def test_the_page_s_commands_for_a_disk_of_its_own_erase_it_only_after_a_whole_c
     (state / "snapshots").mkdir(parents=True)
     (state / "snapshots" / "disk").write_bytes(os.urandom(9000))
     (tmp_path / "etc").mkdir()
-    (tmp_path / "etc" / "fstab").write_text(f"UUID=1 / ext4 defaults 0 1\n# {state} was on sdb\nUUID=2 {state} ext4 defaults 0 2\n")
+    others = f"UUID=1 / ext4 defaults 0 1\n# {state} was on sdb\n"
+    before = f"{others}UUID=2 {state} ext4 defaults 0 2\n"
+    (tmp_path / "etc" / "fstab").write_text(before)
     calls.write_text("")
     bin_.mkdir()
     for name in ("findmnt", "systemd-escape", "umount", "mkfs.xfs", "udevadm", "systemctl", "mount", "sandredu-state-volume"):
@@ -173,9 +175,9 @@ def test_the_page_s_commands_for_a_disk_of_its_own_erase_it_only_after_a_whole_c
         (bin_ / "b2sum").write_text("#!/bin/bash\nexit 1\n")
     for f in bin_.iterdir():
         f.chmod(0o755)
-    for a, b in (("S=/var/lib/sandredu;", f"S={state};"), ("COPY=/var/tmp/sandredu-copy;", f"COPY={tmp_path}/copy;"),
-                 (" /etc/fstab", f" {tmp_path}/etc/fstab"), ("D=/etc/", f"D={tmp_path}/etc/")):      # sync -f /etc stays
-        assert block.count(a) == 1, a
+    for a, b, n in (("S=/var/lib/sandredu;", f"S={state};", 1), ("COPY=/var/tmp/sandredu-copy;", f"COPY={tmp_path}/copy;", 1),
+                    (" /etc/fstab", f" {tmp_path}/etc/fstab", 2), ("D=/etc/", f"D={tmp_path}/etc/", 1)):     # sync -f /etc stays
+        assert block.count(a) == n, a
         block = block.replace(a, b)
     r = subprocess.run(["bash", "-c", block], capture_output=True, text=True, timeout=60, cwd=tmp_path,
                        env={**os.environ, "PATH": f"{bin_}:{os.environ['PATH']}", "CALLS": str(calls)})
@@ -186,9 +188,12 @@ def test_the_page_s_commands_for_a_disk_of_its_own_erase_it_only_after_a_whole_c
     # nothing starts without the disk, nor at all until the end
     assert len(guards) == 2 and all(f"AssertPathIsMountPoint={state}\n" in g.read_text() for g in guards)
     assert [("AssertPathExists=/its-disk" in g.read_text()) for g in guards] == [done is not True] * 2
-    assert "!" not in block                                                # history expansion, when it is pasted
+    assert not re.search("!(?! )", block)                                  # history expansion, when it is pasted
     if done is not False:
         assert ran.index("systemctl daemon-reload") < ran.index("umount")
+    # from before the disk is erased until the end a boot does not wait for it, whatever is on it then
+    assert fstab == {"umount": f"{others}UUID=2 {state} ext4 defaults,nofail 0 2\n", "mkfs.xfs": f"{others}UUID=2 {state} ext4 defaults,nofail 0 2\n",
+                     "mount": f"{others}LABEL=sandredu {state} xfs noatime,allocsize=4k,nofail 0 2\n",
+                     None: f"{others}LABEL=sandredu {state} xfs noatime,allocsize=4k,nofail 0 2\n"}.get(fault, before)
     if done:
-        assert fstab == f"UUID=1 / ext4 defaults 0 1\n# {state} was on sdb\nLABEL=sandredu {state} xfs noatime,allocsize=4k,nofail 0 2\n"
         assert ran.index("umount") < ran.index("mkfs.xfs") < ran.index("mount " + str(state), ran.index("mkfs.xfs"))

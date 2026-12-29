@@ -640,8 +640,49 @@ def test_failing_warm_builds_back_off(stack, monkeypatch):
     assert c.warm_backoff() == {}                         # success ended the pause
     assert c.plan_warm()["created"] == 1                  # and the target fills up again
     wait_warm(2)
+    c.plan_warm()                    # the next pass writes it when SQLite was locked by a build's thread in this one
     st, r = call(app, "GET", "/v1/hosts", roles="admin")
     assert not r["hosts"][0]["warm_backoff"]              # and the hosts API says so
+
+
+def test_warm_vms_of_another_cpu_are_replaced(stack, monkeypatch):
+    # [firecracker] cpu_template turned on or off: the host's sandboxes get another CPU, and so do its warm VMs
+    # (docs/snapshots-any-host.md), or the next creates' snapshots would start on this host only
+    app, c, agent = stack["app"], stack["conductor"], stack["agent"]
+    ctx = context.get_admin_context()
+    assert call(app, "POST", "/v1/templates", {"name": "node", "engine": "fake", "local_path": str(stack["tdir"]),
+                                               "vcpus": 1, "memory_mb": 512, "visibility": "public"},
+                roles="admin,member,reader")[0] == 201
+    assert c.plan_warm()["created"] == 2
+    old = {r["id"] for r in wait_warm(2)}
+    assert c.plan_warm() == {"created": 0, "trimmed": 0}
+    monkeypatch.setattr(agent.engines["fake"], "host_fingerprint", lambda: "another-cpu")
+    agent.report()
+
+    def warm():
+        return {r["id"] for r in db.sandbox_list(ctx, statuses=["warm", "building"], include_warm=True)}
+    t0 = time.time()
+    while warm() & old and time.time() - t0 < 10:
+        c.plan_warm()
+        time.sleep(0.05)
+    wait_warm(2)
+    assert not warm() & old and len(warm()) == 2 and c.plan_warm() == {"created": 0, "trimmed": 0}
+    # those from before it was recorded have their host's own CPU: they stay until the host gives a cpu_template's
+    unsaid = warm()
+    for sid in unsaid:
+        d = {k: v for k, v in db.sandbox_get(ctx, sid)["decision"].items() if k != "fingerprint"}
+        db.sandbox_update(ctx, sid, {"decision": d})
+    assert c.plan_warm() == {"created": 0, "trimmed": 0} and warm() == unsaid
+    monkeypatch.setattr(agent.engines["fake"], "host_fingerprint", lambda: "fc1.17.0-cpu-0123456789ab")
+    agent.report()
+    t0 = time.time()
+    while warm() & unsaid and time.time() - t0 < 10:
+        c.plan_warm()
+        time.sleep(0.05)
+    wait_warm(2)
+    assert not warm() & unsaid and c.plan_warm() == {"created": 0, "trimmed": 0}
+    st, body = call(app, "POST", "/v1/sandboxes", {"template": "node"})
+    assert st == 201 and "fingerprint" not in json.dumps(body)         # nothing a tenant sees
 
 
 def test_exec_cut_by_destroy_is_a_conflict(stack, monkeypatch):

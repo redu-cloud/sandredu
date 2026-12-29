@@ -8,17 +8,23 @@ cgroup as /proc/self/cgroup reports it, so the same code works
   `/system.slice/sandredu-vmm.service`, and nothing outside the unit's own subtree is touched.
 cgroup v2's "no internal processes" rule means the vmm itself moves into a leaf `vmm` before it enables controllers
 for its children, so owner processes and engines (its descendants) see their cgroup as `<base>/vmm`.
+
+Or in a cgroup of their own at the top of the host's tree (`sandredu-vmm --vms-cgroup`, the Kolla role's default), beside
+the one of Nova's VMs: only there does a weight set all of the host's sandboxes against everything else on it ([agent]
+sandboxes_cpu_weight, docs/placement.md, "Nova's VMs first"). The vmm tells its owner processes by VMS_ENV.
 """
 
 from __future__ import annotations
 
 import math
+import os
 import pathlib
 from typing import Optional
 
 ROOT = pathlib.Path("/sys/fs/cgroup")
 LEAF = "vmm"
 PARENT = "sandredu"
+VMS_ENV = "SANDREDU_VMS_CGROUP"     # the VMs' cgroup at the top of the host's tree, when sandredu-vmm made one
 PERIOD_US = 100000                  # cpu.max's period, as the engines write each VM's (firecracker.py `--cgroup`)
 
 
@@ -41,7 +47,7 @@ def base(proc_cgroup: Optional[str] = None) -> str:
 
 def vm_parent(proc_cgroup: Optional[str] = None) -> str:
     """The VMs' parent cgroup relative to /sys/fs/cgroup (what the jailer's --parent-cgroup expects)."""
-    return (base(proc_cgroup).strip("/") + "/" + PARENT).lstrip("/")
+    return os.environ.get(VMS_ENV) or (base(proc_cgroup).strip("/") + "/" + PARENT).lstrip("/")
 
 
 def cpu_max_for(cpus: float) -> str:
@@ -74,6 +80,51 @@ def set_vms_cpu_max(cpus: float, root: Optional[pathlib.Path] = None,
         path.write_text(want)
         have = path.read_text().strip()
     return have
+
+
+VMS_WEIGHT = 10              # of a new one until the agent's first report says it: the default of [agent] sandboxes_cpu_weight
+
+
+def set_vms_cpu_weight(weight: int, root: Optional[pathlib.Path] = None) -> Optional[int]:
+    """The cpu.weight of the VMs' cgroup at the top of the host's tree ([agent] sandboxes_cpu_weight): what all sandboxes
+    together get of a CPU that others want too, against the 100 each of Nova's VMs, the containers and the host's
+    services; 0: only what none of those wants (cpu.idle). Written only when it differs; returns what is in effect. None,
+    and nothing written, where the VMs are in the vmm's own cgroup: a weight there would only set them against the vmm."""
+    if not isinstance(weight, int) or isinstance(weight, bool) or not 0 <= weight <= 10000:
+        raise ValueError(f"weight must be a whole number from 0 to 10000, not {weight!r}")
+    if not os.environ.get(VMS_ENV):
+        return None
+    d = (root or ROOT) / vm_parent()
+    idle, path = d / "cpu.idle", d / "cpu.weight"
+
+    def is_idle() -> bool:                      # (no such file in a kernel from before 5.15)
+        return idle.exists() and int(idle.read_text()) == 1
+
+    def have() -> int:                          # reads 0 of an idle one
+        return int(path.read_text())
+    if have() != weight:
+        if is_idle() != (weight == 0):
+            idle.write_text("1" if weight == 0 else "0")
+        if weight:                              # only then: the kernel refuses a weight to an idle cgroup
+            path.write_text(str(weight))
+    return have()
+
+
+def vms_cpu(root: Optional[pathlib.Path] = None, proc_cgroup: Optional[str] = None) -> Optional[dict[str, int]]:
+    """What the VMs' parent cgroup has counted: usage_usec, and waiting_usec, the time its threads waited for a CPU
+    instead of running (cpu.pressure's "some": of the CPUs in use, the part where one of them waited; missing where the
+    kernel does not count it, psi=0). None on a host without delegation."""
+    parent = (root or ROOT) / vm_parent(proc_cgroup)
+    out = {}
+    try:
+        for line in (parent / "cpu.stat").read_text().splitlines():
+            if line.startswith("usage_usec "):
+                out["usage_usec"] = int(line.split()[1])
+        some = (parent / "cpu.pressure").read_text().split("total=")
+        out["waiting_usec"] = int(some[1].split()[0])
+    except (OSError, IndexError, ValueError):
+        pass
+    return out if "usage_usec" in out else None
 
 
 def v2_problem(root: Optional[pathlib.Path] = None) -> Optional[str]:

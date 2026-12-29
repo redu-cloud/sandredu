@@ -808,7 +808,7 @@ def test_a_warm_fill_that_failed_after_its_row_was_deleted_changes_nothing(stack
     ctx = context.get_admin_context()
     db.sandbox_create(ctx, {"id": "sb-fill", "template_id": tpl["id"], "engine": "fake", "host": "node1",
                             "vcpus": 1, "memory_mb": 512, "disk_gb": 4, "status": "deleted", "project_id": None})
-    gone_at = db._now() - dt.timedelta(minutes=1)
+    gone_at = db._now().replace(microsecond=0) - dt.timedelta(minutes=1)       # MariaDB keeps whole seconds
     db.sandbox_update(ctx, "sb-fill", {"deleted_at": gone_at})
     c.warm_failed(ctx, "sb-fill", "RuntimeError: the vmm did not answer")
     row = db.sandbox_get(ctx, "sb-fill", include_deleted=True)

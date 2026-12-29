@@ -16,7 +16,7 @@ import secrets
 import threading
 import time
 import uuid
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 import oslo_messaging as messaging
 from oslo_log import log as logging
@@ -25,7 +25,8 @@ from sandredu import seam as seam_mod
 from sandredu.agent import copies
 from sandredu.agent.rpcapi import AgentAPI
 from sandredu.common import context as sctx
-from sandredu.common import exception, faults, hoststate, rpc
+from sandredu.common import exception, faults, hostcpu, hoststate, rpc
+from sandredu.conductor import bycpu
 from sandredu.conf import CONF
 from sandredu.db import api as db
 from sandredu.engines import base as engines_base
@@ -65,6 +66,8 @@ class ConductorManager:
         self._warm_backoff_lock = threading.Lock()
         self._report_at: dict[str, float] = {}           # host -> signed_at of the last report taken
         self._unplaceable_logged: dict[tuple[str, str], float] = {}   # (template, host) -> monotonic time logged
+        # (host, template_id, vcpus, memory_mb) -> monotonic time a warm VM of it last found no room there
+        self._no_room: dict[tuple[str, str, int, int], float] = {}
         self._rowless_seen: dict[str, float] = {}     # consumer -> when the heal pass first saw it without a row
         self._plan_kick = threading.Event()              # set when claims or deletes changed what the warm plan sees
         self._leading_plan = False                       # this process held the plan_warm lease at its last pass
@@ -105,12 +108,19 @@ class ConductorManager:
                                    templates=[seam_base.effective_template(t) for t in db.template_list(ctx)],
                                    warm=db.warm_counts(ctx))
 
+    @staticmethod
+    def _by_cpu(view: seam_base.CloudView) -> bool:
+        """Whether hosts are chosen by their CPU: [seam] place_by_cpu, and every host that is up and enabled says what its
+        CPUs do."""
+        return CONF.seam.place_by_cpu and all(hostcpu.known(h) for h in view.hosts if host_is_up(h) and not h.get("disabled"))
+
     def recent_creates(self, ctx, templates: list[dict[str, Any]]) -> tuple[dict[str, int], dict[str, int]]:
         """(warm claims, cold creates) per template over the last [seam] warm_window_s, from the database, so
         that every conductor's creates count and a restart forgets none (each conductor used to count only
         what it handled, while only the lease holder plans: review of P21). Only creates a warm VM could
         have served: the template's size on the default sandbox network (another size or network always
-        goes cold, and counted, it grew sets with VMs nobody could claim). With [api] warm_network_attach on,
+        goes cold, and counted, it grew sets with VMs nobody could claim; so does one from a snapshot or with
+        volumes). With [api] warm_network_attach on,
         creates on other networks count too: a warm VM can serve them now (docs/warm-networks.md)."""
         by_id = {t["id"]: t for t in templates}
         default_net = CONF.neutron.sandbox_network_id or None
@@ -125,7 +135,8 @@ class ConductorManager:
                 continue
             if r.get("preplugged"):
                 continue            # served by a set on the project's network ([seam] warm_on_networks), not these
-
+            if r.get("cold_only"):
+                continue            # from a snapshot or with volumes: no warm VM can serve it
             into = claims if r["path"] == "warm" else misses if r["path"] == "cold" else None
             if into is not None:
                 into[t["id"]] = into.get(t["id"], 0) + 1
@@ -133,9 +144,17 @@ class ConductorManager:
 
     def _allocate(self, ctx, sandbox_id: str, size: seam_base.SizeDecision, request: seam_base.SandboxRequest,
                   view: seam_base.CloudView, project_id: str, user_id: str, exclude: Optional[set[str]] = None,
-                  exclude_why: str = "") -> tuple[str, dict[str, Any]]:
+                  exclude_why: str = "", record: Optional[bycpu.Record] = None,
+                  with_cpu: bool = False) -> tuple[str, dict[str, Any]]:
+        """The host, booked in Placement. `record`: the sandbox's row, written on that host first. `with_cpu`: only where the
+        sandbox gets its CPU, since a warm VM waits for it on a host that lacks it."""
         errors = []
-        for cand in self.scheduler.select(request, size, view, exclude=exclude, exclude_why=exclude_why):
+        cands = self.scheduler.select(request, size, view, exclude=exclude, exclude_why=exclude_why, record=record)
+        while cands:
+            host = record.on([c.host for c in cands], with_cpu) if record else None if with_cpu else cands[0].host
+            if host is None:
+                raise exception.NoValidHost(reason="no host with room for it has the CPU it asks for")
+            cand = cands.pop([c.host for c in cands].index(host))
             try:
                 self.placement.put_allocations(sandbox_id, cand.allocation_request["allocations"], project_id, user_id)
                 return cand.host, cand.allocation_request["allocations"]
@@ -166,6 +185,10 @@ class ConductorManager:
                                        network_id=request.get("network_id"), timeout_s=request.get("timeout_s"),
                                        signals=request.get("signals") or {}, metadata=request.get("metadata") or {})
         view = self.view(ctx)
+        if request.get("host"):
+            # an admin's choice (POST /v1/sandboxes, `host`): there or nowhere, whether that host is disabled or not
+            view.hosts = [{**h, "disabled": False} for h in view.hosts if h["name"] == request["host"]]
+        by_cpu = self._by_cpu(view)
         size = seam_base.SizeDecision(**request["size"]) if request.get("size") else \
             seam_base.at_least(self.seam.size(req, view))
         sid = request.get("id") or str(uuid.uuid4())
@@ -179,32 +202,33 @@ class ConductorManager:
         n_volumes = len(request.get("volumes") or [])
         short = {h["name"] for h in view.hosts if hoststate.volume_slots(h, size.engine) < n_volumes}
         why = f"fewer than {n_volumes} volume slot(s) for {size.engine}"
-        there = {h["name"] for h in view.hosts}
-        if request.get("snapshot_host"):
-            # a sandbox made from a snapshot starts where the snapshot's files are (decision D14): on the host it was
-            # taken on, and when that takes no more on one with a copy (docs/snapshots-any-host.md); the reason names no
-            # host (members read it, P30)
-            there, why = {request["snapshot_host"]}, "not the host the snapshot is on"
-        try:
-            host, allocs = self._allocate(ctx, sid, size, req, view, alloc_project, req.user_id, exclude_why=why,
-                                          exclude=short | {h["name"] for h in view.hosts if h["name"] not in there})
-        except exception.NoValidHost:
-            there = self._copies_that_start(ctx, request, view) if request.get("snapshot_host") else set()
-            if not there:
-                raise
-            host, allocs = self._allocate(ctx, sid, size, req, view, alloc_project, req.user_id, exclude_why=why,
-                                          exclude=short | {h["name"] for h in view.hosts if h["name"] not in there})
+
+        def allocate(there: set[str], reason: str) -> tuple[str, dict[str, Any]]:
+            return self._allocate(ctx, sid, size, req, view, alloc_project, req.user_id, exclude_why=reason, record=record,
+                                  exclude=short | {h["name"] for h in view.hosts if h["name"] not in there},
+                                  with_cpu=bool(request.get("with_cpu")))
+
+        def place() -> tuple[str, dict[str, Any]]:
+            if not request.get("snapshot_host"):
+                shape = (template["id"], size.vcpus, size.memory_mb)
+                ready = {h["name"] for h in view.hosts if hoststate.has_template(h, *shape)}
+                view.template_on = frozenset(ready | {h["name"] for h in view.hosts
+                                                      if view.warm.get((h["name"], *shape))})    # a warm VM is being built there
+                # making the template ready takes seconds, and the warm VM it was left is there now
+                return allocate(ready, "its template is not ready there") if request.get("with_cpu") else \
+                    allocate({h["name"] for h in view.hosts}, why)
+            return self._place_snapshot(ctx, request, view, sid, by_cpu, allocate)
         # the API sends the lifetime it decided; 0 is no end (decision D20: expires_at null, never ended by the
         # reconcile), and only a request without one (an older API's, or a direct caller's) gets the default
         timeout_s = req.timeout_s if req.timeout_s is not None else CONF.conductor.default_timeout_s
-        sb = db.sandbox_create(ctx, {
+        values = {
             "id": sid, "name": request.get("name"), "project_id": req.project_id, "user_id": req.user_id,
-            "template_id": template["id"], "engine": size.engine, "host": host, "vcpus": size.vcpus,
+            "template_id": template["id"], "engine": size.engine, "vcpus": size.vcpus,
             "memory_mb": size.memory_mb, "disk_gb": size.disk_gb, "status": "building",
             "network_id": req.network_id or (CONF.neutron.sandbox_network_id or None), "timeout_s": timeout_s,
             "expires_at": None if timeout_s == 0 else _now() + datetime.timedelta(seconds=timeout_s),
             "metadata": req.metadata,
-            "decision": {"size": size.__dict__, "host": host, "path": "cold",
+            "decision": {"size": size.__dict__, "path": "cold",
                          # security_groups or the owner's own port, checked by the API as the owner; the agent reads
                          # it from the row (sandredu/agent/network.py, prepare)
                          **({"network": request["network"]} if request.get("network") else {}),
@@ -215,7 +239,19 @@ class ConductorManager:
                          # its bandwidth cap (docs/net-rate.md), checked by the API: the agent sets it before the VM
                          # runs. Also None when asked (a sandbox from a snapshot: its snapshot's cap removed)
                          **({"net_rate_mbit": rate} if "net_rate_mbit" in request else {})},
-            "claimed_at": _now()})
+            "claimed_at": _now()}
+        record = bycpu.Record(ctx, view, values) if by_cpu else None
+        try:
+            host, _ = place()
+        except Exception:
+            if record:
+                try:
+                    record.drop()
+                except Exception:  # noqa: BLE001 - what place() said is the answer
+                    LOG.exception("the row of %s, which found no host, stays until the reconcile deletes it", sid)
+            raise
+        sb = record.row if record else \
+            db.sandbox_create(ctx, {**values, "host": host, "decision": {**values["decision"], "host": host}})
         # the API waits [api] create_timeout; a build that outlives it would leave a running sandbox behind an
         # error answer, so the build gets only the time the caller still waits
         deadline = request.get("deadline_unix")
@@ -1158,10 +1194,26 @@ class ConductorManager:
         except (TypeError, ValueError):
             return None
 
-    def _warm_generations(self, ctx, templates: dict[str, dict[str, Any]]) -> tuple[dict, dict]:
-        """The warm VMs (ready or being built) whose recorded range differs from what their template gives at their
-        size now (`sandredu-manage template set-elastic` changed it): {key: [rows]}; and how many ready ones per key
-        are not (fresh). A row from before the range was recorded counts as built without one."""
+    @staticmethod
+    def _fingerprint(view: seam_base.CloudView, host: str, engine: str) -> Optional[str]:
+        """The engine and CPU the host's agent gives its sandboxes, as it last said (engines/base.py host_fingerprint)."""
+        return next(((h.get("fingerprints") or {}).get(engine) for h in view.hosts if h["name"] == host), None)
+
+    def _built_as_now(self, s: dict[str, Any], t: dict[str, Any], view: seam_base.CloudView) -> bool:
+        """Whether a warm VM is what its template and its host would give now: the elastic range (`sandredu-manage template
+        set-elastic`; one from before it was recorded counts as built without), the images (set-image), and the CPU
+        ([firecracker] cpu_template turned on or off; not judged while the host does not say it)."""
+        d = s.get("decision") or {}
+        cpu, now = d.get("fingerprint"), self._fingerprint(view, s["host"], s["engine"]) or ""
+        # one from before it was recorded got its host's own CPU: releases until then had no cpu_template
+        same = cpu == now if cpu and now else "-cpu-" not in now
+        return d.get("elastic") == self._warm_range(t, s["vcpus"], s["memory_mb"]) and \
+            d.get("image_generation") == self._image_generation(t) and same
+
+    def _warm_generations(self, ctx, templates: dict[str, dict[str, Any]],
+                          view: seam_base.CloudView) -> tuple[dict, dict]:
+        """The warm VMs (ready or being built) that are not what their template and host give now (_built_as_now):
+        {key: [rows]}; and how many ready ones per key are (fresh)."""
         stale: dict[tuple, list[dict[str, Any]]] = {}
         fresh_ready: dict[tuple, int] = {}
         for s in db.sandbox_list(ctx, statuses=["warm", "building"], include_warm=True):
@@ -1170,14 +1222,13 @@ class ConductorManager:
             if s.get("project_id") is not None or t is None or s.get("warm_project_id"):
                 continue
             key = (s["host"], s["template_id"], s["vcpus"], s["memory_mb"])
-            built = (s.get("decision") or {}).get("elastic")
-            # or built from other images (sandredu-manage template set-image): replaced the same way
-            if built != self._warm_range(t, s["vcpus"], s["memory_mb"]) or \
-                    (s.get("decision") or {}).get("image_generation") != self._image_generation(t):
+            if not self._built_as_now(s, t, view):
                 stale.setdefault(key, []).append(s)
             elif s["status"] == "warm":
                 fresh_ready[key] = fresh_ready.get(key, 0) + 1
         return stale, fresh_ready
+
+    NO_ROOM_S = 60.0         # how long a host where a warm VM found no room comes last for the next one of its set
 
     def plan_warm(self, ctx=None) -> dict[str, int]:
         ctx = ctx or sctx.get_admin_context()
@@ -1186,6 +1237,10 @@ class ConductorManager:
             # demand for warm sets sized from it (P21) and for a remote seam; one indexed query per plan
             view.recent_claims, view.recent_misses = self.recent_creates(ctx, view.templates)
             view.ready = db.warm_counts(ctx, statuses=("warm",))
+        if (CONF.seam.warm_max_per_template > 0 or CONF.seam.warm_on_networks) and self._by_cpu(view):
+            view.load = db.host_vcpus(ctx, _now() - datetime.timedelta(seconds=hostcpu.NEW_S))
+        self._no_room = {k: at for k, at in self._no_room.items() if time.monotonic() - at < self.NO_ROOM_S}
+        view.no_room = frozenset(self._no_room)
         disabled = {h["name"] for h in view.hosts if h.get("disabled")}
         # a host whose agent stopped reporting gets no new warm VMs; unlike a disabled host it keeps the ones it has
         # (removing their rows would orphan their processes when the agent comes back)
@@ -1215,10 +1270,10 @@ class ConductorManager:
         project_id, user_id = self.service_ids()
         made = trimmed = 0
         templates = {t["id"]: t for t in view.templates}
-        stale, fresh_ready = self._warm_generations(ctx, templates)
+        stale, fresh_ready = self._warm_generations(ctx, templates, view)
         for tgt in targets:
             key = (tgt.host, tgt.template_id, tgt.vcpus, tgt.memory_mb)
-            # warm VMs built for another elastic range than their template has now are not counted: their
+            # warm VMs built for another range, image or CPU than there is now are not counted: their
             # replacements are built beside them, and they go below once those are ready
             have = view.warm.get(key, 0) - len(stale.get(key, ()))
             t = templates.get(tgt.template_id)
@@ -1245,6 +1300,7 @@ class ConductorManager:
                     # (132 lines in an hour during a burst test on 2026-11-07)
                     # (its own name: `key` is the target's, which the replacement of stale warm VMs below uses)
                     log_key, now_m = (t["id"], tgt.host), time.monotonic()
+                    self._no_room[key] = now_m
                     if now_m - self._unplaceable_logged.get(log_key, -1e9) >= 300:
                         self._unplaceable_logged[log_key] = now_m
                         LOG.info("warm target %s on %s not placeable: %s (again at most every 5 minutes)",
@@ -1260,7 +1316,8 @@ class ConductorManager:
                     # the range its VM is built for, which the next plans compare with the template's (stale)
                     "decision": {"warm": True, "reason": tgt.reason,
                                  "elastic": self._warm_range(t, tgt.vcpus, tgt.memory_mb),
-                                 "image_generation": self._image_generation(t)}})
+                                 "image_generation": self._image_generation(t),
+                                 "fingerprint": self._fingerprint(view, host, t["engine"])}})
                 self.agent.fill_warm(ctx, host, sb, t)
                 made += 1
             old = [s for s in stale.get(key, ()) if s["status"] == "warm"]
@@ -1271,8 +1328,8 @@ class ConductorManager:
                 if no_room:
                     drop = max(drop, 1)
                 for s in old[:drop]:
-                    LOG.info("warm VM %s of template %s on %s was built for another elastic range or from other "
-                             "images: replaced",
+                    LOG.info("warm VM %s of template %s on %s was built for another elastic range, from other "
+                             "images or for another CPU: replaced",
                              s["id"], t["name"], tgt.host)
                     if self._delete_warm(ctx, s["id"]):        # never one a customer claimed since the list
                         trimmed += 1
@@ -1351,9 +1408,7 @@ class ConductorManager:
             if key[0] in down:
                 continue
             t = templates.get(key[1])
-            fresh = [r for r in rs if t is not None
-                     and (r.get("decision") or {}).get("elastic") == self._warm_range(t, r["vcpus"], r["memory_mb"])
-                     and (r.get("decision") or {}).get("image_generation") == self._image_generation(t)]
+            fresh = [r for r in rs if t is not None and self._built_as_now(r, t, view)]
             drop = [r for r in rs if r not in fresh and r["status"] == "warm"]
             gone = [r for r in rs if not wanted.get(key) and r["status"] == "building"]
             extra = len(fresh) - wanted.get(key, 0)
@@ -1401,6 +1456,7 @@ class ConductorManager:
                     "decision": {"warm": True, "reason": tgt.reason,
                                  "elastic": self._warm_range(t, key[2], key[3]),
                                  "image_generation": self._image_generation(t),
+                                 "fingerprint": self._fingerprint(view, host, t["engine"]),
                                  # kept through a claim (db.BUILT_KEYS): which network, project and groups it was
                                  # built for
                                  "preplugged": {"network_id": key[5], "project_id": key[4], "groups": groups},
@@ -1533,7 +1589,8 @@ class ConductorManager:
         """One pass of the copying: every available snapshot, the newest first, gets [snapshots] copies copies on hosts
         whose sandboxes have the CPU of its own, and room for it; at most one copy at a time from and to each host. A
         host short of room gives up its oldest copy first, unless the snapshot's own host is down: it may be all there is.
-        Copies whose snapshot was deleted are removed. Both also with copies = 0, and on hosts that make none. Starts never wait for any of this. Returns the copies begun."""
+        Copies whose snapshot was deleted are removed. Both also with copies = 0, and on hosts that make none. Starts
+        never wait for any of this. Returns the copies begun."""
         ctx = ctx or sctx.get_admin_context()
         now, keep = _now(), CONF.snapshots.copy_keep_free_percent
         alive = {h["name"]: h for h in db.host_list(ctx) if host_is_up(h)}
@@ -1563,6 +1620,10 @@ class ConductorManager:
         def free_after(name: str, size: int) -> float:
             return self._free_after(alive[name], size)
 
+        def best(name: str, size: int) -> tuple[bool, float]:
+            # each start copies the whole disk where they share none, so starts go there last (seam/default.py)
+            return not up[name]["capacity"].get("shared_disks"), -free_after(name, size)
+
         for name in alive:
             if free_after(name, 0) < keep - 5:
                 old = [(by_id[sid]["created_at"], sid) for sid, on in rows.items()
@@ -1578,14 +1639,19 @@ class ConductorManager:
             if s["host"] not in up or s["host"] in busy or \
                     sum(c["status"] != "failed" for c in on.values()) >= CONF.snapshots.copies:
                 continue
-            size = s.get("size_bytes") or 0
-            for name in sorted(set(up) - busy - {s["host"]}, key=lambda n: -free_after(n, size)):
-                c = on.get(name)
+            size, waits = s.get("size_bytes") or 0, False
+            for name in sorted(set(up) - {s["host"]}, key=lambda n: best(n, size)):
+                c, shares = on.get(name), bool(up[name]["capacity"].get("shared_disks"))
                 wait = min(self.COPY_RETRY_MAX_S, self.COPY_RETRY_S * 2 ** min(c["attempts"] - 1, 10)) if c else 0
                 if up[name].get("disabled") or free_after(name, size) < keep or \
                         (up[name].get("fingerprints") or {}).get(s["engine"]) != s["host_fingerprint"] or \
                         (c and (c["status"] != "failed" or (now - c["updated_at"]).total_seconds() < wait)):
                     continue
+                if name in busy:
+                    waits = waits or shares
+                    continue
+                if waits and not shares:
+                    break                               # a copy stays where it is: the next pass, on a host that is only busy now
                 if self._begin_copy(ctx, s, name):
                     busy |= {s["host"], name}
                     begun += 1
@@ -1599,14 +1665,43 @@ class ConductorManager:
         total = disk.get("total_bytes") or 0
         return 100.0 * ((disk.get("free_bytes") or 0) - size) / total if total else 0.0
 
-    def _copies_that_start(self, ctx, request: dict[str, Any], view: seam_base.CloudView) -> set[str]:
-        """The hosts with a copy of the snapshot that can take a sandbox made from it. What each says now counts, not what
-        the copy's row says: its files may be gone or its engine another one since, or the other way round. Not one where
-        the sandbox's disk, a whole copy unless the host's disks share blocks, would leave less room than a copy may.
-        Nothing is removed here, and a copy whose snapshot's own host is down stays what it is: it may be all there is."""
-        out = set()
+    def _place_snapshot(self, ctx, request: dict[str, Any], view: seam_base.CloudView, sid: str, by_cpu: bool,
+                        allocate: Callable[[set[str], str], tuple[str, dict[str, Any]]]) -> tuple[str, dict[str, Any]]:
+        """Where a sandbox made from a snapshot starts: where its files are (decision D14), which is the host it was taken
+        on and those with a ready copy (docs/snapshots-any-host.md). `by_cpu`: they are all the same to it, and the seam
+        chooses by their CPU; else a copy only when the snapshot's own host takes no more."""
+        own, why = request["snapshot_host"], "not the host the snapshot is on"      # names no host: members read it, P30
+        view.whole_copy = frozenset(h["name"] for h in view.hosts if not (h.get("capacity") or {}).get("shared_disks"))
+        view.warm = {}                             # its template's: of no use to it
+        there = {own} | ({n for n, status in self._copies_with_room(ctx, request, view).items() if status == "ready"}
+                         if by_cpu else set())
+        booked = False
+        try:
+            while True:
+                host, allocs = allocate(there, why)
+                booked = True
+                if host == own or self._copy_starts(ctx, request, view, host, "ready"):
+                    return host, allocs
+                there.discard(host)                # said no, or nothing: the next best
+        except exception.NoValidHost:
+            there = self._copies_that_start(ctx, request, view)
+            try:
+                if not there:
+                    raise
+                return allocate(there, why)
+            except exception.NoValidHost:
+                if booked:
+                    try:
+                        self.placement.delete_allocations(sid)
+                    except pclient.PlacementError:
+                        LOG.exception("placement delete of %s, which found no host, failed; the heal pass removes it", sid)
+                raise
+
+    def _copies_with_room(self, ctx, request: dict[str, Any], view: seam_base.CloudView) -> dict[str, str]:
+        """host -> status (ready, failed) of the snapshot's copies on hosts that are up. Not one where the sandbox's disk,
+        a whole copy unless the host's disks share blocks, would leave less room than a copy may."""
+        out = {}
         hosts = {h["name"]: h for h in view.hosts}
-        own = hosts.get(request["snapshot_host"])
         rows = {c["host"]: c["status"] for c in db.snapshot_copies(ctx, snapshot_id=request["snapshot_id"])
                 if c["status"] != "copying" and c["host"] in hosts}
         size = (db.snapshot_get(ctx, request["snapshot_id"]).get("size_bytes") or 0) if rows else 0
@@ -1615,16 +1710,29 @@ class ConductorManager:
             if h.get("disabled") or not host_is_up(h) or not (h.get("capacity") or {}).get("shared_disks") and \
                     self._free_after(h, size) < CONF.snapshots.copy_keep_free_percent - 5:
                 continue
-            try:
-                if self.agent.can_start_snapshot(ctx, name, request["snapshot_id"]):
-                    out.add(name)
-                    if status == "failed":
-                        db.snapshot_copy_end(ctx, request["snapshot_id"], name, None, "failed")
-                elif status == "ready" and own is not None and host_is_up(own):
-                    db.snapshot_copy_end(ctx, request["snapshot_id"], name, "it does not start there any more", "ready")
-            except Exception as e:  # noqa: BLE001 - the others may do
-                LOG.warning("%s did not say whether its copy of snapshot %s starts: %s", name, request["snapshot_id"], e)
+            out[name] = status
         return out
+
+    def _copies_that_start(self, ctx, request: dict[str, Any], view: seam_base.CloudView) -> set[str]:
+        """The hosts with a copy of the snapshot that can take a sandbox made from it, those whose copy failed too."""
+        return {n for n, status in self._copies_with_room(ctx, request, view).items()
+                if self._copy_starts(ctx, request, view, n, status)}
+
+    def _copy_starts(self, ctx, request: dict[str, Any], view: seam_base.CloudView, name: str, status: str) -> bool:
+        """What the host says now counts, not what the copy's row says: its files may be gone or its engine another one
+        since, or the other way round. Nothing is removed here, and a copy whose snapshot's own host is down stays what
+        it is: it may be all there is."""
+        own = next((h for h in view.hosts if h["name"] == request["snapshot_host"]), None)
+        try:
+            if self.agent.can_start_snapshot(ctx, name, request["snapshot_id"]):
+                if status == "failed":
+                    db.snapshot_copy_end(ctx, request["snapshot_id"], name, None, "failed")
+                return True
+            if status == "ready" and own is not None and host_is_up(own):
+                db.snapshot_copy_end(ctx, request["snapshot_id"], name, "it does not start there any more", "ready")
+        except Exception as e:  # noqa: BLE001 - the others may do
+            LOG.warning("%s did not say whether its copy of snapshot %s starts: %s", name, request["snapshot_id"], e)
+        return False
 
     def _begin_copy(self, ctx, s: dict[str, Any], name: str) -> bool:
         from sandredu.common.datapath import derive_host_key
@@ -1845,9 +1953,10 @@ class ConductorManager:
                 try:
                     row = db.sandbox_get(ctx, consumer, include_deleted=True)
                 except exception.NotFound:
-                    # a create allocates a moment before it writes its row, so a consumer without one is left
-                    # alone until it has had none for ROWLESS_GRACE_S: a write that a timeout hid, or a database
-                    # restored from a backup, left such allocations forever (second review of 2026-11-07)
+                    # a create that does not choose by CPU, and a warm VM's fill, allocate a moment before they write the
+                    # row, so a consumer without one is left alone until it has had none for ROWLESS_GRACE_S: a write that
+                    # a timeout hid, or a database restored from a backup, left such allocations forever (second review of
+                    # 2026-11-07)
                     first = self._rowless_seen.setdefault(consumer, time.monotonic())
                     seen_now.add(consumer)
                     if time.monotonic() - first < self.ROWLESS_GRACE_S:

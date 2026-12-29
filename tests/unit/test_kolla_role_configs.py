@@ -73,6 +73,42 @@ def test_the_agent_gets_the_shared_cpu_only_when_it_is_on():
         "/sandredu-agent/cpu-template.json")
 
 
+def test_placing_by_cpu_is_on_and_can_be_turned_off():
+    import yaml
+
+    defaults = yaml.safe_load((ROLE / "defaults" / "main.yml").read_text())
+    conf = (ROLE / "templates" / "sandredu.conf.j2").read_text()
+    env = jinja2.Environment(undefined=jinja2.StrictUndefined, trim_blocks=True)
+    env.filters["bool"] = lambda v: str(v).lower() in ("true", "yes", "1")
+    part = env.from_string("[seam]" + conf.split("[seam]", 1)[1].split("{% if", 1)[0])
+    given = {k: v for k, v in defaults.items() if k.startswith("sandredu_")}
+    assert "place_by_cpu = True\n" in part.render(**given)
+    assert "place_by_cpu = False\n" in part.render(**{**given, "sandredu_place_by_cpu": "no"})
+
+
+def test_the_vmm_can_give_the_vms_a_cgroup_at_the_top_of_the_hosts_tree():
+    """docs/placement.md, "Nova's VMs first". Kolla compares the container with these at every deploy, and a difference
+    recreates it, which ends every sandbox on the host: off is what the container has had, its mode by name."""
+    import yaml
+
+    defaults = yaml.safe_load((ROLE / "defaults" / "main.yml").read_text())
+    svc = defaults["sandredu_services"]["sandredu-vmm"]
+    env = jinja2.Environment(undefined=jinja2.StrictUndefined)
+    assert (defaults["sandredu_vms_cgroup"], defaults["sandredu_cpu_weight"], defaults["sandredu_cpu_share"]) == ("sandredu", 10, 0)
+    mount = next(v for v in defaults["sandredu_vmm_default_volumes"] if "/sys/fs/cgroup" in v)
+    for name, mode, mounted in (("sandredu", "host", "/sys/fs/cgroup:/sys/fs/cgroup"), ("", "private", "")):
+        def rendered(text):
+            return env.from_string(text).render(sandredu_vms_cgroup=name)
+        assert (rendered(svc["cgroupns_mode"]), rendered(mount)) == (mode, mounted)
+        assert {k: rendered(v) for k, v in svc["environment"].items()} == {"SANDREDU_VMM_VMS_CGROUP": name}
+    handlers = {t["name"]: t["kolla_container"] for t in yaml.safe_load((ROLE / "handlers" / "main.yml").read_text())}
+    got = handlers["Restart sandredu-vmm container"]
+    assert got["cgroupns_mode"] == "{{ service.cgroupns_mode }}" and got["environment"] == "{{ service.environment }}"
+    conf = (ROLE / "templates" / "sandredu.conf.j2").read_text()
+    assert "sandboxes_cpu_weight = {{ sandredu_cpu_weight }}\nsandboxes_cpu_share = {{ sandredu_cpu_share }}\n" in conf
+    assert "vms-cgroup" not in (ROLE / "templates" / "sandredu-vmm.json.j2").read_text()    # a vmm from before would not start
+
+
 def _kolla_2026_1(perm: str) -> int:
     if len(perm) == 4 and perm[1] != "o":
         perm = "".join([perm[:1], "o", perm[1:]])

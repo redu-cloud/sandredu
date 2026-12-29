@@ -18,7 +18,7 @@ from sqlalchemy import JSON, DateTime, String, and_, bindparam, case, cast, dele
 from sqlalchemy import false as sa_false
 from sqlalchemy import true as sa_true
 
-from sandredu.common import exception
+from sandredu.common import exception, hostcpu
 from sandredu.conf import CONF
 from sandredu.db import models, ping, rollbacks, tls
 
@@ -143,7 +143,7 @@ def _sb_update_params(sandbox_id: str, columns: dict[str, Any]) -> dict[str, Any
     return {"sandbox_id": sandbox_id, **{f"v_{c}": v for c, v in columns.items()}}
 
 
-_SB_PICKS: dict[tuple[bool, bool, bool, bool], Any] = {}
+_SB_PICKS: dict[tuple[bool, ...], Any] = {}
 
 
 def groups_key(groups: Optional[list[str]]) -> str:
@@ -163,10 +163,19 @@ def groups_key(groups: Optional[list[str]]) -> str:
 # with the shipped id-only SELECT and with the whole row alike. Through this index every form took 10 of 10, one row
 # locked each, in every state tried (RUNLOG). A plan the statistics choose is not one a claim can rely on.
 WARM_INDEX = "sandboxes_warm_net_idx"
-_WARM_HINT = f"FORCE INDEX ({WARM_INDEX})"
+WARM_HOST_INDEX = "sandboxes_warm_host_idx"      # and of one that asks one host (migration 0018): no other host's row locked
 
 
-def _sb_pick_stmt(locking: bool, hosts: bool, seen: bool = False, preplugged: bool = False, usage: bool = False):
+def _warm_shape(preplugged: bool):
+    """The warm VMs of one shape: with `preplugged` those on that network of that project, else those of no project."""
+    own = ((_SB.c.warm_project_id == bindparam("warm_project_id"), _SB.c.network_id == bindparam("network_id"),
+            _SB.c.warm_groups == bindparam("warm_groups")) if preplugged else (_SB.c.warm_project_id.is_(None),))
+    return and_(_SB.c.status == "warm", _SB.c.template_id == bindparam("template_id"), _SB.c.vcpus == bindparam("vcpus"),
+                _SB.c.memory_mb == bindparam("memory_mb"), *own)
+
+
+def _sb_pick_stmt(locking: bool, hosts: bool, seen: bool = False, preplugged: bool = False, usage: bool = False,
+                  one: bool = False, alone: bool = False):
     """The warm VMs of one shape that a claim may take (sandbox_claim_warm), built once per form, read through the warm
     claim's index (WARM_INDEX). Whole rows: the claim needs the one it takes, and reading it in the locking SELECT saves
     the read by primary key after it (one round trip less, 2 Dec 2026; one row locked per claim, measured as above).
@@ -174,24 +183,24 @@ def _sb_pick_stmt(locking: bool, hosts: bool, seen: bool = False, preplugged: bo
     on a project's network ([seam] warm_on_networks), of that project, network and groups only; without it, only warm
     VMs built for no project (the sandbox network's), so a VM on a project's network is never given to a create on the
     sandbox network, nor to another project. `usage`: each row also carries the owner project's usage as _USAGE counts
-    it (bind "project_id"), in USAGE_LABELS (decision P40 (a), 3 Dec 2026: one round trip less than counting apart)."""
-    key = (locking, hosts, seen, preplugged, usage)
+    it (bind "project_id"), in USAGE_LABELS (decision P40 (a), 3 Dec 2026: one round trip less than counting apart).
+    `one`: those on one host (bind "host"). `alone`: with that host's row locked too, and none when another claim, or a
+    create that records itself there (sandbox_place), holds it."""
+    key = (locking, hosts, seen, preplugged, usage, one, alone)
     st = _SB_PICKS.get(key)
     if st is None:
+        hint = f"FORCE INDEX ({WARM_HOST_INDEX if one else WARM_INDEX})"
         st = ((select(_SB.c.id) if seen else select(_SB, *_usage_columns()) if usage else select(_SB))
-              .with_hint(_SB, _WARM_HINT, "mysql").with_hint(_SB, _WARM_HINT, "mariadb")
-              .where(_SB.c.status == "warm", _SB.c.template_id == bindparam("template_id"),
-                     _SB.c.vcpus == bindparam("vcpus"), _SB.c.memory_mb == bindparam("memory_mb"))
+              .with_hint(_SB, hint, "mysql").with_hint(_SB, hint, "mariadb")
+              .where(_warm_shape(preplugged))
               .limit(1 if (locking or seen) else 8))
-        if preplugged:
-            st = st.where(_SB.c.warm_project_id == bindparam("warm_project_id"),
-                          _SB.c.network_id == bindparam("network_id"),
-                          _SB.c.warm_groups == bindparam("warm_groups"))
-        else:
-            st = st.where(_SB.c.warm_project_id.is_(None))
         if not locking and not seen:
             st = st.order_by(_SB.c.created_at)
-        if hosts:
+        if alone:
+            st = st.join_from(_HOST, _SB, _HOST.c.name == _SB.c.host)
+        if one:
+            st = st.where(_SB.c.host == bindparam("host"))
+        elif hosts:
             st = st.where(_SB.c.host.in_(bindparam("hosts", expanding=True)))
         if locking and not seen:
             st = st.with_for_update(skip_locked=True)
@@ -1026,10 +1035,16 @@ def sandbox_release_post_claim(ctx, sandbox_id: str, taken_at: datetime.datetime
         return res.rowcount == 1
 
 
+# (host_vcpus, the hosts with a warm VM for this claim) -> those of them it may take one on, the one it should try first in
+# front; with a third argument, True: those where a sandbox gets all its CPU in any order (hoststate.ByCpu)
+HostOrder = Callable[..., list[str]]
+
+
 def sandbox_claim_warm(ctx, template_id: str, vcpus: int, memory_mb: int, owner: dict[str, Any],
                        hosts: Optional[list[str]] = None,
                        preplugged: Optional[dict[str, Any]] = None,
-                       usage_check: Optional[Callable[[dict[str, int]], Any]] = None) -> Optional[dict[str, Any]]:
+                       usage_check: Optional[Callable[[dict[str, int]], Any]] = None,
+                       order: Optional[HostOrder] = None) -> Optional[dict[str, Any]]:
     """Atomically take one warm VM of this shape for `owner`. None when no warm VM is free.
 
     Compare-and-set: UPDATE ... WHERE id = ? AND status = 'warm', and only a rowcount of 1 wins, so two API
@@ -1047,6 +1062,12 @@ def sandbox_claim_warm(ctx, template_id: str, vcpus: int, memory_mb: int, owner:
     it does not run, and the caller counts apart (the API's create: quota.ClaimCheck.ran false, run_apart()). One
     transaction (a checkout, its ping and two rollbacks) less than counting it apart, 2 Dec 2026, and one statement less
     again, 3 Dec 2026.
+
+    `order` ([seam] place_by_cpu, hoststate.by_cpu): in what order to try the hosts with such a VM, given host_vcpus as this
+    claim's own transaction reads it, with all in it that was committed before; one it leaves out is not taken from. The best
+    CLAIM_ALONE hosts it tries with the host's row locked, and passes over one on which another claim is being made at that
+    moment, so claims of the same moment go to different hosts; after them all hosts that give the VM its CPU, in any order
+    and shared with other claims. One read more for a claim that takes a VM, one less for one that finds none.
     """
     configure()
     values: dict[str, Any] = {"status": "claiming", "project_id": owner.get("project_id"),
@@ -1076,16 +1097,19 @@ def sandbox_claim_warm(ctx, template_id: str, vcpus: int, memory_mb: int, owner:
         # the check goes with every attempt until one ran it: an attempt that found every warm VM held took none and
         # checked nothing, and the next one may take a VM (never a claim without its check)
         row, busy = _claim_warm_once(ctx, template_id, vcpus, memory_mb, values, hosts, net,
-                                     check if usage_check is not None and not ran else None)
+                                     check if usage_check is not None and not ran else None, order)
         if row is not None or not busy:
             return row
-        time.sleep(random.uniform(0.002, 0.01) * (attempt + 1))
+        # (with an order it saw all of them held, so they are gone in a commit's time)
+        time.sleep(random.uniform(*((0.0005, 0.003) if order is not None else (0.002, 0.01))) * (attempt + 1))
     return None
 
 
 CLAIM_ATTEMPTS = 4
+CLAIM_ALONE = 4      # hosts a claim with an order tries for itself, before it shares one with another claim of the same moment
 # what a warm VM's decision says about how it was built, which the warm plans compare with its template's
-BUILT_KEYS = ("elastic", "image_generation", "preplugged")
+# and its host's
+BUILT_KEYS = ("elastic", "image_generation", "fingerprint", "preplugged")
 
 
 @ping.retry_unsent
@@ -1093,11 +1117,11 @@ BUILT_KEYS = ("elastic", "image_generation", "preplugged")
 def _claim_warm_once(ctx, template_id: str, vcpus: int, memory_mb: int, values: dict[str, Any],
                      hosts: Optional[list[str]],
                      net: Optional[dict[str, Any]] = None,
-                     usage_check: Optional[Callable[[dict[str, int]], Any]] = None
-                     ) -> tuple[Optional[dict[str, Any]], bool]:
+                     usage_check: Optional[Callable[[dict[str, int]], Any]] = None,
+                     order: Optional[HostOrder] = None) -> tuple[Optional[dict[str, Any]], bool]:
     """One claim transaction: (the claimed row or None, whether warm VMs of the shape exist that were locked). `net`:
     the warm_project_id, network_id and warm_groups of a warm VM on a project's network (sandbox_claim_warm).
-    `usage_check`: see sandbox_claim_warm. Its connection is taken without a ping when used a moment ago, and the
+    `usage_check`, `order`: see sandbox_claim_warm. Its connection is taken without a ping when used a moment ago, and the
     transaction runs once more when a statement found the connection lost (ping.retry_unsent)."""
     with _main.writer.connection.using(ctx) as conn:
         locking = conn.dialect.name != "sqlite"
@@ -1114,39 +1138,53 @@ def _claim_warm_once(ctx, template_id: str, vcpus: int, memory_mb: int, values: 
         params: dict[str, Any] = {"template_id": template_id, "vcpus": vcpus, "memory_mb": memory_mb, **(net or {})}
         if hosts:
             params["hosts"] = list(hosts)
+        # all of `hosts` at once, or one after the other, and whether only where no other is being placed at this moment
+        ones: list[tuple[Optional[str], bool]] = [(None, False)]
+        if order is not None:
+            new = _now() - datetime.timedelta(seconds=hostcpu.NEW_S)
+            there = conn.execute(_claim_hosts_stmt(net is not None), {**params, "new_since": new}).all()
+            have = {h for h, _, _, warm in there if warm and (not hosts or h in hosts)}
+            load = {h: (int(n), int(young)) for h, n, young, _ in there}
+            ones = [(h, locking) for h in order(load, have)]
+            if locking:
+                ones = ones[:CLAIM_ALONE] + [(h, False) for h in order(load, have, True)]
         with_usage = usage_check is not None
         if with_usage:
             params["project_id"] = values["project_id"]
         checked = False
-        for row in conn.execute(_sb_pick_stmt(locking, bool(hosts), preplugged=net is not None, usage=with_usage),
-                                params).all():
-            if with_usage and not checked:
-                # The owner's quota, before this VM's row is written: an exception rolls this transaction back, the
-                # row's lock with it. The count is the read project_usage makes, in this transaction's snapshot (a
-                # plain read inside the pick, P40 (a)). Two creates counting at once can both pass, as two separate
-                # counts could: the API's recheck after the claim (quota.recheck) is what holds the limit then, as
-                # before.
-                usage_check(_usage_of(row))
-                checked = True
-            # The update below writes only its values, under this row's lock, so the claimed row is this row with
-            # them: no read-back after the update.
-            sid = row.id
-            vals = values
-            if "decision" in values:
-                # the warm VM's own record (the range and images it was built for: ConductorManager.plan_warm),
-                # kept beside the claim's under "built", so a claim given back (sandbox_unclaim) is not taken for a
-                # VM of other images or another range and built again (review of 27 Nov, finding 5)
-                own = row.decision
-                built = {k: v for k, v in own.items() if k in BUILT_KEYS} if isinstance(own, dict) else {}
-                if built:
-                    vals = {**values, "decision": {**(values["decision"] or {}), "built": built}}
-            cols = _as_written(conn, _sb_columns(vals))
-            res = conn.execute(_sb_update_stmt(tuple(sorted(cols)), warm=True), _sb_update_params(sid, cols))
-            if res.rowcount == 1:
-                claimed = {k: v for k, v in _row(row).items() if k not in USAGE_LABELS}
-                return {**claimed, **_as_read(cols)}, False
+        for one, alone in ones:
+            for row in conn.execute(_sb_pick_stmt(locking, bool(hosts), preplugged=net is not None, usage=with_usage,
+                                                  one=one is not None, alone=alone),
+                                    {**params, "host": one} if one else params).all():
+                if with_usage and not checked:
+                    # The owner's quota, before this VM's row is written: an exception rolls this transaction back, the
+                    # row's lock with it. The count is the read project_usage makes, in this transaction's snapshot (a
+                    # plain read inside the pick, P40 (a)). Two creates counting at once can both pass, as two separate
+                    # counts could: the API's recheck after the claim (quota.recheck) is what holds the limit then, as
+                    # before.
+                    usage_check(_usage_of(row))
+                    checked = True
+                # The update below writes only its values, under this row's lock, so the claimed row is this row with
+                # them: no read-back after the update.
+                sid = row.id
+                vals = values
+                if "decision" in values:
+                    # the warm VM's own record (the range and images it was built for: ConductorManager.plan_warm),
+                    # kept beside the claim's under "built", so a claim given back (sandbox_unclaim) is not taken for a
+                    # VM of other images or another range and built again (review of 27 Nov, finding 5)
+                    own = row.decision
+                    built = {k: v for k, v in own.items() if k in BUILT_KEYS} if isinstance(own, dict) else {}
+                    if built:
+                        vals = {**values, "decision": {**(values["decision"] or {}), "built": built}}
+                cols = _as_written(conn, _sb_columns(vals))
+                res = conn.execute(_sb_update_stmt(tuple(sorted(cols)), warm=True), _sb_update_params(sid, cols))
+                if res.rowcount == 1:
+                    claimed = {k: v for k, v in _row(row).items() if k not in USAGE_LABELS}
+                    return {**claimed, **_as_read(cols)}, False
         if not locking:
             return None, False
+        if order is not None:
+            return None, bool(ones)                       # those it counted are held by claims still in flight
         # a plain read takes no locks and waits for none: warm rows it sees are held by claims still in flight
         seen = conn.execute(_sb_pick_stmt(locking, bool(hosts), seen=True, preplugged=net is not None),
                             params).first()
@@ -1175,15 +1213,17 @@ def sandbox_unclaim(ctx, sandbox_id: str) -> bool:
 
 def creates_since(ctx, since: datetime.datetime) -> list[dict[str, Any]]:
     """Sandboxes created for a project since `since`, warm claims and cold creates alike, deleted ones too: their
-    template, shape, network and path ("warm" or "cold", from the decision), and whether a warm VM already on the
-    project's network served it ("preplugged", [seam] warm_on_networks). Through sandboxes_claimed_idx (0007)."""
+    template, shape, network and path ("warm" or "cold", from the decision), whether a warm VM already on the
+    project's network served it ("preplugged", [seam] warm_on_networks), and whether none ever could ("cold_only": from a
+    snapshot, or with volumes). Through sandboxes_claimed_idx (0007)."""
     configure()
     with _main.reader.using(ctx) as session:
         q = (select(models.Sandbox.template_id, models.Sandbox.vcpus, models.Sandbox.memory_mb,
                     models.Sandbox.network_id, models.Sandbox.decision)
              .where(models.Sandbox.claimed_at >= since, models.Sandbox.project_id.is_not(None)))
         return [{"template_id": t, "vcpus": c, "memory_mb": m, "network_id": n, "path": (d or {}).get("path"),
-                 "preplugged": bool((d or {}).get("preplugged"))}
+                 "preplugged": bool((d or {}).get("preplugged")),
+                 "cold_only": bool((d or {}).get("snapshot_id") or (d or {}).get("volumes"))}
                 for t, c, m, n, d in session.execute(q).all()]
 
 
@@ -1202,6 +1242,99 @@ def warm_counts(ctx, statuses: tuple[str, ...] = ("warm", "building")) -> dict[t
              .group_by(models.Sandbox.host, models.Sandbox.template_id, models.Sandbox.vcpus,
                        models.Sandbox.memory_mb))
         return {(h, t, c, m): n for h, t, c, m, n in session.execute(q).all()}
+
+
+_AT_WORK = ("building", "claiming", "running")
+
+
+# host_vcpus; the sandbox it leaves out is the bind "but", which no id is when none is
+_HOST_VCPUS = (select(_SB.c.host, func.sum(_SB.c.vcpus),
+                      func.sum(case((_SB.c.claimed_at > bindparam("new_since"), _SB.c.vcpus), else_=0)))
+               .where(_SB.c.status.in_(_AT_WORK), _SB.c.project_id.is_not(None), _SB.c.host.is_not(None), _SB.c.id != bindparam("but"))
+               .group_by(_SB.c.host))
+
+
+def _vcpus_now(conn, new_since: datetime.datetime, but: Optional[str]) -> dict[str, tuple[int, int]]:
+    return {h: (int(n), int(new)) for h, n, new in conn.execute(_HOST_VCPUS, {"new_since": new_since, "but": but or ""}).all()}
+
+
+_CLAIM_HOSTS: dict[bool, Any] = {}
+
+
+def _claim_hosts_stmt(preplugged: bool):
+    """What a warm claim that chooses its host goes by, in one read: host, its two numbers as _host_vcpus counts them, and
+    how many warm VMs of the claim's shape (_warm_shape) are there."""
+    st = _CLAIM_HOSTS.get(preplugged)
+    if st is None:
+        c, shape = _SB.c, _warm_shape(preplugged)
+        work = and_(c.status.in_(_AT_WORK), c.project_id.is_not(None))
+        st = _CLAIM_HOSTS[preplugged] = (
+            select(c.host, func.sum(case((work, c.vcpus), else_=0)),
+                   func.sum(case((and_(work, c.claimed_at > bindparam("new_since")), c.vcpus), else_=0)),
+                   func.sum(case((shape, 1), else_=0)))
+            .where(c.status.in_([*_AT_WORK, "warm"]), or_(work, shape), c.host.is_not(None)).group_by(c.host))
+    return st
+
+
+def host_vcpus(ctx, new_since: datetime.datetime, but: Optional[str] = None) -> dict[str, tuple[int, int]]:
+    """host -> (vCPUs of the projects' sandboxes that run or are being started there, of those among them claimed after
+    `new_since`): what placing by CPU counts ([seam] place_by_cpu). `but`: a sandbox that is left out."""
+    configure()
+    with _main.reader.connection.using(ctx) as conn:
+        return _vcpus_now(conn, new_since, but)
+
+
+_LOCK_HOST = select(_HOST.c.name).where(_HOST.c.name == bindparam("name")).with_for_update()
+_LOCK_FREE_HOST = select(_HOST.c.name).where(_HOST.c.name == bindparam("name")).with_for_update(skip_locked=True)
+
+
+@_retry_on_deadlock
+def sandbox_place(ctx, values: dict[str, Any], hosts: list[str], new_since: Optional[datetime.datetime] = None,
+                  fits: Optional[Callable[[str, dict[str, tuple[int, int]]], bool]] = None, move: bool = False,
+                  wait: bool = False) -> Optional[dict[str, Any]]:
+    """The row of a sandbox that starts on the first of `hosts`. `move`: it has a row already, on another host, and that one
+    changes (SandboxDestroyed when it is not being built any more).
+
+    With `fits`: on the first of them on which no other is being recorded at this moment, or with `wait` on the first once
+    that one is through. None, and nothing written, when there is no such host, or when `fits` says no to that host and to
+    what host_vcpus counts by then, this sandbox left out. Creates that record themselves so on one host do it one after the
+    other, under a lock of the host's row that lasts for these statements only: each sees all those before it (SQLite: a
+    write first, which takes its one writer lock). `fits` may run again on a deadlock retry, so it only computes."""
+    configure()
+    H, S = models.Host, models.Sandbox
+    with _main.writer.using(ctx) as session:
+        host: Optional[str] = hosts[0]
+        if fits is not None:
+            if session.bind.dialect.name == "sqlite":
+                session.execute(update(H).where(H.name == host).values(name=H.name).execution_options(synchronize_session=False))
+            # before the plain read below, with which MariaDB's snapshot of the transaction begins
+            elif wait:
+                session.execute(_LOCK_HOST, {"name": host}).first()
+            else:
+                host = next((h for h in hosts if session.execute(_LOCK_FREE_HOST, {"name": h}).first() is not None), None)
+            if host is None or not fits(host, _vcpus_now(session, new_since, values["id"])):
+                return None
+        there = {"host": host, "decision": {**(values.get("decision") or {}), "host": host}}
+        if move:
+            s = session.scalars(select(S).where(S.id == values["id"], S.status == "building").with_for_update()).first()
+            if s is None:
+                raise exception.SandboxDestroyed(id=values["id"], when="before")
+            s.host, s.decision = there["host"], there["decision"]
+        else:
+            s = S(**{("metadata_" if k == "metadata" else k): v for k, v in {**values, **there}.items()})
+            session.add(s)
+        session.flush()
+        return to_dict(s)
+
+
+@_retry_on_deadlock
+def sandbox_unplace(ctx, sandbox_id: str) -> bool:
+    """The row of a create that found no host after all goes, as if it had never been (sandbox_place): no agent heard of
+    it. False when it is not being built any more (deleted meanwhile)."""
+    configure()
+    with _main.writer.using(ctx) as session:
+        return session.execute(delete(models.Sandbox).where(models.Sandbox.id == sandbox_id, models.Sandbox.status == "building")
+                               .execution_options(synchronize_session=False)).rowcount == 1
 
 
 # what a warm VM on a project's network is planned by ([seam] warm_on_networks): (host, template_id, vcpus, memory_mb,

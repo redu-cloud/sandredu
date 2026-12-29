@@ -25,8 +25,9 @@ All of these, checked by the API before the claim (`_direct_wanted`) and by the 
   to one of their ports. Share such a network only with projects you trust, or keep direct commands off;
 - the VM's namespace was made with the port's rule (`NetHandle.direct_port`): never on the cloud's sandbox network,
   never a namespace made before the setting;
-- a warm claim (a VM moved onto the network, or one already there). Cold creates, forks and creates from snapshots get
-  none.
+- a warm claim (a VM moved onto the network, or one already there). Cold creates, forks and creates from snapshots get none;
+  so a create that starts cold because the warm VMs left are on a host that lacks the CPU for it (`cold_reason` `busy_host`:
+  [placement.md](placement.md#where-a-sandbox-gets-its-cpu)) gets none either.
 
 The agent makes a new token at each such claim (`secrets.token_urlsafe(32)`) and gives it to the owner process with
 the API's own exec limits. The owner process starts the endpoint once the VM is handed over, bound to the sandbox's own

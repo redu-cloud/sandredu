@@ -104,7 +104,7 @@ def test_the_action_is_checked_and_scoped(stack, monkeypatch):  # noqa: F811
     st, r = _act(stack, sid, 30)
     assert st == 409 and r["errors"][0].get("code") == "unsupported", r
     assert db.sandbox_get(context.get_admin_context(), sid)["metadata"]["idle_pause_s"] == 60
-    monkeypatch.undo()
+    monkeypatch.setattr(agent, "action", real)
     assert call(stack["app"], "DELETE", f"/v1/sandboxes/{sid}")[0] in (202, 204)
     assert _act(stack, sid, 30)[0] in (404, 409)
 

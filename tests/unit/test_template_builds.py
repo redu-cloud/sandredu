@@ -526,12 +526,17 @@ def test_redu3_a_login_on_another_host_is_not_followed(builds):
     assert other.seen == []                              # never asked
 
 
+def _log(b, reg):
+    """The build's log without its registry's port: a random one may hold the very number a test looks for (34015 held 401)."""
+    return (b.get("log") or "").replace(f":{reg.port}/", "/")
+
+
 def test_redu3_the_login_services_status_is_not_shown(builds):
     reg = builds["registry"]({"a/b:1": _image("x")}, token_status=503)
     st, r = _start(builds, {"name": "t", "image": f"localhost:{reg.port}/a/b:1"})
     b = _wait_build(builds["app"], r["build"]["id"])
     assert b["status"] == "failed" and b["error"] == "the registry's login gave no token", b
-    assert "503" not in b["error"] and "503" not in (b.get("log") or "")
+    assert "503" not in b["error"] and "503" not in _log(b, reg)
 
 
 def test_redu3_what_happens_where_the_registry_sends_a_build_is_not_shown(builds):
@@ -541,7 +546,7 @@ def test_redu3_what_happens_where_the_registry_sends_a_build_is_not_shown(builds
         st, r = _start(builds, {"name": "t", "image": f"localhost:{reg.port}/a/b:1"})
         b = _wait_build(builds["app"], r["build"]["id"])
         assert b["status"] == "failed" and b["error"] == oci.ELSEWHERE, b
-        assert "127.0.0.1" not in (b.get("log") or "") and "401" not in (b.get("log") or ""), b["log"]
+        assert "127.0.0.1" not in _log(b, reg) and "401" not in _log(b, reg), b["log"]
     assert any(path == "/some/path" for _, path, _ in other.seen)     # followed, but its answer stays here
 
 
